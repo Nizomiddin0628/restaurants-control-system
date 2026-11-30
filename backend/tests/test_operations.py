@@ -71,6 +71,9 @@ def test_pos_sale_deducts_stock_and_feeds_pnl(api, ops):
     assert p["revenue"] >= 60_000 and p["cogs"] >= 24_000 and p["food_cost_percent"] > 0
     d = api.get(f"/api/v1/finance/dashboard?start={today}&end={today}").json()
     assert any(t["name"] == "Test burger" for t in d["top_products"])
+    # o'tgan davr grafigi uchun: bir kunlik davrda kechagi kun va soatlar
+    assert len(d["prev_daily"]) == 1 and d["prev_period"]["end"] < today and "food_cost_percent" in d["prev"]
+    assert isinstance(d["prev_hourly"], list)
 
 
 @pytest.mark.django_db

@@ -102,10 +102,14 @@ def dashboard(request, start: Optional[date] = None, end: Optional[date] = None,
         v = round(100 * (cur[k] - prev[k]) / prev[k], 1)
         return v if abs(v) <= 500 else None
     return {
-        "pnl": cur, "prev": {"revenue": prev["revenue"], "net_profit": prev["net_profit"], "orders": prev["orders"]},
+        "pnl": cur, "prev": {k: prev[k] for k in ("revenue", "net_profit", "orders", "avg_check", "food_cost_percent", "labor_percent", "prime_cost_percent")},
+        "prev_period": {"start": prev_s, "end": prev_e},
         "delta": {"revenue": delta("revenue"), "net_profit": delta("net_profit"), "orders": delta("orders"), "avg_check": delta("avg_check")},
         "daily": reports.daily_series(s, e, branch_id),
         "hourly": reports.hourly_profile(s, e, branch_id),
+        # o'tgan davr (grafikdagi punktir chiziq): kunma-kun va soatma-soat
+        "prev_daily": reports.daily_series(prev_s, prev_e, branch_id),
+        "prev_hourly": reports.hourly_profile(prev_s, prev_e, branch_id),
         "top_products": reports.top_products(s, e, branch_id),
         "by_method": reports.by_payment_method(s, e, branch_id),
         "by_branch": reports.by_branch(s, e),
