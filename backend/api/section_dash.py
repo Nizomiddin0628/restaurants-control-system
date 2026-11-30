@@ -442,9 +442,9 @@ def section_dashboard(request, code: str, days: int = 7, branch_id: int | None =
         add(branches)
 
         def audit():
+            from core.audit import ACTION_UZ, describe
             from core.models import AuditLog
-            act = {"create": "qo'shdi", "update": "o'zgartirdi", "delete": "o'chirdi", "pay": "to'ladi", "cancel": "bekor qildi", "receive": "qabul qildi", "close": "yopdi"}
-            rows = [{"title": f"{(a.actor.full_name or a.actor.phone) if a.actor_id else 'Tizim'} {act.get(a.action, a.action)}", "sub": f"{a.model} #{a.object_id}"[:80],
+            rows = [{"title": f"{(a.actor.full_name or a.actor.phone) if a.actor_id else 'Tizim'} {ACTION_UZ.get(a.action, a.action)}", "sub": describe(a)[:80],
                      "right": f"{timezone.localtime(a.at):%d.%m %H:%M}"}
                     for a in AuditLog.objects.select_related("actor").order_by("-at")[:8]]
             return {"type": "list", "title": "So'nggi o'zgarishlar", "sub": "kim, nima qildi", "rows": rows, "empty": "Hali o'zgarish yo'q", "route": "/audit"}

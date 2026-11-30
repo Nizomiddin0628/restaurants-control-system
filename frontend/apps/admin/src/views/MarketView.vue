@@ -34,12 +34,27 @@ const todo = computed(() => (T.value?.items ?? []).filter((i: any) => !i.qty))
 const got = computed(() => (T.value?.items ?? []).filter((i: any) => i.qty))
 const isOpen = computed(() => T.value && (T.value.status === 'planned' || T.value.status === 'active'))
 const ingOpts = computed(() => [{ value: '', label: '— ro\'yxatda yo\'q (nomini yozing) —' }, ...(M.value?.ingredients ?? []).map((i: any) => ({ value: String(i.id), label: `${i.name} (${i.unit})` }))])
+/** yangi bozorlik ro'yxati: avval mahsulot tanlanadi; «✎» — omborda yo'q mahsulot (nomini yozadi) */
+const planOpts = computed(() => [{ value: '', label: '— mahsulotni tanlang —' }, ...(M.value?.ingredients ?? []).map((i: any) => ({ value: String(i.id), label: `${i.name}${i.min_stock > 0 && i.stock <= i.min_stock ? '  ⚠ kam' : ''}` })), { value: '__new', label: '✎ Ro\'yxatda yo\'q — nomini yozaman' }])
+const ingOf = (id: string) => (M.value?.ingredients ?? []).find((i: any) => String(i.id) === id)
+const low = computed(() => (M.value?.ingredients ?? []).filter((i: any) => i.min_stock > 0 && i.stock <= i.min_stock))
+function addLow() {
+  const have = new Set(nt.value.plan.map((p: any) => p.ingredient_id))
+  const add = low.value.filter((i: any) => !have.has(String(i.id))).map((i: any) => ({ ingredient_id: String(i.id), name: '', unit: i.unit, qty: Math.max(1, Math.ceil(i.min_stock * 2 - i.stock)) }))
+  nt.value.plan = [...nt.value.plan.filter((p: any) => p.ingredient_id || p.name.trim()), ...add]
+  toast(add.length ? `${add.length} ta kam qolgan mahsulot qo'shildi` : 'Kam qolganlar allaqachon ro\'yxatda')
+}
+/** taxminiy summa — ombordagi oxirgi narx bo'yicha (avansni tanlashga yordam) */
+const estimate = computed(() => (nt.value?.plan ?? []).reduce((t: number, p: any) => t + (Number(p.qty) || 0) * (ingOf(p.ingredient_id)?.price || 0), 0))
+const roundUp = (v: number) => Math.ceil(v / 100_000) * 100_000
+const K = ref<any>(null)        // tepadagi ko'rsatkichlar (30 kun)
 
 async function load() { trips.value = await api.get('/procurement/trips') }
 async function loadStats() { S.value = await api.get('/procurement/trip-stats', { days: days.value }) }
 onMounted(async () => {
   M.value = await api.get('/procurement/meta')
   await load()
+  if (canClose.value) api.get('/procurement/trip-stats', { days: 30 }).then((r) => (K.value = r)).catch(() => {})
   if (route.query.plan) { try { newTrip(JSON.parse(String(route.query.plan))) } catch { /* noto'g'ri havola */ } }
   else if (route.query.trip) openTrip(Number(route.query.trip))
 })
@@ -56,11 +71,13 @@ async function run(fn: () => Promise<any>, ok?: string) {
 // ---- yangi bozorlik
 function newTrip(plan: any[] = []) {
   nt.value = { buyer_id: M.value.me, advance: 1_000_000, market_id: '', branch_id: M.value.branches.length === 1 ? String(M.value.branches[0].id) : '', note: '',
-    plan: plan.length ? plan.map((p: any) => ({ ingredient_id: p.ingredient_id ? String(p.ingredient_id) : '', name: p.name ?? '', qty: p.qty ?? 0, unit: p.unit ?? 'kg' })) : [{ ingredient_id: '', name: '', qty: 0, unit: 'kg' }] }
+    plan: plan.length ? plan.map((p: any) => ({ ingredient_id: p.ingredient_id ? String(p.ingredient_id) : '__new', name: p.name ?? '', qty: p.qty ?? 0, unit: p.unit ?? 'kg' })) : [{ ingredient_id: '', name: '', qty: '', unit: 'kg' }] }
 }
 async function saveTrip() {
   const b = { ...nt.value, advance: Number(nt.value.advance) || 0, market_id: nt.value.market_id ? Number(nt.value.market_id) : null, branch_id: nt.value.branch_id ? Number(nt.value.branch_id) : null,
-    plan: nt.value.plan.filter((p: any) => p.ingredient_id || p.name.trim()).map((p: any) => ({ ...p, ingredient_id: p.ingredient_id ? Number(p.ingredient_id) : null, qty: Number(p.qty) || 0 })) }
+    plan: nt.value.plan.filter((p: any) => (p.ingredient_id && p.ingredient_id !== '__new') || p.name.trim())
+      .map((p: any) => ({ ...p, ingredient_id: p.ingredient_id && p.ingredient_id !== '__new' ? Number(p.ingredient_id) : null, unit: ingOf(p.ingredient_id)?.unit ?? p.unit, qty: Number(p.qty) || 0 })) }
+  if (!b.plan.length && !confirm("Ro'yxat bo'sh. Ro'yxatsiz bozorlik ochilsinmi? (bozorda olinganini keyin yozasiz)")) return
   if (await run(() => api.post('/procurement/trips', b), 'Bozorlik ochildi')) nt.value = null
 }
 
@@ -68,6 +85,8 @@ async function saveTrip() {
 function buy(i?: any) {
   it.value = i ? { id: i.qty ? i.id : null, plan_id: i.id, ingredient_id: i.ingredient_id ? String(i.ingredient_id) : '', name: i.name, unit: i.unit, qty: i.qty || i.planned_qty || '', mode: 'price', price: i.price || '', total: i.total || '', seller: i.seller, planned: Number(i.planned_qty) || 0 }
     : { id: null, ingredient_id: '', name: '', unit: 'kg', qty: '', mode: 'price', price: '', total: '', seller: '' }
+  // narx bo'sh bo'lsa — ombordagi oxirgi narx yoziladi (o'zgartirish mumkin); aks holda «Jami 0» va saqlab bo'lmasdi
+  if (!it.value.price && it.value.ingredient_id) { const r = (M.value?.ingredients ?? []).find((x: any) => String(x.id) === it.value.ingredient_id); if (r?.price) it.value.price = Math.round(r.price) }
   ex.value = null
 }
 const itTotal = computed(() => !it.value ? 0 : it.value.mode === 'total' ? Number(it.value.total) || 0 : Math.round((Number(it.value.qty) || 0) * (Number(it.value.price) || 0)))
@@ -122,7 +141,15 @@ const kindMax = computed(() => Math.max(1, ...(S.value?.by_kind ?? []).map((k: a
 
     <!-- BOZORLIKLAR -->
     <template v-if="tab === 'trips'">
-      <button type="button" class="cta" @click="newTrip()"><span>＋</span><b>Yangi bozorlik</b><small>Avans, bozor va xarid ro'yxati</small></button>
+      <section v-if="K" class="kh">
+        <div><small>Bozorliklar · 30 kun</small><b>{{ K.trips }}</b><em>{{ K.open ? `${K.open} tasi hozir ochiq` : 'hammasi yopilgan' }}</em></div>
+        <div><small>Mahsulotga</small><b>{{ money(K.items) }}</b><em>so'm</em></div>
+        <div :class="{ warnbox: (K.overhead_percent ?? 0) > 5 }"><small>Bozor xarajati</small><b>{{ K.overhead_percent ?? 0 }}%</b><em>{{ money(K.expenses) }} so'm · me'yor 3–5%</em></div>
+        <div><small>Bozorchilar qo'lida</small><b>{{ money(K.unreturned || 0) }}</b><em>{{ K.unreturned ? 'ochiq bozorlik yopilganda qaytadi' : 'hamma pul topshirilgan' }}</em></div>
+      </section>
+      <div class="lay">
+      <div class="lc">
+      <button type="button" class="cta" @click="newTrip()"><span>＋</span><b>Yangi bozorlik</b><small>Kim boradi, avans, nima olish kerak{{ low.length ? ` · ${low.length} ta mahsulot kam qolgan` : '' }}</small></button>
       <h3 v-if="open.length">Hozir davom etayotgan</h3>
       <div class="cards">
         <button v-for="t in open" :key="t.id" type="button" class="tc" @click="openTrip(t.id)">
@@ -135,7 +162,9 @@ const kindMax = computed(() => Math.max(1, ...(S.value?.by_kind ?? []).map((k: a
         </button>
       </div>
       <UiEmpty v-if="!open.length && !done.length" title="Hali bozorlik yo'q" text="«Yangi bozorlik» tugmasini bosing yoki Ombor → Xarid rejasi → «Bozorlik ro'yxati»." />
-      <UiCard v-if="done.length" title="Yopilgan bozorliklar" :padded="false">
+      <p v-else-if="!open.length" class="mut nobox">Hozir ochiq bozorlik yo'q — bozorga chiqishdan oldin «Yangi bozorlik» oching.</p>
+      </div>
+      <UiCard v-if="done.length" class="rc" title="Yopilgan bozorliklar" :padded="false">
         <button v-for="t in done" :key="t.id" type="button" class="dr" @click="openTrip(t.id)">
           <span><b>#{{ t.number }} · {{ t.market?.name ?? '—' }}</b><small>{{ d(t.date) }} · {{ t.buyer }} · {{ t.bought }} mahsulot</small></span>
           <span class="r"><b>{{ money(t.spent) }}</b><small>xarajat {{ money(t.expenses_sum) }}{{ t.overhead_percent != null ? ` (${t.overhead_percent}%)` : '' }}</small></span>
@@ -144,6 +173,7 @@ const kindMax = computed(() => Math.max(1, ...(S.value?.by_kind ?? []).map((k: a
           <UiChip v-else tone="ok">To'g'ri</UiChip>
         </button>
       </UiCard>
+      </div>
     </template>
 
     <!-- TAHLIL -->
@@ -292,20 +322,25 @@ const kindMax = computed(() => Math.max(1, ...(S.value?.by_kind ?? []).map((k: a
     <UiDrawer :open="!!nt" title="Yangi bozorlik" width="520px" @close="nt = null">
       <template v-if="nt">
         <UiSelect v-if="M.can_edit" v-model="nt.buyer_id" label="Kim boradi" :options="M.buyers.map((b: any) => ({ value: b.id, label: b.name }))" />
-        <UiInput v-model="nt.advance" type="number" label="Berilgan avans (so'm)" />
+        <UiInput v-model="nt.advance" type="number" label="Berilgan avans (so'm)" :hint="Number(nt.advance) ? `${money(Number(nt.advance))} so'm` : undefined" />
         <div class="qk"><button v-for="a in ADV" :key="a" type="button" :class="{ on: Number(nt.advance) === a }" @click="nt.advance = a">{{ money(a) }}</button></div>
         <div class="g2">
           <UiSelect v-model="nt.market_id" label="Qaysi bozor" :options="[{ value: '', label: '— keyin tanlanadi —' }, ...M.markets.map((m: any) => ({ value: String(m.id), label: m.name }))]" />
           <UiSelect v-if="M.branches.length > 1" v-model="nt.branch_id" label="Qaysi filial uchun" :options="[{ value: '', label: '— asosiy —' }, ...M.branches.map((b: any) => ({ value: String(b.id), label: b.name }))]" />
         </div>
-        <h4>Nima olish kerak</h4>
-        <div v-for="(p, k) in nt.plan" :key="k" class="pl">
-          <UiSelect v-model="p.ingredient_id" :options="ingOpts" />
-          <UiInput v-if="!p.ingredient_id" v-model="p.name" placeholder="Nomi" />
-          <UiInput v-model="p.qty" type="number" placeholder="Miqdor" />
-          <button type="button" aria-label="O'chirish" @click="nt.plan.splice(k, 1)"><UiIcon name="x" :size="16" /></button>
+        <div class="ph2"><h4>Nima olish kerak <small>{{ nt.plan.filter((p: any) => p.ingredient_id || p.name).length }}</small></h4>
+          <button v-if="low.length" type="button" class="lowb" @click="addLow()">⚠ Kam qolganlarni qo'shish <em>{{ low.length }}</em></button></div>
+        <div v-for="(p, k) in nt.plan" :key="k" class="pl2" :class="{ nw: p.ingredient_id === '__new' }">
+          <span class="pn">{{ k + 1 }}</span>
+          <UiSelect v-model="p.ingredient_id" :options="planOpts" />
+          <UiInput v-if="p.ingredient_id === '__new'" v-model="p.name" placeholder="Nomi: masalan, shivit" />
+          <label class="qty"><input v-model="p.qty" type="number" inputmode="decimal" min="0" step="any" placeholder="0" aria-label="Miqdor" /><span>{{ ingOf(p.ingredient_id)?.unit ?? (p.ingredient_id === '__new' ? 'birlik' : 'kg') }}</span></label>
+          <small v-if="ingOf(p.ingredient_id)" class="ref">omborda {{ +ingOf(p.ingredient_id).stock.toFixed(1) }} {{ ingOf(p.ingredient_id).unit }} · ~{{ money(Math.round(ingOf(p.ingredient_id).price)) }} so'm</small>
+          <button type="button" class="rm" aria-label="O'chirish" @click="nt.plan.splice(k, 1)"><UiIcon name="x" :size="16" /></button>
         </div>
-        <UiButton variant="ghost" size="s" @click="nt.plan.push({ ingredient_id: '', name: '', qty: 0, unit: 'kg' })"><UiIcon name="plus" :size="14" /> Qator</UiButton>
+        <UiButton variant="ghost" size="s" @click="nt.plan.push({ ingredient_id: '', name: '', qty: '', unit: 'kg' })"><UiIcon name="plus" :size="14" /> Mahsulot qo'shish</UiButton>
+        <div v-if="estimate" class="est"><span>Taxminiy summa <small>ombordagi oxirgi narx bo'yicha</small></span><b>{{ money(Math.round(estimate)) }} so'm</b>
+          <button v-if="roundUp(estimate * 1.08) !== Number(nt.advance)" type="button" @click="nt.advance = roundUp(estimate * 1.08)">Avans: {{ money(roundUp(estimate * 1.08)) }}</button></div>
         <UiInput v-model="nt.note" label="Izoh" placeholder="Masalan: go'shtni Aziz akadan oling" style="margin-top: 10px" />
       </template>
       <template #footer><UiButton variant="ghost" @click="nt = null">Bekor</UiButton><UiButton variant="brand" :loading="busy" @click="saveTrip()">Bozorlikni ochish</UiButton></template>
@@ -314,7 +349,31 @@ const kindMax = computed(() => Math.max(1, ...(S.value?.by_kind ?? []).map((k: a
 </template>
 
 <style scoped>
-.mk { display: flex; flex-direction: column; gap: 14px; max-width: 1100px; }
+.mk { display: flex; flex-direction: column; gap: 14px; }
+.kh { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.kh div { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: var(--radius-l); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-s); min-width: 0; }
+.kh small { font-size: var(--fs-xs); color: var(--muted); font-weight: 700; } .kh b { font: 600 22px/1.15 var(--font-brand); letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .kh em { font-style: normal; font-size: 11px; color: var(--muted); }
+.kh .warnbox { background: var(--warn-tint); } .kh .badbox { background: var(--danger-tint); }
+.lay { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
+.lc { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+@media (min-width: 1280px) { .lay { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); } .rc { position: sticky; top: calc(var(--topbar-h) + 12px); } }
+.nobox { margin: 0; padding: 14px; border-radius: 14px; border: 1px dashed var(--line); text-align: center; }
+.ph2 { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.lowb { border: 1px solid color-mix(in srgb, var(--warn) 40%, var(--line)); background: var(--warn-tint); color: var(--warn-ink, var(--ink)); border-radius: 99px; min-height: 32px; padding: 0 12px; font: inherit; font-size: var(--fs-xs); font-weight: 800; cursor: pointer; }
+.lowb em { font-style: normal; margin-left: 4px; padding: 0 6px; border-radius: 99px; background: var(--warn); color: #fff; }
+.pl2 { display: grid; grid-template-columns: 24px minmax(0, 1fr) 120px 32px; grid-template-areas: "n s q x" ". r r ."; gap: 4px 6px; align-items: center; margin-bottom: 8px; }
+.pl2.nw { grid-template-areas: "n s q x" ". nm nm ." ; }
+.pl2 > .pn { grid-area: n; width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; font-size: 11px; font-weight: 800; color: var(--accent); background: var(--accent-tint); }
+.pl2 > :nth-child(2) { grid-area: s; } .pl2 > .qty { grid-area: q; } .pl2 > .rm { grid-area: x; } .pl2 > .ref { grid-area: r; } .pl2.nw > :nth-child(3) { grid-area: nm; }
+.qty { display: flex; align-items: center; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); min-height: var(--touch); padding-right: 10px; }
+.qty:focus-within { border-color: var(--accent); }
+.qty input { flex: 1; min-width: 0; width: 100%; border: 0; outline: 0; background: transparent; color: var(--ink); font: inherit; font-weight: 700; padding: 0 0 0 10px; text-align: right; }
+.qty span { font-size: var(--fs-xs); color: var(--muted); font-weight: 700; margin-left: 6px; }
+.ref { font-size: 11.5px; color: var(--muted); }
+.rm { border: 0; background: transparent; color: var(--muted); cursor: pointer; height: 40px; border-radius: 8px; } .rm:hover { color: var(--danger); background: var(--danger-tint); }
+.est { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 8px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); }
+.est span { flex: 1; display: flex; flex-direction: column; font-size: var(--fs-s); font-weight: 700; } .est small { font-size: 11px; color: var(--muted); font-weight: 600; } .est b { font-size: var(--fs-m); }
+.est button { border: 1px solid var(--accent); background: var(--accent-tint); color: var(--accent); border-radius: 99px; min-height: 32px; padding: 0 12px; font: inherit; font-size: var(--fs-xs); font-weight: 800; cursor: pointer; }
 .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); overflow-x: auto; }
 .tabs button { flex-shrink: 0; border: 0; background: transparent; padding: 10px 14px; font: inherit; font-weight: 700; font-size: var(--fs-s); color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; }
 .tabs button.on { color: var(--accent); border-bottom-color: var(--accent); }
@@ -395,9 +454,10 @@ h4 { margin: 16px 0 6px; font-size: var(--fs-s); display: flex; gap: 6px; align-
 .warn { margin: 0; color: var(--danger); font-weight: 700; font-size: var(--fs-s); }
 .more summary { cursor: pointer; color: var(--muted); font-weight: 700; font-size: var(--fs-s); padding: 6px 0; }
 .done { margin-top: 14px; padding: 12px; border-radius: 12px; background: var(--surface-2); font-size: var(--fs-s); } .done p { margin: 0 0 6px; }
-@media (max-width: 800px) { .two { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 800px) { .two { grid-template-columns: minmax(0, 1fr); } .kh { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 640px) {
   .cards { grid-template-columns: minmax(0, 1fr); } .g2 { grid-template-columns: 1fr; }
+  .pl2 { grid-template-columns: 24px minmax(0, 1fr) 96px 30px; } .kh b { font-size: 19px; }
   .pl, .pl:has(> :nth-child(4)) { grid-template-columns: minmax(0, 1fr) 76px 28px; } .pl > :nth-child(2):not(:last-child):not(:nth-last-child(2)) { grid-column: 1 / -1; order: 5; }
   .bars li { grid-template-columns: minmax(0, 1fr) 60px auto; }
   .dr { grid-template-columns: minmax(0, 1fr) auto; } .dr > :last-child { grid-column: 1 / -1; justify-self: start; }

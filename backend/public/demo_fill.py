@@ -1,0 +1,297 @@
+"""
+Demo restoranni «haqiqiy ishlayotgan» holatga to'ldirish — bo'sh qolgan bo'limlar uchun (idempotent, qayta ishlasa ham takrorlamaydi).
+    python manage.py demo_fill            (namuna — ko'rsatish restorani)
+    python manage.py demo_fill --slug lazzat
+Har qadam bir marta bajariladi: tenant.settings["demo_fill"][<qadam>] = True. Haqiqiy restoranlarga tegmaydi
+(faqat DEMO_SLUGS yoki settings["demo"] = True). deploy/install.sh har yangilanishda chaqiradi.
+
+Qadamlar:
+  standards — standartlar qadamma-qadam matn bilan (10 ta), versiyalar, kim tanishgani (bir qismi hali tanishmagan)
+  audit     — so'nggi 7 kunlik o'zgarishlar tarixi (narx, xodim, kassa, ombor, bron …) — tushunarli tavsiflar bilan
+  support   — platforma yordamiga murojaatlar (yopilgan, jarayonda, javob kutilmoqda) va yozishmalar
+  tasks     — rahbar kuzatadigan vazifalar («Mening vazifalarim») va eski bajarilganlar arxivi
+  site      — restoran saytiga «Biz haqimizda» bo'limi (tarix, zal, ish vaqti)
+"""
+from __future__ import annotations
+
+import random
+from datetime import timedelta
+
+from django.utils import timezone
+
+# ------------------------------------------------------------------ standartlar
+# (nomi, bo'lim, qadamlar, hamma uchunmi, rollar, versiya)
+STANDARDS = [
+    ("Qo'l yuvish qoidasi", "Gigiyena", [
+        "Qo'lni har safar yuving: ishni boshlashdan oldin, xom go'sht yoki tuxumdan keyin, hojatxonadan keyin, telefon yoki pul ushlagandan keyin.",
+        "Qo'lni iliq suv bilan ho'llang, sovunni kaftga oling.",
+        "Kaft, barmoq orasi, tirnoq osti va bilakni kamida 20 soniya ishqalang.",
+        "Yaxshilab chaying, bir martalik qog'oz sochiq bilan quriting.",
+        "Jo'mrakni qo'l bilan emas, o'sha sochiq bilan yoping. Sochiqni chelakka tashlang.",
+    ], True, [], 2),
+    ("Forma va tashqi ko'rinish", "Gigiyena", [
+        "Smenaga toza, dazmollangan formada keling. Fartuk har kuni yangi.",
+        "Oshxonada bosh kiyim (qalpoq yoki ro'mol) majburiy — soch to'liq yopiq.",
+        "Poyabzal yopiq, sirpanmaydigan taglikli.",
+        "Uzuk, soat, bilaguzuk taqmang. Tirnoq qisqa, lak va soxta tirnoq mumkin emas.",
+        "Kuchli atir sepmang — mehmon taomning hidini sezishi kerak.",
+    ], True, [], 1),
+    ("Muzlatgich haroratini nazorat qilish", "Oshxona", [
+        "Har 4 soatda (09:00, 13:00, 17:00, 21:00) haroratni tekshiring.",
+        "Sovutgich: 0…+4 °C. Muzlatgich: −18 °C va undan past.",
+        "Ko'rsatkichni jurnalga yozing: vaqt, harorat, imzo.",
+        "Harorat me'yordan chiqsa — eshikni tekshiring, darhol oshpaz-shefga ayting.",
+        "2 soatdan ortiq me'yordan tashqarida turgan mahsulotni ishlatmang — shef qaror qiladi.",
+    ], False, ["cook", "manager"], 1),
+    ("Mahsulotni saqlash — FIFO", "Oshxona", [
+        "Kirim qilingan har bir mahsulotga sana va ochilgan vaqtini yozilgan yorliq yopishtiring.",
+        "Yangi kelganini orqaga, eskisini oldinga qo'ying — avval kelgan avval ishlatiladi.",
+        "Xom go'sht pastki tokchada, tayyor taom va sabzavot yuqorida turadi.",
+        "Muddati o'tgan yoki yorlig'siz mahsulotni ishlatmang — «Hisobdan chiqarish» ga yozing.",
+    ], False, ["cook", "manager"], 1),
+    ("Mehmonni kutib olish va kuzatish", "Xizmat", [
+        "Mehmon kirgach 30 soniya ichida salomlashing: «Assalomu alaykum, xush kelibsiz!»",
+        "Bron bor-yo'qligini so'rang, stolga kuzatib boring, menyuni bering.",
+        "5 daqiqa ichida buyurtma oling, kunning taomini va xitlarni tavsiya qiling.",
+        "Taom kechiksa — mehmonga oldindan ayting, choy taklif qiling.",
+        "Hisobni so'rasalar 3 daqiqada olib keling, xayrlashib eshikkacha kuzatib qo'ying.",
+    ], False, ["waiter", "manager"], 1),
+    ("Allergenlar haqida mehmonga aytish", "Xizmat", [
+        "Buyurtma olayotganda har doim so'rang: «Biror mahsulotga allergiyangiz bormi?»",
+        "Yong'oq, kunjut, sut, tuxum, bug'doy unli taomlarni menyudagi belgi bo'yicha aytib bering.",
+        "Allergiya bo'lsa — chekka «ALLERGIYA» deb yozing, oshpazga og'zaki ham ayting.",
+        "Bilmasangiz taxmin qilmang — oshpazdan so'rab, keyin javob bering.",
+    ], False, ["waiter", "cashier", "manager"], 1),
+    ("Kassa yopish tartibi", "Kassa", [
+        "Smena oxirida barcha ochiq buyurtmalarni yoping yoki keyingi smenaga topshiring.",
+        "Naqd pulni ikki marta sanang, tizimdagi «Kassada bo'lishi kerak» summa bilan solishtiring.",
+        "Farq bo'lsa sababini yozing va darhol menejerga ayting — yashirmang.",
+        "Terminal (karta) hisobotini chiqarib, chek bilan birga topshiring.",
+        "«Kassani topshirish» tugmasini bosing, pulni seyfga qo'ying.",
+    ], False, ["cashier", "manager"], 1),
+    ("Ish joyini tozalash jadvali", "Gigiyena", [
+        "Har buyurtmadan keyin: ish stoli va pichoqni tozalang.",
+        "Har 2 soatda: pol, lavabo, ushlagichlarni dezinfeksiya qiling.",
+        "Smena oxirida: plita, qozon, muzlatgich tutqichlari, axlat chelagi.",
+        "Tozalagach «oldin/keyin» rasmini «Vazifalar» ga yuboring.",
+    ], True, [], 1),
+    ("Yong'in xavfsizligi", "Xavfsizlik", [
+        "O't o'chirgich joyini va undan foydalanishni biling (shplintni tortib, olovning tagiga yo'naltiring).",
+        "Yog' yonsa — suv sepmang! Qopqoq yoki yong'in matosi bilan yoping, gazni o'chiring.",
+        "Gaz hidi kelsa — chiroqni yoqmang, kranni yoping, xonani shamollating, menejerga ayting.",
+        "Evakuatsiya yo'li va chiqish eshiklari doim bo'sh turishi kerak.",
+    ], True, [], 1),
+    ("Yetkazib berish buyurtmasini qadoqlash", "Yetkazib berish", [
+        "Issiq va sovuq taomni alohida paketga soling.",
+        "Qopqoqni yopib, ustidan yorliq yopishtiring: buyurtma raqami, vaqt.",
+        "Chek, salfetka va bir martalik qoshiqlarni qo'shing.",
+        "Kuryerga topshirayotganda buyurtma tarkibini chek bo'yicha birga tekshiring.",
+    ], False, ["cashier", "courier", "manager"], 1),
+]
+
+
+def _standards(rnd: random.Random) -> int:
+    from core.models import User
+    from modules.training import services
+    from modules.training.models import Standard, StandardAck
+    manager = User.objects.filter(memberships__role__code="manager", memberships__is_active=True).first()
+    chef = User.objects.filter(memberships__role__code="cook", memberships__is_active=True).first()
+    first_of = lambda code: User.objects.filter(memberships__role__code=code, memberships__is_active=True).order_by("full_name").first()  # noqa: E731
+    waiter, cashier = first_of("waiter"), first_of("cashier")
+    # ko'rsatish uchun: birinchi ofitsiant va kassirda «kutayotgan» standartlar bo'lsin (xodim ko'rinishi bo'sh qolmasin)
+    keep_pending = {"Qo'l yuvish qoidasi": {waiter, cashier}, "Allergenlar haqida mehmonga aytish": {waiter}, "Kassa yopish tartibi": {cashier},
+                    "Ish joyini tozalash jadvali": {waiter}}
+    now = timezone.now()
+    old = {s.title: s for s in Standard.objects.all()}
+    if "Qo'les yuvish qoidasi" in old:           # eski demo nomidagi xato
+        s = old.pop("Qo'les yuvish qoidasi")
+        s.title = "Qo'l yuvish qoidasi"
+        s.save(update_fields=["title"])
+        old[s.title] = s
+    n = 0
+    for i, (title, cat, steps, everyone, roles, ver) in enumerate(STANDARDS):
+        s = old.get(title) or Standard(title=title)
+        s.category, s.body, s.everyone, s.roles, s.sort_order, s.is_active = cat, "\n".join(steps), everyone, roles, i, True
+        s.responsible = chef if cat == "Oshxona" and chef else manager
+        s.version = max(s.version or 1, ver)
+        s.save()
+        n += 1
+        aud = services.audience_users(s)
+        if not aud:
+            continue
+        StandardAck.objects.filter(standard=s).delete()      # demo — har safar bir xil manzara
+        # kim tanishgan: 55–90 % (oxirgi qo'shilganlar — kamroq); v2 bo'lsa bir qismi faqat v1 bilan tanishgan («Yangilandi»)
+        share = 0.6 if s.version > 1 else 0.9 - 0.04 * i
+        for u in aud:
+            if u in keep_pending.get(title, set()):
+                if s.version > 1:
+                    a, _ = StandardAck.objects.get_or_create(standard=s, user=u, version=s.version - 1)
+                    StandardAck.objects.filter(pk=a.pk).update(acked_at=now - timedelta(days=rnd.randint(25, 40)))
+                continue
+            if rnd.random() < share:
+                at = now - timedelta(days=rnd.randint(0, 20), hours=rnd.randint(0, 10))
+                a, _ = StandardAck.objects.get_or_create(standard=s, user=u, version=s.version)
+                StandardAck.objects.filter(pk=a.pk).update(acked_at=at)
+            elif s.version > 1 and rnd.random() < 0.7:
+                a, _ = StandardAck.objects.get_or_create(standard=s, user=u, version=s.version - 1)
+                StandardAck.objects.filter(pk=a.pk).update(acked_at=now - timedelta(days=rnd.randint(25, 40)))
+        Standard.objects.filter(pk=s.pk).update(updated_at=now - timedelta(days=rnd.randint(1, 18)))
+    return n
+
+
+# ------------------------------------------------------------------ o'zgarishlar tarixi
+def _audit(rnd: random.Random) -> int:
+    from core.models import AuditLog, User
+    users = {code: User.objects.filter(memberships__role__code=code, memberships__is_active=True).first()
+             for code in ("owner", "manager", "cashier", "cook", "accountant", "marketer")}
+    owner = users["owner"] or User.objects.first()
+    who = lambda code: users.get(code) or owner   # noqa: E731
+    try:
+        from modules.catalog.models import Product
+        prods = list(Product.objects.all()[:12])
+    except Exception:
+        prods = []
+    events = []
+    for p in prods[:5]:
+        old_p = int(p.price * rnd.choice([0.9, 0.92, 0.95]) // 1000 * 1000)
+        events.append(("manager", "update", "Product", p.pk, {"name": p.name, "price": old_p}, {"name": p.name, "price": int(p.price)}))
+    if len(prods) > 6:
+        events.append(("manager", "update", "Product", prods[6].pk, {"name": prods[6].name, "in_stop_list": False}, {"name": prods[6].name, "in_stop_list": True}))
+        events.append(("manager", "update", "Product", prods[6].pk, {"name": prods[6].name, "in_stop_list": True}, {"name": prods[6].name, "in_stop_list": False}))
+    events += [
+        ("owner", "publish", "MenuSnapshot", "", None, {"name": "Menyu e'lon qilindi"}),
+        ("manager", "create", "Employee", "", None, {"full_name": "Sardor Aliyev", "position": "Marketolog"}),
+        ("manager", "update", "Employee", "", {"full_name": "Jasur Toshmatov", "salary_rate": 140000}, {"full_name": "Jasur Toshmatov", "salary_rate": 150000}),
+        ("owner", "hire", "Application", "", None, {"full_name": "Feruza Ismoilova", "position": "Kassir"}),
+        ("cashier", "shift_open", "CashShift", "", None, {"number": "S-1184", "cash_start": 300000}),
+        ("cashier", "shift_close", "CashShift", "", None, {"number": "S-1183", "total": 4386000}),
+        ("accountant", "create", "Expense", "", None, {"name": "Ijara — noyabr", "amount": 30000000}),
+        ("accountant", "create", "Expense", "", None, {"name": "Kommunal (gaz, svet)", "amount": 6983516}),
+        ("manager", "create", "Reservation", "", None, {"name": "Akmal Rasulov — 4 kishi, 12:00"}),
+        ("manager", "create", "Reservation", "", None, {"name": "Dilnoza Karimova — tug'ilgan kun, 14:30"}),
+        ("cook", "receive", "PurchaseOrder", "", None, {"number": "106", "name": "Ichimliklar distribyutori"}),
+        ("manager", "update", "Ingredient", "", {"name": "Mayonez", "min_stock": 1}, {"name": "Mayonez", "min_stock": 2}),
+        ("manager", "create", "Task", "", None, {"title": "Sovutgich servisi"}),
+        ("manager", "update", "Task", "", {"title": "Wi-Fi tarmog'ini yangilash", "status": "todo"}, {"title": "Wi-Fi tarmog'ini yangilash", "status": "progress"}),
+        ("manager", "new_version", "Standard", "", None, {"title": "Qo'l yuvish qoidasi"}),
+        ("marketer", "create", "Broadcast", "", None, {"name": "Juma kuni osh — 10% chegirma"}),
+        ("marketer", "create", "Promo", "", None, {"name": "OSH10"}),
+        ("owner", "update", "Branch", "", {"name": "Sergeli filiali", "phone": "+998712000000"}, {"name": "Sergeli filiali", "phone": "+998712000003"}),
+        ("owner", "modules", "Tenant", "", None, {"name": "Bozorlik va xarajat yoqildi"}),
+        ("manager", "close", "MarketTrip", "", None, {"number": "5", "name": "Chorsu bozori"}),
+    ]
+    now = timezone.now()
+    n = 0
+    for k, (code, action, model, oid, before, after) in enumerate(events):
+        a = AuditLog.objects.create(actor=who(code), action=action, model=model, object_id=str(oid or ""), before=before, after=after)
+        at = now - timedelta(days=rnd.randint(0, 6), hours=rnd.randint(0, 11), minutes=rnd.randint(0, 59))
+        loc = timezone.localtime(at)
+        if loc.hour < 9:          # ish vaqti (mahalliy) — tunda o'zgarish bo'lmaydi
+            at = loc.replace(hour=9 + rnd.randint(0, 10))
+        at = min(at, now - timedelta(minutes=5 + k))    # kelajakdagi vaqt chiqmasin
+        AuditLog.objects.filter(pk=a.pk).update(at=at)
+        n += 1
+    return n
+
+
+# ------------------------------------------------------------------ platforma yordami
+def _support(tenant, rnd: random.Random) -> int:
+    from django_tenants.utils import schema_context
+    with schema_context("public"):
+        from public.models import Ticket, TicketMessage
+        if Ticket.objects.filter(tenant=tenant).exists():
+            return 0
+        now = timezone.now()
+        items = [
+            ("question", "normal", "closed", "Chekka restoran logotipini qanday qo'yaman?", "Kassa chekining tepasida logotip chiqishini xohlaymiz.",
+             [(False, "Bahodir Qodirov", "Chekka logotip qo'yish mumkinmi?"), (True, "RestoPOS yordam", "Ha: Sozlamalar → Sayt va brend → Logo yuklash. Chekda avtomatik chiqadi. Kerak bo'lsa qo'ng'iroq qilamiz."),
+              (False, "Bahodir Qodirov", "Chiqdi, rahmat!")], 6),
+            ("feature", "normal", "progress", "Telegram botda tug'ilgan kun tabrigi rasmi bilan", "Tabrik xabariga restoran rasmi ham qo'shilsa yaxshi bo'lardi.",
+             [(False, "Malika Yusupova", "Tabrik matniga rasm qo'shish imkoni kerak."), (True, "RestoPOS yordam", "Taklif qabul qilindi, keyingi yangilanishda qo'shamiz. Taxminiy muddat — 2 hafta.")], 3),
+            ("bug", "high", "waiting", "Sergeli filialida chek printeri ba'zan chiqarmayapti", "Kechqurun 2–3 marta chek chiqmadi, qayta bosganda chiqdi.",
+             [(False, "Kamron Saidov", "Printer modeli: Xprinter XP-58. Kabel bilan ulangan."), (True, "RestoPOS yordam", "Printer drayverini yangilab ko'ring va USB kabelni boshqa portga ulang. Natijani yozing — kutamiz.")], 1),
+        ]
+        n = 0
+        for kind, pr, st, subj, body, msgs, days in items:
+            t = Ticket.objects.create(tenant=tenant, kind=kind, priority=pr, status=st, subject=subj, body=body,
+                                      author_name=msgs[0][1], branch_name="Sergeli filiali" if kind == "bug" else "")
+            created = now - timedelta(days=days, hours=rnd.randint(1, 6))
+            Ticket.objects.filter(pk=t.pk).update(created_at=created, closed_at=created + timedelta(hours=5) if st == "closed" else None)
+            for j, (staff, author, text) in enumerate(msgs):
+                m = TicketMessage.objects.create(ticket=t, from_staff=staff, author_name=author, body=text)
+                TicketMessage.objects.filter(pk=m.pk).update(created_at=created + timedelta(hours=1 + 2 * j))
+            n += 1
+        return n
+
+
+# ------------------------------------------------------------------ vazifalar: rahbarning «Mening vazifalarim» va «Arxiv»
+def _tasks(rnd: random.Random) -> int:
+    from core.models import User
+    from modules.tasks.models import ColumnKind, Task
+    owner = User.objects.filter(memberships__role__code="owner", memberships__is_active=True).order_by("created_at").first()
+    live = Task.objects.filter(deleted_at__isnull=True)
+    n = 0
+    if owner:     # rahbar nazoratidagi 3 ta ochiq vazifa (kuzatuvchi sifatida — bajaruvchi o'zgarmaydi)
+        for t in live.filter(is_archived=False).exclude(column__kind__in=[ColumnKind.DONE, ColumnKind.CANCELLED]).order_by("-priority", "number")[:3]:
+            t.watchers.add(owner)
+            n += 1
+    done = list(live.filter(column__kind=ColumnKind.DONE, is_archived=False).order_by("done_at", "number"))
+    now = timezone.now()
+    for t in done[: max(0, len(done) - 3)]:      # eng eskilari arxivga, oxirgi 3 tasi doskada qoladi
+        Task.objects.filter(pk=t.pk).update(is_archived=True, done_at=t.done_at or now - timedelta(days=rnd.randint(9, 25)))
+        n += 1
+    return n
+
+
+# ------------------------------------------------------------------ sayt: «Biz haqimizda»
+def _site() -> int:
+    from modules.cms.models import SiteSection
+    if SiteSection.objects.filter(type="text").exists():
+        return 0
+    after = SiteSection.objects.filter(type="branches").values_list("sort_order", flat=True).first()
+    pos = (after if after is not None else 3) + 1
+    SiteSection.objects.filter(sort_order__gte=pos).update(sort_order=models_F("sort_order") + 1)
+    SiteSection.objects.create(type="text", sort_order=pos, is_enabled=True,
+                               title={"uz": "Biz haqimizda", "ru": "О нас"},
+                               props={"body": "«Navro'z» — 2014-yildan beri Toshkentda milliy taomlar oshxonasi. Osh har kuni ertalab 06:00 da "
+                                              "qozonga solinadi: devzira guruch, yangi qo'y go'shti, sariq sabzi.\n"
+                                              "Uchta filial, 120 o'rinli zal, oilaviy xonalar va bolalar burchagi. To'y va ma'rakalar uchun buyurtma qabul qilamiz.\n"
+                                              "Ish vaqti: har kuni 08:00 – 23:00."})
+    return 1
+
+
+def models_F(name):
+    from django.db.models import F
+    return F(name)
+
+
+STEPS = ("standards", "audit", "support", "tasks", "site")
+
+
+def fill(tenant, *, seed: int = 11, steps: tuple = STEPS) -> dict:
+    """Sxema allaqachon tanlangan bo'lishi shart. Har qadam bir marta (settings["demo_fill"])."""
+    from public.models import Tenant
+    rnd = random.Random(seed)
+    done = dict((tenant.settings or {}).get("demo_fill") or {})
+    out = {}
+    for step in steps:
+        if done.get(step):
+            out[step] = "bor"
+            continue
+        if step == "standards":
+            out[step] = _standards(rnd)
+        elif step == "audit":
+            out[step] = _audit(rnd)
+        elif step == "support":
+            out[step] = _support(tenant, rnd)
+        elif step == "tasks":
+            out[step] = _tasks(rnd)
+        elif step == "site":
+            out[step] = _site()
+        done[step] = True
+        # har qadamdan keyin darhol belgilanadi — keyingi qadamda xato bo'lsa ham bajarilgani takrorlanmaydi
+        settings = dict(tenant.settings or {})
+        settings["demo_fill"] = dict(done)
+        Tenant.objects.filter(pk=tenant.pk).update(settings=settings)
+        tenant.settings = settings
+    return out

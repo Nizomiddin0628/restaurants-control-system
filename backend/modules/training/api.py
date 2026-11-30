@@ -511,6 +511,22 @@ def _standard_out(s: Standard, user: Optional[User] = None) -> dict:
     if user is not None:
         ack = StandardAck.objects.filter(standard=s, user=user, version=s.version).first()
         out["acked_at"] = _dt(ack.acked_at) if ack else None
+        # oldingi versiya bilan tanishgan — demak qoida yangilangan («Yangilandi v2» belgisi)
+        out["prev_acked"] = not ack and s.version > 1 and StandardAck.objects.filter(standard=s, user=user, version__lt=s.version).exists()
+    return out
+
+
+def _who(u: User) -> dict:
+    """Ro'yxatda: ism + lavozim va filial (HR kartasidan) — rahbar kimga eslatishni tez ko'radi."""
+    out = _umini(u)
+    try:
+        from modules.hr.models import Employee
+        e = Employee.objects.filter(user=u).select_related("position", "branch").first()
+        if e:
+            out["position"] = e.position.name if e.position_id else (e.title if hasattr(e, "title") else "")
+            out["branch"] = e.branch.name if getattr(e, "branch_id", None) else ""
+    except Exception:  # HR yoqilmagan bo'lsa ham ishlaydi
+        pass
     return out
 
 
@@ -953,7 +969,25 @@ def standard_acks(request, sid: int):
     _guard(request, "training.manage")
     s = get_object_or_404(Standard, pk=sid)
     acks = {a.user_id: a for a in StandardAck.objects.filter(standard=s, version=s.version)}
-    return [{"user": _umini(u), "acked_at": _dt(acks[u.pk].acked_at) if u.pk in acks else None} for u in services.audience_users(s)]
+    rows = [{"user": _who(u), "acked_at": _dt(acks[u.pk].acked_at) if u.pk in acks else None} for u in services.audience_users(s)]
+    rows.sort(key=lambda r: (r["acked_at"] is not None, r["user"]["full_name"]))     # tanishmaganlar — tepada
+    return rows
+
+
+@router.post("/standards/{int:sid}/remind", auth=auth)
+def standard_remind(request, sid: int):
+    """«Eslatma yuborish» — joriy versiya bilan hali tanishmaganlarga Telegram xabari."""
+    _guard(request, "training.manage")
+    s = get_object_or_404(Standard, pk=sid, is_active=True)
+    acked = set(StandardAck.objects.filter(standard=s, version=s.version).values_list("user_id", flat=True))
+    pending = [u for u in services.audience_users(s) if u.pk not in acked]
+    sent = 0
+    for u in pending:
+        if u.telegram_id:
+            services.notify(request.tenant, u, f"📋 Standart bilan tanishing: <b>{s.title}</b> (v{s.version}). Panel → O'qitish → Standartlar.")
+            sent += 1
+    record(request, "standard_remind", s, after={"pending": len(pending), "sent": sent})
+    return {"pending": len(pending), "sent": sent}
 
 
 # ================================================================== hisobot

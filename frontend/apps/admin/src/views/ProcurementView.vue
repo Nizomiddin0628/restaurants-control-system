@@ -36,10 +36,11 @@ async function loadTab() {
 }
 onMounted(async () => {
   M.value = await api.get('/procurement/meta')
+  if (tab.value === 'prices' && !priceIng.value && M.value?.ingredients?.length) priceIng.value = String(M.value.ingredients[0].id)
   if (route.query.order) { try { od.value = { open: true, id: null, preset: JSON.parse(String(route.query.order)) } } catch { /* noto'g'ri havola */ } router.replace({ query: { tab: tab.value } }) }
   await loadTab()
 })
-watch(tab, (t) => { router.replace({ query: { tab: t } }); loadTab() })
+watch(tab, (t) => { router.replace({ query: { tab: t } }); if (t === 'prices' && !priceIng.value && M.value?.ingredients?.length) priceIng.value = String(M.value.ingredients[0].id); loadTab() })
 async function reloadMeta() { M.value = await api.get('/procurement/meta') }
 watch([kind, ost], loadTab)
 watch(priceIng, loadTab)

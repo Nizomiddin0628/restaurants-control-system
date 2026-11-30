@@ -90,6 +90,7 @@ $PY set_platform_domain "$BASE"
 $PY training_videos --all || true
 [ -f $APP/.ai_seeded ] || { $PY seed_ai && touch $APP/.ai_seeded; } || true   # AI Kotib modulini bir marta yoqish (keyin egasi o'zi boshqaradi)
 $PY refresh_demo || true          # demo: eskirgan ochiq buyurtma/stol/bron — bugungi vaqtga (haqiqiy restoranlarga tegmaydi)
+$PY demo_fill || true             # demo: bo'sh bo'limlarni to'ldirish (standartlar, o'zgarishlar tarixi, yordam) — bir marta, haqiqiy restoranlarga tegmaydi
 $PY collectstatic --noinput -v 0
 mkdir -p $APP/backend/media
 chown -R $USR:$USR $APP

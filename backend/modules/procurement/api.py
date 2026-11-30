@@ -69,7 +69,7 @@ def meta(request):
         "order_statuses": [{"code": k.value, "label": k.label} for k in OrderStatus],
         "suppliers": [{"id": s.pk, "name": s.name} for s in Supplier.objects.filter(is_active=True)],
         "markets": [{"id": m.pk, "name": m.name} for m in Market.objects.filter(is_active=True)],
-        "ingredients": [{"id": i.pk, "name": str(i), "unit": i.unit, "price": float(i.price), "stock": float(i.stock), "supplier_id": i.supplier_id,
+        "ingredients": [{"id": i.pk, "name": str(i), "unit": i.unit, "price": float(i.price), "stock": float(i.stock), "min_stock": float(i.min_stock), "supplier_id": i.supplier_id,
                          "category": services.cat_of(i)} for i in Ingredient.objects.filter(deleted_at__isnull=True, is_active=True)],
         "branches": [{"id": b.pk, "name": b.name} for b in Branch.objects.filter(deleted_at__isnull=True, is_active=True)],
         "buyers": [{"id": str(u.pk), "name": u.full_name or u.phone} for u in User.objects.filter(is_active=True, memberships__is_active=True).distinct()]

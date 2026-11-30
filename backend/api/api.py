@@ -827,8 +827,11 @@ def list_audit(request, model: Optional[str] = None, limit: int = 50):
     qs = AuditLog.objects.select_related("actor")
     if model:
         qs = qs.filter(model=model)
-    return [{"id": a.id, "at": a.at.isoformat(), "actor": str(a.actor) if a.actor else None, "action": a.action,
-             "model": a.model, "object_id": a.object_id, "before": a.before, "after": a.after} for a in qs[: min(limit, 200)]]
+    from core.audit import ACTION_UZ, MODEL_UZ, describe
+    return [{"id": a.id, "at": a.at.isoformat(), "actor": (a.actor.full_name or a.actor.phone) if a.actor else None,
+             "actor_id": str(a.actor_id) if a.actor_id else None, "action": a.action, "action_label": ACTION_UZ.get(a.action, a.action),
+             "model": a.model, "model_label": MODEL_UZ.get(a.model, a.model), "object_id": a.object_id, "summary": describe(a),
+             "before": a.before, "after": a.after} for a in qs[: min(limit, 300)]]
 
 
 def _delta(cur, prev):

@@ -10,6 +10,7 @@ import { UiAvatar, UiChip, UiDropzone, UiEmpty, UiIcon, toast } from '@restopos/
 import { useAuth } from '@/stores/auth'
 import MediaView from './MediaView.vue'
 import { daysLeft, fmtDate, SUB_STATUS, uploadWithProgress } from './upload'
+import { catColor, toSteps } from './steps'
 import './tr.css'
 
 type Sub = 'courses' | 'assignments' | 'standards' | 'certs'
@@ -63,8 +64,13 @@ async function submitSub(s: any) {
   try { Object.assign(s, await api.post(`/training/my/assignments/${s.id}/submit`, { text: texts.value[s.id] ?? s.text ?? '' })); toast('Topshirildi — mas\'ul tekshiradi'); openSub.value = null }
   catch (e: any) { toast(e.detail ?? 'Xato', 'danger') }
 }
+// standartlar: avval tanishilmaganlar; tasdiqlash — «O'qidim va bajaraman» belgisidan keyin
+const stdPending = computed(() => stds.value.filter(s => !s.acked_at))
+const stdDone = computed(() => stds.value.filter(s => s.acked_at))
+const agree = ref<Record<number, boolean>>({})
+const openStd = ref<number | null>(null)
 async function ack(s: any) {
-  try { Object.assign(s, await api.post(`/training/my/standards/${s.id}/ack`)); toast('Tasdiqlandi ✓') } catch (e: any) { toast(e.detail ?? 'Xato', 'danger') }
+  try { Object.assign(s, await api.post(`/training/my/standards/${s.id}/ack`)); toast('Tasdiqlandi ✓ Rahmat!'); delete agree.value[s.id] } catch (e: any) { toast(e.detail ?? 'Xato', 'danger') }
 }
 const dueText = (d?: string | null) => { const n = daysLeft(d); if (n === null) return ''; return n < 0 ? `${-n} kun kechikdi` : n === 0 ? 'Bugun tugaydi' : `${n} kun qoldi` }
 </script>
@@ -143,14 +149,34 @@ const dueText = (d?: string | null) => { const n = daysLeft(d); if (n === null) 
 
         <!-- STANDARTLAR -->
         <div v-else-if="sub === 'standards'" class="list">
-          <article v-for="s in stds" :key="s.id" class="std" :class="{ ok: s.acked_at }">
-            <header><span class="si"><UiIcon name="shield" :size="18" /></span><div><b>{{ s.title }}</b><small>{{ s.category }} · v{{ s.version }}</small></div></header>
-            <p class="sb">{{ s.body }}</p>
-            <MediaView :media="s.file_view" label="Hujjatni ochish" />
-            <div v-if="s.acked_at" class="acked">✓ Tanishgansiz · {{ fmtDate(s.acked_at) }}</div>
-            <button v-else class="tr-btn block" type="button" @click="ack(s)">O'qidim, tanishdim</button>
+          <div v-if="stds.length" class="sp-h">
+            <div class="sp-bar"><i :style="{ width: (100 * stdDone.length) / stds.length + '%' }"></i></div>
+            <span><b>{{ stdDone.length }}/{{ stds.length }}</b> standart bilan tanishgansiz{{ stdPending.length ? ` · ${stdPending.length} ta kutmoqda` : ' — barakalla! 🎉' }}</span>
+          </div>
+          <article v-for="s in stdPending" :key="s.id" class="std" :style="{ '--cc': catColor(s.category) }">
+            <header><span class="si"><UiIcon name="shield" :size="18" /></span>
+              <div><b>{{ s.title }}</b><small>{{ s.category || "Bo'limsiz" }} · v{{ s.version }}<template v-if="s.responsible"> · Mas'ul: {{ s.responsible.full_name }}</template></small></div>
+              <span class="nw" :class="{ upd: s.prev_acked }">{{ s.prev_acked ? `Yangilandi · v${s.version}` : 'Yangi' }}</span></header>
+            <ol v-if="toSteps(s.body).length > 1" class="stp"><li v-for="(st, k) in toSteps(s.body)" :key="k"><span>{{ k + 1 }}</span><p>{{ st }}</p></li></ol>
+            <p v-else class="sb">{{ s.body }}</p>
+            <MediaView :media="s.file_view" label="Hujjatni / videoni ochish" />
+            <label class="agree"><input v-model="agree[s.id]" type="checkbox" /> <span>Qoidani o'qidim, tushundim va bajaraman</span></label>
+            <button class="tr-btn block" type="button" :disabled="!agree[s.id]" @click="ack(s)">✓ Tasdiqlash</button>
           </article>
-          <UiEmpty v-if="!stds.length" title="Standart yo'q" />
+          <template v-if="stdDone.length">
+            <h4 class="sd-h">Tanishganlarim</h4>
+            <article v-for="s in stdDone" :key="s.id" class="std ok done" :style="{ '--cc': catColor(s.category) }">
+              <button type="button" class="sd" :aria-expanded="openStd === s.id" @click="openStd = openStd === s.id ? null : s.id">
+                <span class="si"><UiIcon name="check" :size="16" /></span><span class="sdt"><b>{{ s.title }}</b><small>{{ s.category || "Bo'limsiz" }} · {{ fmtDate(s.acked_at) }}</small></span>
+                <UiIcon name="chevron" :size="15" class="sdc" :class="{ on: openStd === s.id }" /></button>
+              <template v-if="openStd === s.id">
+                <ol v-if="toSteps(s.body).length > 1" class="stp"><li v-for="(st, k) in toSteps(s.body)" :key="k"><span>{{ k + 1 }}</span><p>{{ st }}</p></li></ol>
+                <p v-else class="sb">{{ s.body }}</p>
+                <MediaView :media="s.file_view" label="Hujjatni / videoni ochish" />
+              </template>
+            </article>
+          </template>
+          <UiEmpty v-if="!stds.length" title="Sizga standart biriktirilmagan" text="Rahbar yangi qoida qo'shsa, shu yerda chiqadi va Telegram'ga xabar keladi." />
         </div>
 
         <!-- SERTIFIKATLAR -->
@@ -232,6 +258,25 @@ img.media { background: var(--surface-3); }
 .std { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
 .std header { display: flex; align-items: center; gap: 12px; } .std header div { display: flex; flex-direction: column; } .std header small { color: var(--muted); font-size: 12px; }
 .std.ok .si { background: var(--tr-green-tint); color: var(--tr-green); }
+.std { position: relative; } .std::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--cc, var(--accent)); }
+.std header > div { flex: 1; min-width: 0; }
+.nw { flex-shrink: 0; align-self: flex-start; font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 99px; color: var(--accent); background: var(--accent-tint); }
+.nw.upd { color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); }
+.stp { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.stp li { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); }
+.stp li span { flex-shrink: 0; width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font-size: 12px; font-weight: 800; color: #fff; background: var(--cc, var(--accent)); }
+.stp li p { margin: 2px 0 0; line-height: 1.5; font-size: 15px; color: var(--ink); }
+.agree { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 12px; border: 1.5px dashed var(--line); cursor: pointer; font-weight: 700; font-size: 14px; }
+.agree:has(input:checked) { border-style: solid; border-color: var(--tr-green); background: var(--tr-green-tint); }
+.agree input { width: 22px; height: 22px; accent-color: var(--tr-green); flex-shrink: 0; }
+.tr-btn:disabled { opacity: .45; cursor: not-allowed; }
+.sp-h { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); font-size: 14px; color: var(--ink-2); }
+.sp-bar { height: 8px; border-radius: 4px; background: var(--tr-track, var(--surface-3)); overflow: hidden; } .sp-bar i { display: block; height: 100%; background: var(--tr-green); border-radius: inherit; transition: width .6s; }
+.sd-h { margin: 8px 0 0; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.std.done { padding: 0; } .sd { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 0; background: transparent; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.std.done > :not(.sd) { margin: 0 14px 12px; }
+.sdt { flex: 1; min-width: 0; display: flex; flex-direction: column; } .sdt small { color: var(--muted); font-size: 12px; }
+.sdc { color: var(--muted); transform: rotate(-90deg); transition: transform .25s; } .sdc.on { transform: none; }
 .sb { margin: 0; white-space: pre-line; color: var(--ink-2); line-height: 1.5; }
 .file { color: var(--accent); font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
 .acked { color: var(--tr-green); font-weight: 800; font-size: 14px; }

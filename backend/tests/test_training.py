@@ -136,7 +136,14 @@ def test_standard_ack_and_new_version(client, api, tr):
     assert _post(client, f"/api/v1/training/my/standards/{sid}/ack", {}, tr["h"]).json()["acked_at"]
     api.post(f"/api/v1/training/standards/{sid}/new-version")
     mine = client.get("/api/v1/training/my/standards", **tr["h"]).json()
-    assert next(s for s in mine if s["id"] == sid)["acked_at"] is None     # yangi versiya — qayta tanishish
+    me = next(s for s in mine if s["id"] == sid)
+    assert me["acked_at"] is None and me["prev_acked"] is True           # yangi versiya — qayta tanishish, «Yangilandi» belgisi
+    # rahbar: kim tanishmagan — tepada; eslatma — tanishmaganlar soni qaytadi
+    rows = api.get(f"/api/v1/training/standards/{sid}/acks").json()
+    assert rows and rows[0]["acked_at"] is None
+    r = api.post(f"/api/v1/training/standards/{sid}/remind")
+    assert r.status_code == 200 and r.json()["pending"] >= 1
+    assert client.post(f"/api/v1/training/standards/{sid}/remind", **tr["h"]).status_code == 403
 
 
 @pytest.mark.django_db

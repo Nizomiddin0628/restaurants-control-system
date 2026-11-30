@@ -37,7 +37,11 @@ const SUB: Record<string, string> = { kg: 'g', l: 'ml', dona: 'dona' }
 async function load() {
   summary.value = await api.get('/inventory/summary')
   ingredients.value = await api.get('/inventory/ingredients', { q: q.value || undefined, low: onlyLow.value || undefined })
-  if (tab.value === 'recipes') recipes.value = await api.get('/inventory/recipes')
+  if (tab.value === 'recipes') {
+    recipes.value = await api.get('/inventory/recipes')
+    // kompyuterda o'ng panel bo'sh turmasin — birinchi taomning tex-kartasi ochiladi
+    if (!recipe.value && recipes.value.length && innerWidth >= 1100) openRecipe(recipes.value[0].product_id)
+  }
   if (tab.value === 'purchase') { purchases.value = await api.get('/inventory/purchases'); suppliers.value = await api.get('/inventory/suppliers') }
   if (tab.value === 'movements') movements.value = await api.get('/inventory/movements')
   if (tab.value === 'plan') await loadPlan()

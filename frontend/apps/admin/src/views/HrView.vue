@@ -37,6 +37,8 @@ const ROLE_TONE: Record<string, any> = { owner: 'accent', manager: 'info', cashi
 async function load() {
   meta.value = await api.get('/hr/meta')
   employees.value = await api.get('/hr/employees', { q: q.value || undefined })
+  // kompyuterda o'ng panel bo'sh turmasin — birinchi xodim kartasi ochiladi (telefonda karta pastda chiqadi — u yerda ochilmaydi)
+  if (!card.value && employees.value.length && innerWidth >= 1100) openCard(employees.value[0])
 }
 onMounted(load)
 
