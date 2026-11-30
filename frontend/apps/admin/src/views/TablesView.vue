@@ -171,7 +171,7 @@ async function delZone(z: any) {
       <button type="button" class="k kpi-click" :class="{ on: hl === 'busy' }" @click="kpiGo('busy')"><span>Band stollar</span><b>{{ board.counts.occupied ?? 0 }} / {{ board.tables.length }}</b></button>
       <button type="button" class="k kpi-click" :class="{ on: hl === 'busy' }" @click="kpiGo('busy')"><span>Hozir mehmon</span><b>{{ board.guests }}</b></button>
       <button type="button" class="k kpi-click" @click="kpiGo('ses')"><span>Bugun o'tirish</span><b>{{ stats?.sessions ?? 0 }}</b></button>
-      <button type="button" class="k kpi-click" @click="kpiGo('ses')"><span>O'rtacha o'tirish</span><b>{{ stats?.avg_minutes ?? '—' }}<small> daq</small></b></button>
+      <button type="button" class="k kpi-click" @click="kpiGo('ses')"><span>O'rtacha o'tirish</span><b>{{ stats?.avg_minutes ?? '—' }}<small v-if="stats?.avg_minutes != null"> daq</small></b></button>
       <button type="button" class="k kpi-click" @click="kpiGo('ses')"><span>Stol aylanishi</span><b>{{ stats?.turnover ?? 0 }}<small>×</small></b></button>
       <button type="button" class="k kpi-click" @click="kpiGo('ses')"><span>O'rtacha chek</span><b>{{ money(stats?.avg_check ?? 0) }}</b></button>
     </div>
@@ -309,10 +309,10 @@ async function delZone(z: any) {
 .map { position: relative; min-height: 460px; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-l);
        background-image: radial-gradient(var(--line-2) 1px, transparent 1px); background-size: 24px 24px; overflow: hidden; }
 .map.edit { outline: 2px dashed var(--accent); outline-offset: -4px; }
-.tb { position: absolute; width: 74px; height: 66px; border-radius: var(--radius); border: 2px solid transparent; background: var(--surface);
+.tb { position: absolute; width: 74px; min-height: 66px; border-radius: var(--radius); border: 2px solid transparent; background: var(--surface);
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: pointer; padding: 2px;
       box-shadow: var(--shadow-1); touch-action: none; }
-.tb.s2 { width: 96px; height: 74px; } .tb.s3 { width: 124px; height: 82px; }
+.tb.s2 { width: 96px; min-height: 74px; } .tb.s3 { width: 124px; min-height: 82px; }
 .tb.round { border-radius: 50%; } .tb.long { border-radius: 10px; }
 .tb.free { background: var(--ok-tint); border-color: var(--ok); }
 .tb.occupied { background: var(--danger-tint); border-color: var(--danger); }
@@ -352,6 +352,9 @@ async function delZone(z: any) {
 @media (max-width: 900px) {
   .kpis { grid-template-columns: repeat(2, 1fr); }
   .map { min-height: 380px; }
-  .tb { width: 62px; height: 56px; } .tb.s2 { width: 78px; height: 62px; } .tb.s3 { width: 96px; height: 68px; }
+  .tb { width: 62px; height: auto; min-height: 56px; } .tb.s2 { width: 78px; min-height: 62px; } .tb.s3 { width: 96px; min-height: 68px; }
+  /* telefonda band stolda o'rin soni yashirinadi — raqam, vaqt va summa katakka sig'adi */
+  .tb.occupied .seats, .tb.bill .seats { display: none; }
+  .no { font-size: var(--fs-b); }
 }
 </style>

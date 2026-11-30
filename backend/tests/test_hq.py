@@ -103,7 +103,8 @@ def test_billing_plan_trial_modules(client, hq, tenant, owner_token):
         Tenant.objects.filter(pk=tenant.pk).update(trial_ends_at=timezone.now() - timedelta(days=40), plan=plan)
         H.ensure_invoices()
         i = Invoice.objects.get(tenant_id=tenant.pk, period=timezone.localdate().replace(day=1))
-        assert i.amount > 0 and i.status == InvoiceStatus.PENDING
+        # to'lov kuni (10-sana) bugundan oldin bo'lsa hisob darhol «muddati o'tgan» bo'ladi — test oyning qaysi kunida yursa ham to'g'ri
+        assert i.amount > 0 and i.status == (InvoiceStatus.PENDING if i.due_date >= timezone.localdate() else InvoiceStatus.OVERDUE)
         i.due_date = timezone.localdate() - timedelta(days=20)
         i.save()
         H.ensure_invoices()

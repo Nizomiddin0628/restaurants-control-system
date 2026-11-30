@@ -64,7 +64,9 @@ const cell = (row: T, c: Col<T>) => c.format ? c.format((row as any)[c.key], row
   /* telefon: har qator — karta. Birinchi ustun (nomi) to'liq kenglikda, qolganlari 2 ustunda, belgilash katagi burchakda */
   .row { position: relative; flex-wrap: wrap; padding: 12px 14px; gap: 6px 12px; }
   .row:has(.chk) { padding-right: 48px; }
-  .c { flex: 1 1 40% !important; white-space: normal; font-size: var(--fs-s); }
+  /* qolgan ustunlar bitta qatorda 3 tadan, chapga tekislangan — «Stop» kabi katak alohida qatorga tushib qolmaydi */
+  .c { flex: 1 1 28% !important; white-space: normal; font-size: var(--fs-s); }
+  .c.right { text-align: left; }
   .c::before { content: attr(data-label); display: block; font-size: var(--fs-xs); color: var(--muted); font-weight: 700; }
   .row > .chk + .c, .row > .c:first-child { flex: 1 1 100% !important; font-size: var(--fs-b); }
   .row > .chk + .c::before, .row > .c:first-child::before { content: none; }
