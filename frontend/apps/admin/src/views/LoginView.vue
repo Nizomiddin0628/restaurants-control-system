@@ -290,7 +290,7 @@ onMounted(async () => {
   </div>
 </template>
 <style scoped>
-.login { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 16px; }
+.login { min-height: var(--vh100); display: grid; place-items: center; padding: 16px; }
 .box { width: min(440px, 100%); }
 .sw { text-align: center; font-weight: 700; color: var(--muted); padding: 18px 0 6px; margin: 0; }
 .brand { display: flex; gap: 12px; align-items: center; } .brand p { margin: 2px 0 0; font-size: var(--fs-s); }

@@ -269,7 +269,7 @@ const ACTION_LABEL: Record<string, string> = {
 </template>
 
 <style scoped>
-.panel { display: flex; flex-direction: column; width: 420px; flex-shrink: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-l); max-height: calc(100vh - var(--topbar-h) - 2 * var(--gutter)); position: sticky; top: calc(var(--topbar-h) + var(--gutter)); }
+.panel { display: flex; flex-direction: column; width: 420px; flex-shrink: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-l); max-height: calc(var(--vh100) - var(--topbar-h) - 2 * var(--gutter)); position: sticky; top: calc(var(--topbar-h) + var(--gutter)); }
 .hd { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
 .hd-l { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; flex: 1; }
 .num { font-family: var(--font-display); font-weight: 800; color: var(--muted); }
@@ -339,11 +339,11 @@ dd select:hover, dd input:hover { border-color: var(--line); background: var(--s
 .stat button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 /* v28: vazifa kartasi ekran o'rtasida (modal) ochiladi; telefonda — to'liq ekran */
 .td-ov { position: fixed; inset: 0; z-index: 55; background: rgba(15, 23, 42, .45); backdrop-filter: blur(2px); display: flex; align-items: center; justify-content: center; padding: 24px; animation: td-fade .15s ease-out; }
-.td-ov .panel { position: static; width: min(760px, 100%); max-height: min(calc(100dvh - 48px), 940px); border-radius: 20px; box-shadow: 0 24px 70px rgba(0, 0, 0, .28); border: 0; animation: td-in .18s ease-out; }
+.td-ov .panel { position: static; width: min(760px, 100%); max-height: min(calc(var(--vh100) - 48px), 940px); border-radius: 20px; box-shadow: 0 24px 70px rgba(0, 0, 0, .28); border: 0; animation: td-in .18s ease-out; }
 @keyframes td-fade { from { opacity: 0; } }
 @keyframes td-in { from { transform: translateY(12px) scale(.98); opacity: 0; } }
 @media (max-width: 600px) {
   .td-ov { padding: 0; align-items: stretch; }
-  .td-ov .panel { width: 100%; max-height: none; height: 100dvh; border-radius: 0; }
+  .td-ov .panel { width: 100%; max-height: none; height: var(--vh100); border-radius: 0; }
 }
 </style>

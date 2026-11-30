@@ -126,24 +126,5 @@ button, input, select { font: inherit; }
 @media (min-width: 1921px) { :root { --maxw: 1800px; --fs-body: 22px; --touch: 64px; --gutter: 64px; } }
 [data-density="tv"] { --fs-body: 26px; --fs-h1: 72px; --fs-h2: 52px; --touch: 72px; --gutter: 56px; --radius: 24px; }
 
-/* ---- TV menyu-bord */
-.board { min-height: 100vh; display: grid; grid-template-rows: auto 1fr; background: #141416; color: #F2F1EC; }
-.board { overflow-x: hidden; grid-template-columns: minmax(0, 1fr); } .board > * { min-width: 0; }
-.board-hdr { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 24px 56px; border-bottom: 1px solid #2E2E34; }
-.board-hdr > div:first-child, #clock { flex-shrink: 0; white-space: nowrap; }
-.board-cats { display: flex; gap: 12px; flex: 1; min-width: 0; justify-content: center; flex-wrap: wrap; }
-.board-cats span { padding: 10px 20px; border-radius: 999px; background: #2E2E34; font-weight: 700; white-space: nowrap; }
-.board-cats span.on { background: #F2F1EC; color: #141416; }
-.board-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; padding: 32px 56px; align-content: start; }
-.board-item { display: flex; justify-content: space-between; gap: 16px; padding: 22px 26px; border-radius: 20px; background: #1E1E22; border: 1px solid #2E2E34; }
-.board-item .nm { font-weight: 800; font-size: 1.15em; }
-.board-item .ds { color: #A19F96; font-size: 0.8em; }
-.board-item .pr { font-weight: 800; font-size: 1.3em; white-space: nowrap; }
-.board-page { display: none; }
-.board-page.on { display: contents; }
-@media (max-width: 1400px) { .board-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 24px 32px; } .board-hdr { padding: 20px 32px; } }
-.board-item > div:first-child { min-width: 0; }
-@media (max-width: 1000px) { [data-density="tv"] { --fs-body: 16px; --fs-h1: 32px; --fs-h2: 24px; --touch: 44px; --gutter: 16px; --radius: 16px; } .board { font-size: 16px; } .board-hdr span { font-size: 1em !important; } .board-hdr span[style*="56px"] { width: 40px !important; height: 40px !important; }
-  .board-cats { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .board-cats span { padding: 6px 14px; }
-  .board-grid { grid-template-columns: minmax(0, 1fr); padding: 16px; gap: 12px; } .board-hdr { flex-wrap: wrap; padding: 14px 16px; gap: 12px; } .board-cats { order: 3; flex-basis: 100%; justify-content: flex-start; } .board-item { padding: 16px 18px; } }
+/* ---- TV menyu-bord: o'z uslublari templates/site/menu_board.html ichida (ekran foizida o'lchanadi) */
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

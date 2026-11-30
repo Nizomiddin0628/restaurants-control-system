@@ -1,17 +1,22 @@
 <script setup lang="ts">
 /**
- * Panel qobig'i. Menyu ikki bosqichli:
- *   1) Asosiy menyu — «Asosiy sahifa» va bo'limlar (Savdo, Menyu va mijozlar, Ombor va xarid, Xodimlar, …);
- *   2) bo'limga kirilganda — faqat shu bo'lim modullari, pastida «Asosiy sahifaga qaytish».
- * Telefon: pastki tab-bar + drawer; planshet: ikonkali tor menyu; kompyuter: to'liq.
+ * Panel qobig'i — guruhli menyu (v53).
+ *   • Bo'limlar (Savdo, Ombor, Xodimlar, …) — ochilib-yopiladigan guruhlar; ichida modullar, «Umumiy ko'rinish» (bo'lim paneli)
+ *     va katta guruhlarda ichki sarlavhalar. Joriy sahifa guruhi doim ochiq; qolganlari eslab qolinadi.
+ *   • Nishonchalar — e'tibor kerak bo'lgan sonlar (oshxonada buyurtma, ochiq vazifa, kam qolgan xomashyo …), 90 soniyada yangilanadi.
+ *   • Qidiruv: «/» tugmasi yoki maydonni bosib — modul nomi bo'yicha.
+ *   • Kompyuter: to'liq menyu yoki «‹» bilan ixcham (faqat ikonkalar). Planshet: ixcham + ☰ bilan to'liq menyu ustidan ochiladi.
+ *     Telefon: pastki tab-bar + chapdan chiqadigan to'liq menyu.
+ *   • Pastda: foydalanuvchi kartasi (profil), tema, chiqish.
  */
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
+import { api } from '@restopos/api'
 import { UiAvatar, UiIcon } from '@restopos/ui'
 import { t } from '@restopos/ui'
 import { useAuth } from '@/stores/auth'
 import { useUi } from '@/stores/ui'
-import { HOME, matches, useNav } from '@/nav/sections'
+import { HOME, DESC, matches, useNav, type SectionView } from '@/nav/sections'
 import AccountSwitcher from '@/components/shell/AccountSwitcher.vue'
 import AiChat from '@/components/ai/AiChat.vue'
 
@@ -19,25 +24,102 @@ const a = useAuth(), ui = useUi(), route = useRoute(), router = useRouter()
 // yangi xodim so'rovlari (ro'yxatdan o'tganlar) — rahbarlarga menyuda qizil raqam; har 2 daqiqada yangilanadi
 const joins = computed(() => a.me?.joins_pending || 0)
 const joinTimer = setInterval(() => { if (a.me && a.me.joins_pending !== undefined && document.visibilityState === 'visible') a.load().catch(() => {}) }, 120_000)
-onBeforeUnmount(() => clearInterval(joinTimer))
-const { items, sections, current, currentItem, sectionLink } = useNav()
+const { items, sections, current, currentItem } = useNav()
 /** Platforma yordami rejimi — egasi bergan ruxsat bilan kirilgan; tepada ogohlantirish */
 const supportMode = computed(() => (a.me?.roles ?? []).includes('platform_support'))
 
-/** Menyuda qaysi daraja ko'rinadi: odatda joriy sahifa bo'limi; «Bo'limlar» tugmasi bilan asosiy menyuni ko'rish mumkin */
-const browse = ref<string | null | undefined>(undefined)     // undefined — sahifaga qarab; '' — asosiy menyu; kod — shu bo'lim
-watch(() => route.fullPath, () => { browse.value = undefined })
-const shown = computed(() => (browse.value === undefined ? current.value : browse.value ? sections.value.find(s => s.code === browse.value) ?? null : null))
+const store = {
+  get: (k: string) => { try { return localStorage.getItem(k) } catch { return null } },
+  set: (k: string, v: string) => { try { localStorage.setItem(k, v) } catch { /* yopiq rejim */ } },
+}
 
+// ---------- ixcham rejim: kompyuterda foydalanuvchi tanlaydi, planshetda doim (☰ bilan to'liq menyu ustidan ochiladi)
+const rail = ref(store.get('restopos.rail') === '1')
+/** kenglik animatsiyasi faqat foydalanuvchi bosganda (oyna o'lchami o'zgarganda menyu «sakramasin») */
+const anim = ref(false)
+function toggleRail() { anim.value = true; rail.value = !rail.value; store.set('restopos.rail', rail.value ? '1' : '0'); setTimeout(() => { anim.value = false }, 400) }
+const mqTab = typeof matchMedia !== 'undefined' ? matchMedia('(min-width: 601px) and (max-width: 1024px)') : null
+const tablet = ref(!!mqTab?.matches)
+const onMq = () => { tablet.value = !!mqTab?.matches }
+const railOn = computed(() => (rail.value || tablet.value) && !ui.sidebarOpen)
+
+// ---------- guruhlar: ochiq/yopiq holati eslab qolinadi; joriy sahifa guruhi doim ochiq
+const opened = ref<string[]>((() => { try { return JSON.parse(store.get('restopos.nav.open') || '[]') } catch { return [] } })())
+watch(current, (c) => { if (c && !opened.value.includes(c.code)) opened.value = [...opened.value, c.code] }, { immediate: true })
+watch(opened, (v) => store.set('restopos.nav.open', JSON.stringify(v)))
+const isOpen = (s: SectionView) => opened.value.includes(s.code)
+function toggleGroup(s: SectionView) {
+  if (railOn.value) { router.push(`/s/${s.code}`); return }
+  opened.value = isOpen(s) ? opened.value.filter(c => c !== s.code) : [...opened.value, s.code]
+}
+/** Katta guruhlarda ichki sarlavhalar (UMT Board'dagi kabi) */
+const SUB: Record<string, string> = { '/kpi': 'Baholash va tuzilma', '/procurement': 'Xarid', '/forecast': 'Rejalashtirish', '/telegram': 'Kanallar', '/projects': 'Katta ishlar', '/kds': 'Xizmat', '/modules': 'Tizim' }
+const subFor = (s: SectionView, i: number) => (s.items.length >= 4 && i > 0 ? SUB[s.items[i].route] : undefined)
+
+// ---------- qidiruv
+const q = ref('')
+const qEl = ref<HTMLInputElement | null>(null)
+const found = computed(() => {
+  const s = q.value.trim().toLowerCase(); if (!s) return []
+  return items.value.filter(i => t(i.label, ui.lang).toLowerCase().includes(s) || (DESC[i.route] ?? '').toLowerCase().includes(s)).slice(0, 12)
+})
+function onKey(e: KeyboardEvent) {
+  const el = e.target as HTMLElement | null
+  if (e.key === '/' && !e.ctrlKey && !e.metaKey && !(el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)))) {
+    e.preventDefault(); if (railOn.value) { if (tablet.value) ui.sidebarOpen = true; else toggleRail() }
+    nextTick(() => qEl.value?.focus())
+  }
+}
+function goFound() { const f = found.value[0]; if (f) { router.push(f.route); q.value = '' } }
+
+// ---------- nishonchalar: e'tibor kerak bo'lgan sonlar (/dashboard/sections, bugun)
+type Badge = { v: string; tone: 'bad' | 'warn' | 'info' }
+const RULES: { route: string; sec: string; label: string; always?: 'info' }[] = [
+  { route: '/kds', sec: 'sales', label: 'Oshxonada hozir' },
+  { route: '/tables', sec: 'sales', label: 'Band stollar', always: 'info' },
+  { route: '/reservations', sec: 'sales', label: 'Bugungi bronlar', always: 'info' },
+  { route: '/inventory', sec: 'stock', label: 'Kam qolgan' },
+  { route: '/procurement', sec: 'stock', label: "Yo'ldagi zakup", always: 'info' },
+  { route: '/training', sec: 'training', label: 'Tekshirish kerak' },
+  { route: '/tasks', sec: 'work', label: 'Ochiq vazifalar' },
+  { route: '/projects', sec: 'work', label: 'Faol loyihalar', always: 'info' },
+]
+const raw = ref<Record<string, { label: string; value: string | number; tone: string }[]>>({})
+async function loadBadges() {
+  if (document.visibilityState !== 'visible') return
+  try { raw.value = await api.get('/dashboard/sections', { period: 'today', ...(ui.branch ? { branch_id: ui.branch } : {}) }) } catch { /* ruxsat yo'q — nishonchasiz */ }
+}
+const badges = computed<Record<string, Badge>>(() => {
+  const out: Record<string, Badge> = {}
+  for (const r of RULES) {
+    const k = (raw.value[r.sec] ?? []).find(x => x.label === r.label); if (!k) continue
+    const v = String(k.value).replace(/\s+/g, '')
+    if (!v || v === '0' || v.startsWith('0/')) continue
+    const tone = k.tone === 'bad' ? 'bad' : k.tone === 'warn' ? 'warn' : r.always ?? null
+    if (tone) out[r.route] = { v, tone }
+  }
+  if (joins.value) out['/users'] = { v: String(joins.value), tone: 'bad' }
+  return out
+})
+/** Yopiq guruhda — ichidagi shoshilinch (qizil/to'q sariq) sonlar yig'indisi */
+function groupBadge(s: SectionView): Badge | null {
+  const bs = s.items.map(i => badges.value[i.route]).filter((b): b is Badge => !!b && b.tone !== 'info')
+  const n = bs.reduce((sum, b) => sum + (parseInt(b.v, 10) || 0), 0)
+  return n ? { v: String(n), tone: bs.some(b => b.tone === 'bad') ? 'bad' : 'warn' } : null
+}
+let badgeTimer: number | undefined
+watch(() => ui.branch, loadBadges)
+
+// ---------- bosh sahifa, sarlavha
 /** Bosh sahifa: rahbarlar — boshqaruv paneli, xodimlar — «Mening sahifam» */
 const home = computed(() => a.me?.home || '/')
 const homeLabel = computed(() => (home.value === '/' ? 'Boshqaruv paneli' : 'Mening sahifam'))
-function goHome() { ui.sidebarOpen = false; browse.value = undefined; router.push(home.value) }
-function openRoot() { browse.value = ''; ui.sidebarOpen = true }
 const close = () => { ui.sidebarOpen = false }
+watch(() => route.fullPath, () => { ui.sidebarOpen = false; q.value = '' })
+const role = computed(() => (a.me?.roles.includes('owner') ? 'Egasi' : ((a.me?.role_names?.length ? a.me.role_names : a.me?.roles) ?? []).join(', ')))
 
-// telefon pastki paneli: Asosiy + eng ko'p ishlatiladigan 3 ta modul + «Bo'limlar»
-const PIN = ['/pos', '/tasks', '/training', '/market', '/projects', '/inventory', '/hr', '/reports']   // Kassa · Vazifalar · O'qitish (rolga qarab)
+// telefon pastki paneli: Asosiy + eng ko'p ishlatiladigan 3 ta modul + «Menyu»
+const PIN = ['/pos', '/tasks', '/training', '/market', '/projects', '/inventory', '/hr', '/reports']
 const phoneNav = computed(() => PIN.map(r => items.value.find(i => i.route === r)).filter(Boolean).slice(0, 3) as typeof items.value)
 const title = computed(() => {
   if (route.path.startsWith('/s/') && current.value) return current.value.title
@@ -47,39 +129,94 @@ const title = computed(() => {
 /** AI Kotib chati — rahbar/menejer (ai.use) uchun o'ng pastki burchakda; kassa va oshxona ekranida yashirin */
 const showAi = computed(() => a.hasModule('ai') && a.can('ai.use') && !['/pos', '/kds'].some(r => route.path.startsWith(r)))
 const trialDays = computed(() => { const d = a.me?.tenant.trial_ends_at; if (!d) return null; return Math.max(0, Math.ceil((new Date(d).getTime() - Date.now()) / 86400000)) })
+
+const navEl = ref<HTMLElement | null>(null)
+onMounted(() => {
+  mqTab?.addEventListener('change', onMq)
+  addEventListener('keydown', onKey)
+  loadBadges(); badgeTimer = window.setInterval(loadBadges, 90_000)
+  nextTick(() => navEl.value?.querySelector('.on')?.scrollIntoView({ block: 'nearest' }))
+})
+onBeforeUnmount(() => { clearInterval(joinTimer); clearInterval(badgeTimer); mqTab?.removeEventListener('change', onMq); removeEventListener('keydown', onKey) })
 </script>
 <template>
-  <div class="shell">
-    <aside class="side" :class="{ open: ui.sidebarOpen }">
-      <AccountSwitcher />
-      <!-- 1-daraja: asosiy menyu -->
-      <nav v-if="!shown" class="nav">
-        <RouterLink :to="home" class="item" :class="{ on: route.path === home }" @click="close"><UiIcon :name="HOME.icon" /><span class="lbl">{{ homeLabel }}</span></RouterLink>
-        <div class="grp">Bo'limlar</div>
-        <RouterLink v-for="s in sections" :key="s.code" :to="sectionLink(s)" class="item sec" :style="{ '--sc': s.color }" :title="s.title" @click="s.items.length === 1 && close()">
-          <span class="si"><UiIcon :name="s.icon" :size="18" /></span><span class="lbl">{{ s.title }}</span>
-          <b v-if="joins && s.items.some(i => i.route === '/users')" class="nb" :title="`${joins} ta yangi xodim so'rovi`">{{ joins }}</b>
-          <UiIcon v-if="s.items.length > 1" name="chevron" :size="14" class="chev" />
-        </RouterLink>
+  <div class="shell" :class="{ 'is-rail': rail, anim }">
+    <aside class="side" :class="{ open: ui.sidebarOpen, rail: railOn }" aria-label="Asosiy menyu">
+      <div class="brandrow">
+        <AccountSwitcher />
+        <button type="button" class="railbtn" :title="railOn ? 'Menyuni kengaytirish' : 'Menyuni ixchamlash'" :aria-label="railOn ? 'Menyuni kengaytirish' : 'Menyuni ixchamlash'" @click="tablet ? (ui.sidebarOpen = !ui.sidebarOpen) : toggleRail()">
+          <UiIcon name="chevron" :size="16" />
+        </button>
+      </div>
+
+      <label class="srch" :title="railOn ? 'Qidirish ( / )' : undefined" @click="railOn && (tablet ? (ui.sidebarOpen = true) : toggleRail())">
+        <UiIcon name="search" :size="16" />
+        <input ref="qEl" v-model="q" type="search" placeholder="Menyudan qidirish" aria-label="Menyudan qidirish" @keydown.esc="q = ''; qEl?.blur()" @keydown.enter="goFound" />
+        <kbd v-if="!q">/</kbd>
+      </label>
+
+      <nav ref="navEl" class="nav">
+        <!-- qidiruv natijalari -->
+        <template v-if="q.trim()">
+          <div class="grp">Topildi: {{ found.length }}</div>
+          <RouterLink v-for="n in found" :key="n.route" :to="n.route" class="kid flat" :class="{ on: matches(n.route, route.path) }" @click="close">
+            <UiIcon :name="n.icon" :size="17" /><span class="lbl"><b>{{ t(n.label, ui.lang) }}</b><small v-if="DESC[n.route]">{{ DESC[n.route] }}</small></span>
+          </RouterLink>
+          <p v-if="!found.length" class="none">Hech narsa topilmadi</p>
+        </template>
+
+        <template v-else>
+          <RouterLink :to="home" class="item home" :class="{ on: route.path === home }" :title="homeLabel" @click="close">
+            <span class="si"><UiIcon :name="HOME.icon" :size="18" /></span><span class="lbl">{{ homeLabel }}</span>
+          </RouterLink>
+          <div class="grp">Bo'limlar</div>
+
+          <template v-for="s in sections" :key="s.code">
+            <!-- bitta modulli bo'lim — to'g'ridan-to'g'ri havola -->
+            <RouterLink v-if="s.items.length === 1" :to="s.items[0].route" class="item one" :class="{ on: matches(s.items[0].route, route.path) }" :style="{ '--sc': s.color }" :title="s.title" @click="close">
+              <span class="si"><UiIcon :name="s.icon" :size="18" /></span><span class="lbl">{{ s.title }}</span>
+              <b v-if="badges[s.items[0].route]" class="nb" :class="badges[s.items[0].route].tone">{{ badges[s.items[0].route].v }}</b>
+            </RouterLink>
+
+            <!-- guruh -->
+            <div v-else class="g" :class="{ open: isOpen(s), cur: current?.code === s.code }" :style="{ '--sc': s.color }">
+              <button type="button" class="item gh" :aria-expanded="isOpen(s)" :title="s.title" @click="toggleGroup(s)">
+                <span class="si"><UiIcon :name="s.icon" :size="18" /></span><span class="lbl">{{ s.title }}</span>
+                <b v-if="groupBadge(s) && (!isOpen(s) || railOn)" class="nb" :class="groupBadge(s)!.tone">{{ groupBadge(s)!.v }}</b>
+                <UiIcon name="chevron" :size="15" class="chev" />
+              </button>
+              <div class="kids" :inert="!isOpen(s) || railOn || undefined">
+                <div class="kin">
+                  <RouterLink :to="`/s/${s.code}`" class="kid" :class="{ on: route.path === `/s/${s.code}` }" @click="close">
+                    <UiIcon name="chart" :size="16" /><span class="lbl">Umumiy ko'rinish</span>
+                  </RouterLink>
+                  <template v-for="(n, i) in s.items" :key="n.route">
+                    <div v-if="subFor(s, i)" class="sub">{{ subFor(s, i) }}</div>
+                    <RouterLink :to="n.route" class="kid" :class="{ on: matches(n.route, route.path) }" :title="DESC[n.route]" @click="close">
+                      <UiIcon :name="n.icon" :size="16" /><span class="lbl">{{ t(n.label, ui.lang) }}</span>
+                      <b v-if="badges[n.route]" class="nb" :class="badges[n.route].tone">{{ badges[n.route].v }}</b>
+                    </RouterLink>
+                  </template>
+                </div>
+              </div>
+            </div>
+          </template>
+        </template>
       </nav>
-      <!-- 2-daraja: bo'lim ichi -->
-      <nav v-else class="nav in" :style="{ '--sc': shown.color }">
-        <RouterLink :to="`/s/${shown.code}`" class="sh" :title="shown.title" @click="close"><span class="si"><UiIcon :name="shown.icon" :size="18" /></span><span class="lbl"><small>Bo'lim</small>{{ shown.title }}</span></RouterLink>
-        <RouterLink v-for="n in shown.items" :key="n.route" :to="n.route" class="item" :class="{ on: matches(n.route, route.path) }" :title="t(n.label, ui.lang)" @click="close">
-          <UiIcon :name="n.icon" /><span class="lbl">{{ t(n.label, ui.lang) }}</span>
-          <b v-if="joins && n.route === '/users'" class="nb" :title="`${joins} ta yangi xodim so'rovi`">{{ joins }}</b>
-        </RouterLink>
-        <div class="navsp"></div>
-        <RouterLink v-if="route.path !== `/s/${shown.code}`" :to="`/s/${shown.code}`" class="item sback" :title="`${shown.title} — bo'lim paneli`" @click="close">
-          <UiIcon name="chart" /><span class="lbl">Bosh bo'limga qaytish</span></RouterLink>
-        <button type="button" class="item back" title="Asosiy sahifaga qaytish" @click="goHome"><UiIcon name="home" /><span class="lbl">Asosiy sahifaga qaytish</span></button>
-      </nav>
+
       <div class="foot">
-        <a class="item ponly" href="/" target="_blank" rel="noopener"><UiIcon name="globe" /><span class="lbl">Saytni ochish</span></a>
-        <a class="item ponly" href="/tv/menu-board/" target="_blank" rel="noopener"><UiIcon name="tv" /><span class="lbl">TV menyu</span></a>
-        <div v-if="trialDays" class="trial">Sinov: <b>{{ trialDays }} kun</b></div>
-        <button class="item" type="button" @click="ui.cycleTheme()"><UiIcon :name="ui.theme === 'dark' ? 'moon' : 'sun'" /><span class="lbl">{{ ui.theme === 'auto' ? 'Tema: avto' : ui.theme === 'dark' ? 'Tema: dark' : 'Tema: light' }}</span></button>
-        <button class="item" type="button" @click="a.logout()"><UiIcon name="logout" /><span class="lbl">Chiqish</span></button>
+        <RouterLink to="/settings" class="user" :title="`${a.me?.full_name ?? ''} · ${a.me?.phone ?? ''} — profil`" @click="close">
+          <UiAvatar :name="a.me?.full_name || a.me?.phone" :src="a.me?.avatar" :size="36" />
+          <span class="lbl"><b>{{ a.me?.full_name || 'Profil' }}</b><small>{{ role || a.me?.phone }}<template v-if="trialDays"> · sinov <em>{{ trialDays }} kun</em></template></small></span>
+          <UiIcon name="chevron" :size="14" class="uchev" />
+        </RouterLink>
+        <div class="acts">
+          <a class="act ponly" href="/" target="_blank" rel="noopener" title="Saytni ochish"><UiIcon name="globe" :size="17" /><span class="lbl">Sayt</span></a>
+          <a class="act ponly" href="/tv/menu-board/" target="_blank" rel="noopener" title="TV menyu"><UiIcon name="tv" :size="17" /><span class="lbl">TV</span></a>
+          <button class="act" type="button" :title="ui.theme === 'auto' ? 'Tema: avto' : ui.theme === 'dark' ? 'Tema: tungi' : 'Tema: kunduzgi'" @click="ui.cycleTheme()">
+            <UiIcon :name="ui.theme === 'dark' ? 'moon' : 'sun'" :size="17" /><span class="lbl">{{ ui.theme === 'auto' ? 'Avto' : ui.theme === 'dark' ? 'Tungi' : 'Kunduzgi' }}</span></button>
+          <button class="act" type="button" title="Chiqish" @click="a.logout()"><UiIcon name="logout" :size="17" /><span class="lbl">Chiqish</span></button>
+        </div>
       </div>
     </aside>
     <div v-if="ui.sidebarOpen" class="scrim" @click="ui.sidebarOpen = false"></div>
@@ -103,8 +240,10 @@ const trialDays = computed(() => { const d = a.me?.tenant.trial_ends_at; if (!d)
       <AiChat v-if="showAi" />
       <nav class="tabbar">
         <RouterLink :to="home" class="tab" :class="{ on: route.path === home }"><UiIcon name="home" :size="22" /><span>{{ home === '/' ? 'Panel' : 'Men' }}</span></RouterLink>
-        <RouterLink v-for="n in phoneNav" :key="n.route" :to="n.route" class="tab" :class="{ on: matches(n.route, route.path) }"><UiIcon :name="n.icon" :size="22" /><span>{{ t(n.label, ui.lang).split(' ')[0] }}</span></RouterLink>
-        <button class="tab" type="button" @click="openRoot()"><UiIcon name="menu" :size="22" /><span>Bo'limlar</span></button>
+        <RouterLink v-for="n in phoneNav" :key="n.route" :to="n.route" class="tab" :class="{ on: matches(n.route, route.path) }">
+          <UiIcon :name="n.icon" :size="22" /><span>{{ t(n.label, ui.lang).split(' ')[0] }}</span>
+          <b v-if="badges[n.route] && badges[n.route].tone !== 'info'" class="tnb" :class="badges[n.route].tone">{{ badges[n.route].v }}</b></RouterLink>
+        <button class="tab" type="button" @click="ui.sidebarOpen = true"><UiIcon name="menu" :size="22" /><span>Menyu</span></button>
       </nav>
     </div>
   </div>
@@ -112,71 +251,149 @@ const trialDays = computed(() => { const d = a.me?.tenant.trial_ends_at; if (!d)
 <style scoped>
 .sup { background: #1D4ED8; color: #fff; padding: 8px 16px; font-size: var(--fs-s); font-weight: 700; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .sup button { border: 1px solid rgba(255,255,255,.6); background: transparent; color: #fff; border-radius: 8px; padding: 4px 10px; font: inherit; cursor: pointer; }
-.shell { display: flex; min-height: 100vh; min-height: 100dvh; }
-.side { width: var(--sidebar-w); flex-shrink: 0; background: color-mix(in srgb, var(--surface) 92%, var(--bg)); border-right: 1px solid var(--line); display: flex; flex-direction: column; padding: 16px 12px; gap: 4px; position: sticky; top: 0; height: 100vh; height: 100dvh; overflow-y: auto; overscroll-behavior: contain; isolation: isolate; }
+.shell { display: flex; min-height: var(--vh100); }
+
+/* ================= chap menyu ================= */
+.side { --ease: cubic-bezier(.2,.8,.2,1); width: var(--sidebar-w); flex-shrink: 0; position: sticky; top: 0; height: var(--vh100); display: flex; flex-direction: column; gap: 8px; padding: 14px 12px 12px;
+  background: color-mix(in srgb, var(--surface) 92%, var(--bg)); border-right: 1px solid var(--line); isolation: isolate; }
+.shell.anim .side { transition: width .3s var(--ease), padding .3s var(--ease); }
 .side::before { content: ''; position: absolute; inset: 0 0 auto; height: 260px; z-index: -1; pointer-events: none; background: radial-gradient(90% 70% at 0% 0%, var(--glow), transparent 70%); }
-.nav { display: flex; flex-direction: column; gap: 4px; flex: 1; }
-.grp { font: 600 10.5px var(--font-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); padding: 16px 12px 6px; }
-.si { width: 30px; height: 30px; border-radius: 10px; transition: transform .25s cubic-bezier(.2,.8,.2,1); display: grid; place-items: center; flex-shrink: 0; background: color-mix(in srgb, var(--sc) 14%, transparent); color: var(--sc); }
-.sec .cnt { margin-left: auto; font-size: 11px; font-weight: 800; color: var(--muted); background: var(--surface-2); border-radius: 99px; padding: 1px 7px; }
-.sec .chev { transform: rotate(-90deg); color: var(--muted); flex-shrink: 0; margin-left: auto; }
-.sh { display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin-bottom: 6px; border-radius: var(--radius); text-decoration: none; color: var(--ink);
-  background: color-mix(in srgb, var(--sc) 10%, var(--surface)); border: 1px solid color-mix(in srgb, var(--sc) 30%, transparent); }
-.sh .lbl { display: flex; flex-direction: column; font-weight: 800; font-size: var(--fs-b); } .sh small { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
-.in .item.on { background: linear-gradient(90deg, color-mix(in srgb, var(--sc) 16%, transparent), color-mix(in srgb, var(--sc) 3%, transparent)); color: var(--ink); }
-.in .item.on :deep(svg) { color: var(--sc); }
-.in .item.on::before { background: var(--sc); }
-.navsp { flex: 1; min-height: 12px; }
-.item.sback { color: var(--sc); font-weight: 700; background: color-mix(in srgb, var(--sc) 8%, transparent); }
-.item.back { border: 1px dashed var(--line); color: var(--ink); font-weight: 700; }
-.item.back:hover { border-color: var(--accent); color: var(--accent); }
-.ttl { display: flex; flex-direction: column; min-width: 0; }
-.crumb { font-size: var(--fs-xs); font-weight: 700; color: var(--muted); text-decoration: none; line-height: 1.1; margin-top: 4px; }
-.crumb:hover { color: var(--accent); } .crumb { font-family: var(--font-mono); letter-spacing: .04em; }
-.item { position: relative; display: flex; align-items: center; gap: 10px; min-height: var(--touch); padding: 0 12px; border-radius: var(--radius); color: var(--ink-2); text-decoration: none; font-weight: 600; font-size: var(--fs-b); border: 0; background: transparent; cursor: pointer; text-align: left; flex-shrink: 0; transition: background-color .2s, color .2s; }
-.item::before { content: ''; position: absolute; left: -12px; top: 9px; bottom: 9px; width: 3px; border-radius: 0 3px 3px 0; background: var(--grad); opacity: 0; transform: scaleY(.4); transition: opacity .25s, transform .35s cubic-bezier(.2,.8,.2,1); }
-.item.on::before { opacity: 1; transform: none; }
-.item:hover .si { transform: scale(1.06); }
-.item .lbl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.ponly { display: none; }
-.nb { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px; background: var(--danger); color: #fff; font-size: 11px; font-weight: 800; display: inline-grid; place-items: center; flex-shrink: 0; }
-.nb + .chev { margin-left: 4px; }
-@media (min-width: 601px) and (max-width: 1024px) { .item { position: relative; } .nb { position: absolute; top: 2px; right: 2px; min-width: 16px; height: 16px; font-size: 10px; padding: 0 4px; } }
-.link.jn { border-color: color-mix(in srgb, var(--danger) 40%, var(--line)); color: var(--danger); background: var(--danger-tint); }
+.brandrow { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.brandrow > :first-child { flex: 1; min-width: 0; }
+.railbtn { flex-shrink: 0; width: 30px; height: 30px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); display: grid; place-items: center; cursor: pointer; transition: color .2s, border-color .2s, transform .3s var(--ease); }
+.railbtn :deep(svg) { transform: rotate(90deg); transition: transform .3s var(--ease); }
+.railbtn:hover { color: var(--ink); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+
+.srch { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); cursor: text; transition: border-color .2s, box-shadow .2s; flex-shrink: 0; }
+.srch:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-tint); }
+.srch input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font: inherit; font-size: var(--fs-s); }
+.srch input::-webkit-search-cancel-button { display: none; }
+.srch kbd { font: 600 11px var(--font-mono); color: var(--muted); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; padding: 0 6px; line-height: 18px; }
+
+.nav { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 2px; margin: 0 -6px; padding: 2px 6px 8px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.grp { font: 600 10.5px var(--font-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); padding: 14px 10px 6px; white-space: nowrap; }
+.none { margin: 6px 10px; color: var(--muted); font-size: var(--fs-s); }
+
+/* 1-daraja qator: bosh sahifa, bitta modulli bo'lim, guruh sarlavhasi */
+.item { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 42px; padding: 0 8px; border-radius: 12px; border: 0; background: transparent; color: var(--ink-2); text-decoration: none; font: inherit; font-weight: 650; font-size: var(--fs-b); text-align: left; cursor: pointer; flex-shrink: 0; transition: background-color .2s, color .2s; }
 .item:hover { background: var(--surface-2); color: var(--ink); }
-.item.on { background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 15%, transparent), color-mix(in srgb, var(--accent) 3%, transparent)); color: var(--ink); font-weight: 700; }
-.item.on :deep(svg) { color: var(--accent); }
-.foot { display: flex; flex-direction: column; gap: 4px; border-top: 1px solid var(--line-2); padding-top: 8px; margin-top: 8px; }
-.trial { font-size: var(--fs-xs); color: var(--ink-2); padding: 9px 12px; border-radius: var(--radius); background: color-mix(in srgb, var(--accent) 8%, var(--surface-2)); border: 1px solid color-mix(in srgb, var(--accent) 20%, var(--line)); } .trial b { color: var(--accent); }
+.item .lbl { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.si { --sc2: var(--sc, var(--accent)); width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; flex-shrink: 0; color: var(--sc2); background: color-mix(in srgb, var(--sc2) 14%, transparent); transition: transform .3s var(--ease), background-color .3s, color .3s, box-shadow .3s; }
+.item:hover .si { transform: scale(1.06); }
+.item.on, .g.cur > .gh { color: var(--ink); }
+.item.on .si, .g.cur > .gh .si { background: var(--sc2); color: #fff; box-shadow: 0 8px 18px -10px var(--sc2); }
+.item.on { background: color-mix(in srgb, var(--sc, var(--accent)) 10%, transparent); font-weight: 750; }
+.chev { flex-shrink: 0; color: var(--muted); transform: rotate(-90deg); transition: transform .3s var(--ease); }
+.g.open > .gh .chev { transform: none; }
+
+/* 2-daraja: guruh ichi (silliq ochiladi) */
+.kids { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .35s var(--ease); }
+.g.open > .kids { grid-template-rows: 1fr; }
+.kin { overflow: hidden; min-height: 0; display: flex; flex-direction: column; gap: 2px; margin-left: 23px; padding-left: 10px; border-left: 1.5px solid color-mix(in srgb, var(--sc) 30%, var(--line-2)); }
+.g.open .kin { padding-top: 3px; padding-bottom: 6px; }
+.kid { position: relative; display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 10px; border-radius: 10px; color: var(--ink-2); text-decoration: none; font-size: calc(var(--fs-b) - 1px); font-weight: 600; transition: background-color .2s, color .2s, box-shadow .25s; }
+.kid :deep(svg) { flex-shrink: 0; color: var(--muted); transition: color .2s; }
+.kid .lbl { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kid:hover { background: var(--surface-2); color: var(--ink); } .kid:hover :deep(svg) { color: var(--sc, var(--accent)); }
+.kid.on { background: var(--grad); color: #fff; font-weight: 700; box-shadow: 0 10px 22px -12px var(--accent); }
+.kid.on :deep(svg) { color: #fff; }
+.kid.on::before { content: ''; position: absolute; left: -12px; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
+.kid.flat { min-height: 46px; } .kid.flat .lbl { display: flex; flex-direction: column; line-height: 1.25; } .kid.flat small { font-size: 11px; color: var(--muted); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kid.flat.on small { color: rgba(255,255,255,.8); }
+.sub { font: 600 9.5px var(--font-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); padding: 10px 10px 3px; white-space: nowrap; }
+
+/* nishonchalar */
+.nb { flex-shrink: 0; min-width: 22px; height: 20px; padding: 0 7px; border-radius: 99px; display: inline-grid; place-items: center; font: 800 11px/1 var(--font); font-variant-numeric: tabular-nums; letter-spacing: 0; }
+.nb.bad { background: var(--danger); color: #fff; box-shadow: 0 4px 10px -4px var(--danger); }
+.nb.warn { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); }
+.nb.info { background: color-mix(in srgb, var(--accent) 13%, transparent); color: var(--accent); }
+.kid.on .nb { background: rgba(255,255,255,.22); color: #fff; box-shadow: none; }
+
+/* pastki qism */
+.foot { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--line-2); flex-shrink: 0; }
+.user { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 14px; text-decoration: none; color: var(--ink); background: var(--surface); border: 1px solid var(--line); transition: border-color .2s, box-shadow .2s; min-width: 0; }
+.user:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); box-shadow: var(--shadow-s); }
+.user .lbl { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.user b { font-size: var(--fs-s); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.user small em { font-style: normal; font-weight: 700; color: var(--accent); }
+.user small { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.uchev { color: var(--muted); transform: rotate(-90deg); flex-shrink: 0; }
+.acts { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.act { text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 36px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--ink-2); font: inherit; font-size: var(--fs-xs); font-weight: 700; cursor: pointer; transition: color .2s, border-color .2s, background-color .2s; }
+.act:hover { color: var(--ink); background: var(--surface-2); }
+.act:last-child:hover { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, var(--line)); }
+.act.ponly { display: none; }
+
+/* ---------- ixcham rejim (faqat ikonkalar) ---------- */
+.side.rail { width: 76px; padding: 14px 10px 12px; }
+.side.rail .brandrow { flex-direction: column; }
+.side.rail .brandrow :deep(.bt), .side.rail .brandrow :deep(.cv) { display: none; }
+.side.rail .brandrow :deep(.brand) { padding: 4px; justify-content: center; }
+.side.rail .railbtn :deep(svg) { transform: rotate(-90deg); }
+.side.rail .srch { justify-content: center; padding: 0; cursor: pointer; }
+.side.rail :is(.srch input, .srch kbd, .lbl, .chev, .grp, .uchev, .kids) { display: none; }
+.side.rail .item { justify-content: center; padding: 0; }
+.side.rail .item .nb { position: absolute; top: 0; right: 0; min-width: 18px; height: 17px; padding: 0 5px; font-size: 10px; }
+.side.rail .user { justify-content: center; padding: 6px; }
+.side.rail .acts { grid-template-columns: 1fr; }
+.side.rail .nav { margin: 0 -4px; padding: 2px 4px 8px; }
+
+/* ================= asosiy qism ================= */
+.ttl { display: flex; flex-direction: column; min-width: 0; }
+.crumb { font: 700 var(--fs-xs) var(--font-mono); letter-spacing: .04em; color: var(--muted); text-decoration: none; line-height: 1.1; margin-top: 4px; }
+.crumb:hover { color: var(--accent); }
+.link.jn { border-color: color-mix(in srgb, var(--danger) 40%, var(--line)); color: var(--danger); background: var(--danger-tint); }
 .main { flex: 1; min-width: 0; display: flex; flex-direction: column; position: relative; isolation: isolate; }
 .main::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 520px; z-index: -1; pointer-events: none; background: radial-gradient(55% 80% at 88% 0%, var(--glow), transparent 70%), radial-gradient(40% 60% at 20% 0%, color-mix(in srgb, var(--accent-2) 6%, transparent), transparent 70%); }
 .top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px; min-height: var(--topbar-h); padding: 0 var(--gutter); background: color-mix(in srgb, var(--bg) 78%, transparent); -webkit-backdrop-filter: saturate(1.4) blur(14px); backdrop-filter: saturate(1.4) blur(14px); border-bottom: 1px solid color-mix(in srgb, var(--line) 80%, transparent); }
 .top h1 { margin: 0; font-family: var(--font-brand); font-size: 18px; font-weight: 600; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sp { flex: 1; }
-.link { display: inline-flex; align-items: center; gap: 6px; min-height: var(--touch); padding: 0 12px; border-radius: var(--radius); border: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 80%, transparent); color: var(--ink-2); text-decoration: none; font-size: var(--fs-s); font-weight: 700; transition: border-color .2s, color .2s; }
+.link { display: inline-flex; align-items: center; gap: 6px; min-height: var(--touch); padding: 0 12px; border-radius: var(--radius); border: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 80%, transparent); color: var(--ink-2); text-decoration: none; font-size: var(--fs-s); font-weight: 700; transition: border-color .2s, color .2s; white-space: nowrap; }
 .link:hover { border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); color: var(--ink); }
-.me { display: inline-flex; border-radius: 12px; text-decoration: none; }
+.me { display: inline-flex; border-radius: 12px; text-decoration: none; flex-shrink: 0; }
 .me:hover { box-shadow: 0 0 0 3px var(--accent-tint); }
-.burger { display: none; width: var(--touch); height: var(--touch); border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); cursor: pointer; }
-.content { padding: var(--gutter); display: flex; flex-direction: column; gap: 16px; }
+.burger { display: none; flex-shrink: 0; width: var(--touch); height: var(--touch); border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.content { padding: var(--gutter); display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .tabbar { display: none; }
 .scrim { display: none; }
-/* planshet: tor ikonkali menyu */
-@media (min-width: 601px) and (max-width: 1024px) { .side { padding: 12px 8px; } .lbl, .sh .lbl, .trial, .grp, .cnt, .chev, .crumb { display: none; } .sh { border: 0; background: transparent; } .item, .sh { justify-content: center; padding: 0; } .sh { min-height: var(--touch); } }
-/* telefon: drawer + tab-bar */
-@media (max-width: 600px) {
-  .side { position: fixed; left: 0; top: 0; bottom: 0; z-index: 40; width: min(300px, 86vw); height: auto; transform: translateX(-100%); transition: transform .2s, visibility .2s; box-shadow: var(--shadow); padding-bottom: calc(16px + env(safe-area-inset-bottom)); visibility: hidden; }
-  .side.open { visibility: visible; }
-  .side.open { transform: none; }
+
+/* noutbuk (past ekran): menyu ixchamroq, hammasi sig'adi */
+@media (max-height: 820px) and (min-width: 1025px) {
+  .side { padding-top: 10px; gap: 6px; } .item { min-height: 38px; } .si { width: 28px; height: 28px; border-radius: 9px; } .kid { min-height: 33px; }
+  .grp { padding-top: 10px; } .srch { height: 34px; } .user { padding: 6px; } .act { min-height: 32px; }
+}
+@media (min-width: 1025px) and (max-width: 1360px) { .top .link .hp { display: none; } .top .link { padding: 0 10px; } }
+
+/* planshet: ixcham menyu joyida, ☰ — to'liq menyu ustidan */
+@media (min-width: 601px) and (max-width: 1024px) {
+  .side { position: fixed; left: 0; top: 0; bottom: 0; z-index: 40; height: auto; }
+  .side:not(.rail) { width: min(320px, 82vw); box-shadow: var(--shadow); }
+  .main { margin-left: 76px; }
   .scrim { display: block; position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 30; }
+  .burger { display: grid; place-items: center; }
+  .railbtn { display: none; }
+  .top .link .hp { display: none; } .top .link { padding: 0 10px; }
+}
+/* telefon: chapdan chiqadigan menyu + pastki tab-bar */
+@media (max-width: 600px) {
+  .side { position: fixed; left: 0; top: 0; bottom: 0; z-index: 40; width: min(320px, 88vw); height: auto; transform: translateX(-100%); visibility: hidden; transition: transform .3s var(--ease), visibility .3s; box-shadow: var(--shadow); padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+  .side.open { visibility: visible; transform: none; }
+  .railbtn { display: none; }
+  .scrim { display: block; position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 30; animation: fade .25s; }
   .burger { display: grid; place-items: center; }
   .content { padding-bottom: calc(var(--gutter) + 88px + env(safe-area-inset-bottom)); }
   .hp, .top .link { display: none; }
-  .ponly { display: flex; }
-  .top h1 { font-size: var(--fs-l); } .crumb { display: none; }
+  .act.ponly { display: flex; } .acts { grid-template-columns: repeat(4, 1fr); } .act { flex-direction: column; gap: 2px; min-height: 48px; font-size: 10.5px; }
+  .item { min-height: 46px; } .kid { min-height: 42px; }
+  .top { gap: 8px; } .top h1 { font-size: var(--fs-l); } .crumb { display: none; }
   .tabbar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: color-mix(in srgb, var(--surface) 82%, transparent); -webkit-backdrop-filter: saturate(1.4) blur(16px); backdrop-filter: saturate(1.4) blur(16px); border-top: 1px solid var(--line); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); }
-  .tab { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px 2px; font-size: 10px; font-weight: 700; color: var(--muted); text-decoration: none; border: 0; background: transparent; }
+  .tab { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px 2px; font-size: 10px; font-weight: 700; color: var(--muted); text-decoration: none; border: 0; background: transparent; font-family: inherit; }
+  .tab > span { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tab :deep(svg) { width: 42px; height: 28px; padding: 3px 10px; border-radius: 99px; transition: background-color .25s, color .25s; }
   .tab.on { color: var(--ink); } .tab.on :deep(svg) { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
+  .tnb { position: absolute; top: 0; left: 50%; margin-left: 6px; min-width: 17px; height: 17px; padding: 0 5px; border-radius: 99px; font-size: 10px; font-weight: 800; display: grid; place-items: center; background: var(--danger); color: #fff; }
+  .tnb.warn { background: var(--warn); }
 }
+@keyframes fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .side, .kids, .chev, .railbtn :deep(svg), .si { transition: none; } }
 </style>

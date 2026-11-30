@@ -8,6 +8,16 @@ import { applyTheme } from './stores/ui'
 
 applyTheme()
 
+/** Katta monitor / TV (≥2200px): panel ekranga mutanosib kattalashadi (CSS zoom, --z). Kichik ekranlarda — 1.
+ *  Balandlik ham hisobga olinadi (keng, lekin past ekranlarda — ultrawide — haddan tashqari kattalashmasin). */
+function fitScreen() {
+  const w = innerWidth, h = innerHeight
+  const z = w >= 2200 ? Math.max(1, Math.min(w / 1920, h / 1000)) : 1
+  document.documentElement.style.setProperty('--z', String(Math.round(z * 100) / 100))
+}
+fitScreen()
+addEventListener('resize', fitScreen, { passive: true })
+
 // Platforma yordami: HQ dan «Kirish» → ?support_token=... (egasi bergan ruxsat muddatigacha amal qiladi)
 const sp = new URLSearchParams(location.search)
 const st = sp.get('support_token')

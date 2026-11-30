@@ -204,7 +204,7 @@ const hasTree = computed(() => (T.value?.roots?.length ?? 0) > 0)
 .hero-b { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
 .body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
 .chart-card { position: relative; min-width: 0; }
-.chart { overflow: auto; padding: 28px 16px 36px; height: max(460px, calc(100dvh - 250px)); cursor: grab; border-radius: var(--radius-l) var(--radius-l) 0 0;
+.chart { overflow: auto; padding: 28px 16px 36px; height: max(460px, calc(var(--vh100) - 250px)); cursor: grab; border-radius: var(--radius-l) var(--radius-l) 0 0;
   background: radial-gradient(circle, color-mix(in srgb, var(--ink) 9%, transparent) 1px, transparent 1.2px) 0 0 / 18px 18px, var(--surface); }
 .chart.grab { cursor: grabbing; user-select: none; }
 .chart.hls :deep(.card:not(.short)), .chart.hls :deep(.sc:not(.short)) { opacity: .3; }

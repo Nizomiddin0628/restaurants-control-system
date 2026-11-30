@@ -221,7 +221,7 @@ function printReceipt(o: any) {
 </template>
 
 <style scoped>
-.pos { display: flex; flex-direction: column; gap: 12px; min-height: calc(100vh - var(--topbar-h) - 2 * var(--gutter)); }
+.pos { display: flex; flex-direction: column; gap: 12px; min-height: calc(var(--vh100) - var(--topbar-h) - 2 * var(--gutter)); }
 .bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .sum { display: flex; gap: 14px; } .sum span { display: flex; flex-direction: column; } .sum b { font-family: var(--font-display); font-size: var(--fs-l); } .sum small { color: var(--muted); font-size: var(--fs-xs); }
 .sp { flex: 1; }
@@ -237,7 +237,7 @@ function printReceipt(o: any) {
 .prod img, .prod .ph { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: var(--radius); background: var(--surface-3); display: grid; place-items: center; font-family: var(--font-display); font-size: 28px; font-weight: 800; color: var(--muted); }
 .prod b { font-size: var(--fs-s); line-height: 1.25; } .pr { color: var(--accent); font-weight: 800; }
 .stopl { position: absolute; top: 8px; right: 8px; background: var(--danger); color: #fff; border-radius: 999px; padding: 2px 8px; font-size: 10px; font-weight: 800; }
-.cart { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-l); padding: 12px; display: flex; flex-direction: column; gap: 10px; position: sticky; top: calc(var(--topbar-h) + var(--gutter)); max-height: calc(100vh - var(--topbar-h) - 2 * var(--gutter)); }
+.cart { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-l); padding: 12px; display: flex; flex-direction: column; gap: 10px; position: sticky; top: calc(var(--topbar-h) + var(--gutter)); max-height: calc(var(--vh100) - var(--topbar-h) - 2 * var(--gutter)); }
 .types { display: flex; gap: 4px; background: var(--surface-2); border-radius: var(--radius); padding: 3px; }
 .types button { flex: 1; min-height: 44px; padding: 4px 6px; border: 0; border-radius: var(--radius-s); background: transparent; font-weight: 700; font-size: var(--fs-s); line-height: 1.15; color: var(--ink-2); cursor: pointer; }
 .types button.on { background: var(--surface); box-shadow: var(--shadow); }

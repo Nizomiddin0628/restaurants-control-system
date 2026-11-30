@@ -77,7 +77,12 @@
 /* ekran sinflari: telefon ≤600 · planshet 601–1024 · kompyuter 1025–1920 · TV ≥1921 yoki [data-density=tv] */
 @media (max-width: 600px) { :root { --gutter: 16px; --touch: 44px; --fs-b: 15px; --fs-m: 14px; --fs-2xl: 24px; --topbar-h: 56px; } }
 @media (min-width: 601px) and (max-width: 1024px) { :root { --gutter: 20px; --touch: 44px; --sidebar-w: 72px; } }
-@media (min-width: 1921px) { :root { --gutter: 48px; --fs-b: 18px; --fs-m: 16px; --fs-s: 15px; --fs-2xl: 34px; --fs-3xl: 44px; --touch: 56px; --sidebar-w: 300px; --topbar-h: 84px; } }
+@media (min-width: 1921px) and (max-width: 2199px) { :root { --gutter: 48px; --fs-b: 18px; --fs-m: 16px; --fs-s: 15px; --fs-2xl: 34px; --fs-3xl: 44px; --touch: 56px; --sidebar-w: 300px; --topbar-h: 84px; } }
+/* katta monitor va TV (≥2200px, 2K/4K): butun panel ekranga mutanosib kattalashadi — 1920 dagi ko'rinish, foizda.
+   --z ni main.ts hisoblaydi (kenglik/1920 va balandlik/1000 dan kichigi). Zoom bilan 100vh ham kattalashib ketmasin —
+   balandlik uchun 100dvh o'rniga var(--vh100) ishlatiladi. */
+:root { --z: 1; --vh100: calc(100dvh / var(--z)); }
+html { zoom: var(--z); }
 [data-density="tv"] { --gutter: 56px; --fs-b: 22px; --fs-m: 20px; --fs-s: 18px; --fs-xs: 16px; --fs-l: 26px; --fs-xl: 30px; --fs-2xl: 40px; --fs-3xl: 56px; --touch: 72px; --sidebar-w: 340px; --topbar-h: 96px; --radius: 18px; --radius-l: 24px; }
 [data-density="compact"] { --fs-b: 13px; --fs-m: 12px; --touch: 34px; --space-4: 12px; }
 

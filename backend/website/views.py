@@ -58,11 +58,28 @@ def menu(request):
     return render(request, template, ctx)
 
 
+TV_PAGE = 12   # bitta TV sahifasida eng ko'pi bilan shuncha taom (4×3) — ko'p bo'lsa kategoriya bir necha sahifaga bo'linadi
+
+
+def tv_pages(menu: dict, per_page: int = TV_PAGE) -> list[dict]:
+    """TV menyu sahifalari: har kategoriya — bir yoki bir necha sahifa (ko'p taomli kategoriya bo'linadi)."""
+    pages = []
+    for ci, c in enumerate(menu.get("categories") or []):
+        items = [p for p in c.get("products") or [] if p.get("is_active", True)]
+        if not items:
+            continue
+        chunks = [items[i:i + per_page] for i in range(0, len(items), per_page)]
+        for k, chunk in enumerate(chunks):
+            pages.append({"cat": c, "cat_index": ci, "items": chunk, "part": k + 1, "parts": len(chunks), "total": len(items)})
+    return pages
+
+
 @cache_page(30)
 def menu_board(request):
-    """TV rejimi: 10-fut interfeys, kategoriyalar avtomatik aylanadi (pult shart emas)."""
+    """TV rejimi: ekranni to'liq egallaydi (4K, Full HD, HD, vertikal TV), kategoriyalar avtomatik aylanadi (pult shart emas)."""
     ctx = _ctx(request)
-    ctx["rotate"] = int(request.tenant.settings.get("menu_board_rotate_seconds", 12))
+    ctx["rotate"] = max(5, int(request.tenant.settings.get("menu_board_rotate_seconds", 12) or 12))
+    ctx["pages"] = tv_pages(ctx["menu"])
     return render(request, "site/menu_board.html", ctx)
 
 

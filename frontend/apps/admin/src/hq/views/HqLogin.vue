@@ -47,7 +47,7 @@ function submit() { if (mode.value === 'pw') login(); else if (step.value === 1)
 </template>
 
 <style scoped>
-.lg { min-height: 100vh; display: grid; place-items: center; padding: 16px; background: radial-gradient(1200px 600px at 20% 10%, #1D4ED8 0%, #0E1726 60%); }
+.lg { min-height: var(--vh100); display: grid; place-items: center; padding: 16px; background: radial-gradient(1200px 600px at 20% 10%, #1D4ED8 0%, #0E1726 60%); }
 .box { width: 100%; max-width: 400px; background: var(--surface); border-radius: 20px; padding: 28px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 30px 60px rgba(0,0,0,.35); }
 .br { display: flex; align-items: center; gap: 10px; } .br span { width: 36px; height: 36px; border-radius: 10px; background: #2563EB; color: #fff; display: grid; place-items: center; font-weight: 900; } .br b { font-family: var(--font-display); }
 h1 { margin: 0; font-family: var(--font-display); font-size: 22px; } p { margin: 0; color: var(--muted); font-size: var(--fs-s); }

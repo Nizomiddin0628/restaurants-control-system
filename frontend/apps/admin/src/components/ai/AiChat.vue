@@ -230,7 +230,7 @@ const lifted = computed(() => route.path.startsWith('/tasks'))     // telefonda 
 .aic-act-b button.ok { background: #16A34A; border-color: #16A34A; color: #fff; } .aic-act-b button:disabled { opacity: .5; cursor: default; }
 .aic-dot { position: absolute; top: 8px; right: 8px; width: 10px; height: 10px; border-radius: 50%; background: #F59E0B; border: 2px solid #fff; animation: aic-p 1s infinite alternate; }
 @keyframes aic-p { to { transform: scale(1.3); } }
-.aic { position: fixed; right: 20px; bottom: 88px; z-index: 46; width: min(400px, calc(100vw - 40px)); height: min(600px, calc(100dvh - 120px)); display: flex; flex-direction: column;
+.aic { position: fixed; right: 20px; bottom: 88px; z-index: 46; width: min(400px, calc(100vw - 40px)); height: min(600px, calc(var(--vh100) - 120px)); display: flex; flex-direction: column;
   background: var(--surface); border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 24px 60px -12px rgba(0, 0, 0, .35); overflow: hidden; animation: aic-in .16s ease-out; }
 @keyframes aic-in { from { transform: translateY(10px); opacity: 0; } }
 .aic-hd { display: flex; align-items: center; gap: 8px; padding: 12px 12px 12px 14px; color: #fff; background: linear-gradient(135deg, #7C3AED, #0891B2); flex-shrink: 0; }
@@ -279,7 +279,7 @@ const lifted = computed(() => route.path.startsWith('/tasks'))     // telefonda 
 @media (max-width: 600px) {
   .aic-fab { right: 14px; bottom: calc(78px + env(safe-area-inset-bottom)); width: 52px; height: 52px; }
   .lifted .aic-fab { bottom: calc(148px + env(safe-area-inset-bottom)); }
-  .aic { inset: 0; width: 100%; height: 100dvh; border-radius: 0; border: 0; z-index: 60; }
+  .aic { inset: 0; width: 100%; height: var(--vh100); border-radius: 0; border: 0; z-index: 60; }
   .aic-hd { padding-top: calc(12px + env(safe-area-inset-top)); }
   .aic-in { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
 }

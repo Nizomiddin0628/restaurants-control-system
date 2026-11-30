@@ -1,40 +1,188 @@
 {% load static site_tags %}<!doctype html>
-<html lang="{{ lang }}" data-density="tv">
+<html lang="{{ lang }}">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 {% if site.favicon %}<link rel="icon" href="{{ site.favicon.url }}">{% else %}<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%23D9482B%27/%3E%3C/svg%3E">{% endif %}
 <title>{{ site.title|default:tenant.name }} — TV</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;800&display=swap">
-<link rel="stylesheet" href="{% static 'site.css' %}">
-<style>:root{--primary:{{ theme.primary|default:'#D9482B' }}}</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap">
+<style>
+/*
+ * TV menyu-bord. Hamma o'lcham «rem» da, rem esa ekran foizidan hisoblanadi:
+ *   gorizontal ekran — min(1.2% kenglik, 2.15% balandlik); vertikal (portret) — min(2.3% kenglik, 1.25% balandlik).
+ * Shuning uchun 4K, Full HD, HD (1366×768), vertikal TV, planshet — hammasida ekran to'liq va mutanosib to'ladi.
+ */
+:root { --p: {{ theme.primary|default:'#D9482B' }}; --bg: #0C0D10; --s1: #15171C; --s2: #1C1F26; --ln: rgba(255,255,255,.08); --ink: #F4F3EF; --mut: #A6A9B2; --rot: {{ rotate }}s; }
+html { font-size: clamp(11px, min(1.2vw, 2.15vh), 80px); }
+@media (orientation: portrait) { html { font-size: clamp(11px, min(2.3vw, 1.25vh), 80px); } }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--ink); font-family: Manrope, system-ui, sans-serif; -webkit-font-smoothing: antialiased; overflow: hidden; cursor: none; }
+body::before { content: ''; position: fixed; inset: -20%; pointer-events: none; background: radial-gradient(40% 50% at 12% 8%, color-mix(in srgb, var(--p) 22%, transparent), transparent 70%), radial-gradient(35% 45% at 92% 100%, color-mix(in srgb, var(--p) 14%, transparent), transparent 70%); animation: glow 24s ease-in-out infinite alternate; }
+@keyframes glow { to { transform: translate3d(4%, -3%, 0) scale(1.06); } }
+
+.tv { position: relative; height: 100vh; height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 1.6rem; padding: 2rem 2.6rem 1.5rem; }
+
+/* sarlavha */
+.hd { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 2rem; }
+.brand { display: flex; align-items: center; gap: 1rem; min-width: 0; }
+.logo { width: 3.4rem; height: 3.4rem; border-radius: 1rem; background: var(--p); display: grid; place-items: center; font-weight: 800; font-size: 1.7rem; color: #fff; flex-shrink: 0; overflow: hidden; box-shadow: 0 .8rem 2rem -1rem var(--p); }
+.logo img { width: 100%; height: 100%; object-fit: cover; }
+.bn { font-weight: 800; font-size: 1.7rem; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 28vw; }
+.cats { display: flex; gap: .7rem; overflow-x: auto; scrollbar-width: none; justify-content: flex-start; -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); padding: .3rem 0; }
+.cats::-webkit-scrollbar { display: none; }
+.cats span:first-child { margin-left: auto; } .cats span:last-child { margin-right: auto; }   /* sig'sa — o'rtada, sig'masa — boshidan suriladi */
+.cats span { flex-shrink: 0; padding: .55rem 1.25rem; border-radius: 99rem; background: var(--s2); border: 1px solid var(--ln); color: var(--mut); font-weight: 700; font-size: 1.05rem; white-space: nowrap; transition: background-color .5s, color .5s, transform .5s; }
+.cats span.on { background: var(--ink); color: var(--bg); transform: scale(1.06); }
+.clk { text-align: right; line-height: 1.1; }
+.clk b { display: block; font-size: 2.2rem; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.clk small { color: var(--mut); font-size: .95rem; font-weight: 600; }
+
+/* sahifalar */
+.pages { position: relative; min-height: 0; }
+.page { position: absolute; inset: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 1.2rem; opacity: 0; visibility: hidden; transform: translateY(1.2rem); transition: opacity .7s ease, transform .7s cubic-bezier(.2,.8,.2,1), visibility .7s; }
+.page.on { opacity: 1; visibility: visible; transform: none; }
+.ph { display: flex; align-items: baseline; gap: 1.2rem; }
+.ph h2 { margin: 0; font-size: 3rem; font-weight: 800; letter-spacing: -.035em; line-height: 1; }
+.ph span { color: var(--mut); font-size: 1.15rem; font-weight: 700; }
+.ph i { margin-left: auto; font-style: normal; color: var(--mut); font-weight: 700; font-size: 1.1rem; }
+
+.grid { --cols: 3; --rows: 2; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows), minmax(0, 1fr)); gap: 1.2rem; min-height: 0; }
+.grid[data-n="1"] { --cols: 1; --rows: 1; } .grid[data-n="2"] { --cols: 2; --rows: 1; }
+.grid[data-n="3"] { --cols: 3; --rows: 1; } .grid[data-n="4"] { --cols: 2; --rows: 2; }
+.grid[data-n="5"], .grid[data-n="6"] { --cols: 3; --rows: 2; }
+.grid[data-n="7"], .grid[data-n="8"] { --cols: 4; --rows: 2; }
+.grid[data-n="9"] { --cols: 3; --rows: 3; }
+.grid[data-n="10"], .grid[data-n="11"], .grid[data-n="12"] { --cols: 4; --rows: 3; }
+@media (orientation: portrait) {
+  .grid[data-n="2"], .grid[data-n="3"] { --cols: 1; --rows: var(--n); }
+  .grid[data-n="4"] { --cols: 2; --rows: 2; } .grid[data-n="5"], .grid[data-n="6"] { --cols: 2; --rows: 3; }
+  .grid[data-n="7"], .grid[data-n="8"] { --cols: 2; --rows: 4; } .grid[data-n="9"] { --cols: 3; --rows: 3; }
+  .grid[data-n="10"], .grid[data-n="11"], .grid[data-n="12"] { --cols: 3; --rows: 4; }
+  .hd { grid-template-columns: minmax(0, 1fr) auto; row-gap: 1rem; } .cats { grid-column: 1 / -1; grid-row: 2; } .bn { max-width: 60vw; }
+  /* vertikal ekranda karta ham vertikal: rasm tepada, matn pastda */
+  .grid[data-n] .it { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; }
+  .grid[data-n] .ds { -webkit-line-clamp: 2; }
+}
+
+/* taom kartasi */
+.it { position: relative; display: grid; grid-template-columns: minmax(0, 42%) minmax(0, 1fr); min-height: 0; border-radius: 1.4rem; overflow: hidden; background: linear-gradient(160deg, var(--s2), var(--s1)); border: 1px solid var(--ln); box-shadow: 0 1.4rem 3rem -2rem rgba(0,0,0,.8); }
+.page.on .it { animation: in .8s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i) * 70ms + 120ms); }
+@keyframes in { from { opacity: 0; transform: translateY(1rem) scale(.98); } }
+.ph-i { position: relative; min-height: 0; background: linear-gradient(140deg, color-mix(in srgb, var(--p) 55%, #000), color-mix(in srgb, var(--p) 18%, var(--s1))); display: grid; place-items: center; overflow: hidden; }
+.ph-i::after { content: attr(data-l); font-size: 4.2rem; font-weight: 800; color: rgba(255,255,255,.85); }
+.ph-i img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; }
+.page.on .ph-i img { animation: kb 14s ease-out both; }
+@keyframes kb { from { transform: scale(1.08); } }
+.tx { min-width: 0; display: flex; flex-direction: column; gap: .5rem; padding: 1.3rem 1.4rem 1.2rem; }
+.nm { font-size: 1.55rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ds { color: var(--mut); font-size: 1rem; font-weight: 500; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.mt { display: flex; gap: .5rem; flex-wrap: wrap; color: var(--mut); font-size: .85rem; font-weight: 700; }
+.mt span { padding: .15rem .6rem; border-radius: 99rem; border: 1px solid var(--ln); }
+.pr { margin-top: auto; display: flex; align-items: baseline; gap: .4rem; }
+.pr b { white-space: nowrap; font-size: 2.1rem; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.pr small { color: var(--mut); font-size: 1rem; font-weight: 700; }
+.tag { position: absolute; top: .9rem; left: .9rem; z-index: 2; padding: .3rem .8rem; border-radius: 99rem; font-size: .85rem; font-weight: 800; background: var(--ink); color: var(--bg); }
+.tag.hit { background: var(--p); color: #fff; }
+/* zich sahifa (8+ taom): rasm tepada emas — chapda ixcham, matn kichikroq */
+.grid[data-n="7"] .it, .grid[data-n="8"] .it, .grid[data-n="9"] .it, .grid[data-n="10"] .it, .grid[data-n="11"] .it, .grid[data-n="12"] .it { grid-template-columns: minmax(0, 36%) minmax(0, 1fr); }
+.grid[data-n="9"] .nm, .grid[data-n="10"] .nm, .grid[data-n="11"] .nm, .grid[data-n="12"] .nm { font-size: 1.3rem; }
+.grid[data-n="9"] .ds, .grid[data-n="10"] .ds, .grid[data-n="11"] .ds, .grid[data-n="12"] .ds { -webkit-line-clamp: 2; font-size: .92rem; }
+.grid[data-n="9"] .pr b, .grid[data-n="10"] .pr b, .grid[data-n="11"] .pr b, .grid[data-n="12"] .pr b { font-size: 1.7rem; }
+/* 1–3 taom: katta rasm tepada */
+.grid[data-n="1"] .it, .grid[data-n="2"] .it, .grid[data-n="3"] .it { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; }
+.grid[data-n="1"] .nm, .grid[data-n="2"] .nm, .grid[data-n="3"] .nm { font-size: 2.1rem; }
+
+/* pastki qator: vaqt chizig'i va sahifalar */
+.ft { display: flex; align-items: center; gap: 1.2rem; color: var(--mut); font-size: .95rem; font-weight: 700; }
+.bar { flex: 1; height: .35rem; border-radius: 99rem; background: var(--s2); overflow: hidden; }
+.bar i { display: block; height: 100%; width: 100%; border-radius: inherit; background: var(--p); transform-origin: left; transform: scaleX(0); }
+.bar i.run { animation: run var(--rot) linear forwards; }
+@keyframes run { to { transform: scaleX(1); } }
+.dots { display: flex; gap: .45rem; } .dots b { width: .55rem; height: .55rem; border-radius: 50%; background: var(--s2); border: 1px solid var(--ln); transition: background-color .4s, width .4s; }
+.dots b.on { width: 1.6rem; border-radius: 99rem; background: var(--ink); }
+.empty { display: grid; place-items: center; font-size: 2rem; color: var(--mut); }
+
+/* telefon / kichik oyna (tekshirish uchun ochilganda): oddiy, suriladigan ro'yxat */
+@media (max-width: 700px) {
+  html { font-size: 12px; } body { overflow: auto; cursor: auto; }
+  .tv { height: auto; min-height: 100vh; padding: 1.2rem; }
+  .hd { grid-template-columns: minmax(0, 1fr) auto; } .cats { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; }
+  .bn { max-width: 60vw; } .pages { min-height: 0; }
+  .page { position: relative; inset: auto; display: none; } .page.on { display: grid; }
+  .grid, .grid[data-n] { --cols: 1; grid-template-rows: none; grid-auto-rows: minmax(9rem, auto); }
+  .it, .grid[data-n] .it { grid-template-columns: 34% minmax(0, 1fr); grid-template-rows: none; }
+  .nm, .grid[data-n] .nm { font-size: 1.4rem; } .pr b, .grid[data-n] .pr b { font-size: 1.6rem; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } .bar i { transform: scaleX(1); } }
+</style>
 </head>
-<body class="board">
-  <header class="board-hdr">
-    <div style="display:flex;align-items:center;gap:20px"><span style="width:56px;height:56px;border-radius:16px;background:var(--primary);display:grid;place-items:center;font-weight:800;font-size:28px">{{ site.title|default:tenant.name|slice:":1" }}</span><span style="font-weight:800;font-size:1.4em">{{ site.title|default:tenant.name }}</span></div>
-    <div class="board-cats" id="bcats">{% for c in menu.categories %}<span class="{% if forloop.first %}on{% endif %}">{{ c.name|t:lang }}</span>{% endfor %}</div>
-    <span id="clock" style="font-weight:800;font-size:1.3em"></span>
+<body>
+<div class="tv">
+  <header class="hd">
+    <div class="brand">
+      <span class="logo">{% if site.logo %}<img src="{{ site.logo.url }}" alt="">{% else %}{{ site.title|default:tenant.name|slice:":1" }}{% endif %}</span>
+      <span class="bn">{{ site.title|default:tenant.name }}</span>
+    </div>
+    <div class="cats" id="cats">{% for c in menu.categories %}{% if c.products %}<span data-ci="{{ forloop.counter0 }}">{{ c.name|t:lang }}</span>{% endif %}{% endfor %}</div>
+    <div class="clk"><b id="clock">--:--</b><small id="date"></small></div>
   </header>
-  <main>
-    {% for c in menu.categories %}
-    <section class="board-page {% if forloop.first %}on{% endif %}">
-      <div class="board-grid">
-        {% for p in c.products %}
-        <div class="board-item"><div><div class="nm">{{ p.name|t:lang }}</div><div class="ds">{{ p.description|t:lang }}</div></div><div class="pr">{{ p.price|money }}</div></div>
+
+  <main class="pages">
+    {% for pg in pages %}
+    <section class="page{% if forloop.first %} on{% endif %}" data-ci="{{ pg.cat_index }}">
+      <div class="ph"><h2>{{ pg.cat.name|t:lang }}</h2><span>{{ pg.total }} {% if lang == 'ru' %}блюд{% else %}ta taom{% endif %}</span>{% if pg.parts > 1 %}<i>{{ pg.part }} / {{ pg.parts }}</i>{% endif %}</div>
+      <div class="grid" data-n="{{ pg.items|length }}" style="--n: {{ pg.items|length }}">
+        {% for p in pg.items %}
+        <article class="it" style="--i: {{ forloop.counter0 }}">
+          {% if 'hit' in p.tags %}<span class="tag hit">{% if lang == 'ru' %}Хит{% else %}Xit{% endif %}</span>{% elif 'new' in p.tags %}<span class="tag">{% if lang == 'ru' %}Новинка{% else %}Yangi{% endif %}</span>{% endif %}
+          <div class="ph-i" data-l="{{ p.name|t:lang|slice:":1" }}">{% if p.image %}<img src="{{ p.image }}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">{% endif %}</div>
+          <div class="tx">
+            <div class="nm">{{ p.name|t:lang }}</div>
+            {% with d=p.description|t:lang %}{% if d %}<div class="ds">{{ d }}</div>{% endif %}{% endwith %}
+            {% if p.weight_g or p.kcal %}<div class="mt">{% if p.weight_g %}<span>{{ p.weight_g }} g</span>{% endif %}{% if p.kcal %}<span>{{ p.kcal }} kkal</span>{% endif %}</div>{% endif %}
+            <div class="pr"><b>{{ p.price|money }}</b><small>{% if lang == 'ru' %}сум{% else %}so'm{% endif %}</small></div>
+          </div>
+        </article>
         {% endfor %}
       </div>
     </section>
+    {% empty %}
+    <div class="empty">{% if lang == 'ru' %}Меню ещё не опубликовано{% else %}Taomnoma hali e'lon qilinmagan{% endif %}</div>
     {% endfor %}
-    {% if not menu.categories %}<p style="padding:56px">Taomnoma hali e'lon qilinmagan.</p>{% endif %}
   </main>
-  <script>
-    // Kategoriyalar avtomatik aylanadi; pult (← →) bilan ham o'tish mumkin; ekran o'chmaydi (Wake Lock)
-    const pages = [...document.querySelectorAll('.board-page')], tabs = [...document.querySelectorAll('#bcats span')];
-    let i = 0; const show = n => { i = (n + pages.length) % pages.length; pages.forEach((p, k) => p.classList.toggle('on', k === i)); tabs.forEach((t, k) => t.classList.toggle('on', k === i)); };
-    if (pages.length > 1) setInterval(() => show(i + 1), {{ rotate }} * 1000);
-    document.addEventListener('keydown', e => { if (e.key === 'ArrowRight') show(i + 1); if (e.key === 'ArrowLeft') show(i - 1); });
-    const clock = () => document.getElementById('clock').textContent = new Date().toLocaleTimeString('uz-UZ', {hour: '2-digit', minute: '2-digit'}); clock(); setInterval(clock, 15000);
-    if ('wakeLock' in navigator) navigator.wakeLock.request('screen').catch(() => {});
-    setTimeout(() => location.reload(), 10 * 60 * 1000); // 10 daqiqada yangi menyu versiyasini oladi
-  </script>
+
+  <footer class="ft">
+    <span>{% if lang == 'ru' %}Меню{% else %}Menyu{% endif %}</span>
+    <div class="bar"><i id="bar"></i></div>
+    <div class="dots" id="dots">{% for pg in pages %}<b{% if forloop.first %} class="on"{% endif %}></b>{% endfor %}</div>
+  </footer>
+</div>
+<script>
+  // Sahifalar avtomatik aylanadi; pult (← →) bilan ham o'tish mumkin; ekran o'chmaydi (Wake Lock); 10 daqiqada yangi menyu olinadi
+  const pages = [...document.querySelectorAll('.page')], cats = [...document.querySelectorAll('#cats span')], dots = [...document.querySelectorAll('#dots b')], bar = document.getElementById('bar');
+  const ROT = {{ rotate }} * 1000; let i = 0, timer = 0;
+  function show(n) {
+    if (!pages.length) return;
+    i = (n + pages.length) % pages.length;
+    pages.forEach((p, k) => p.classList.toggle('on', k === i));
+    dots.forEach((d, k) => d.classList.toggle('on', k === i));
+    const ci = pages[i].dataset.ci;
+    cats.forEach(c => { const on = c.dataset.ci === ci; c.classList.toggle('on', on); if (on) c.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); });
+    bar.classList.remove('run'); void bar.offsetWidth; if (pages.length > 1) bar.classList.add('run');
+    clearTimeout(timer); if (pages.length > 1) timer = setTimeout(() => show(i + 1), ROT);
+  }
+  show(0);
+  document.addEventListener('keydown', e => { if (e.key === 'ArrowRight') show(i + 1); if (e.key === 'ArrowLeft') show(i - 1); });
+  // sana o'zbekcha nomlar bilan (ba'zi TV brauzerlarida uz-UZ tili yo'q — «M11 30, Mon» chiqib qolardi)
+  const RU = document.documentElement.lang === 'ru';
+  const MON = RU ? ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'] : ['yanvar','fevral','mart','aprel','may','iyun','iyul','avgust','sentabr','oktabr','noyabr','dekabr'];
+  const DAY = RU ? ['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'] : ['yakshanba','dushanba','seshanba','chorshanba','payshanba','juma','shanba'];
+  const p2 = n => String(n).padStart(2, '0');
+  const tick = () => { const d = new Date(); document.getElementById('clock').textContent = `${p2(d.getHours())}:${p2(d.getMinutes())}`; document.getElementById('date').textContent = RU ? `${DAY[d.getDay()]}, ${d.getDate()} ${MON[d.getMonth()]}` : `${d.getDate()}-${MON[d.getMonth()]}, ${DAY[d.getDay()]}`; };
+  tick(); setInterval(tick, 15000);
+  if ('wakeLock' in navigator) navigator.wakeLock.request('screen').catch(() => {});
+  setTimeout(() => location.reload(), 10 * 60 * 1000);
+</script>
 </body>
 </html>

@@ -385,7 +385,7 @@ const initials = (n?: string) => (n || '?').split(' ').map(x => x[0]).slice(0, 2
 .work { display: flex; gap: 14px; align-items: flex-start; }
 .board { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 6px; flex: 1; min-width: 0; }
 .board.loading { opacity: .6; }
-.col { flex: 0 0 300px; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-l); padding: 10px; display: flex; flex-direction: column; gap: 8px; max-height: calc(100vh - 220px); }
+.col { flex: 0 0 300px; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-l); padding: 10px; display: flex; flex-direction: column; gap: 8px; max-height: calc(var(--vh100) - 220px); }
 .col.hl { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 28%, transparent); background: color-mix(in srgb, var(--accent) 5%, var(--surface-2)); }
 .col-h { display: flex; align-items: center; gap: 8px; font-size: var(--fs-s); }
 .cdot { width: 10px; height: 10px; border-radius: 3px; background: var(--c); }

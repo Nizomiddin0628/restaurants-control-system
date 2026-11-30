@@ -40,11 +40,14 @@ watch(branches, (bs) => {
 
 async function toggle() {
   if (open.value) { open.value = false; return }
-  const r = btn.value?.getBoundingClientRect()
-  if (r) {
+  const r0 = btn.value?.getBoundingClientRect()
+  if (r0) {
+    // katta ekranda panel kattalashtirilgan (--z) — o'lchamlar CSS pikselga qaytariladi
+    const z = Number(getComputedStyle(document.documentElement).getPropertyValue('--z')) || 1
+    const r = { top: r0.top / z, bottom: r0.bottom / z, left: r0.left / z, right: r0.right / z }, vw = window.innerWidth / z
     const narrow = window.innerWidth > 600 && window.innerWidth <= 1024 && props.variant === 'brand'
-    const w = Math.min(300, window.innerWidth - 16)
-    const left = narrow ? r.right + 8 : Math.max(8, Math.min(r.left, window.innerWidth - w - 8))
+    const w = Math.min(300, vw - 16)
+    const left = narrow ? r.right + 8 : Math.max(8, Math.min(r.left, vw - w - 8))
     pos.value = { top: `${narrow ? r.top : r.bottom + 6}px`, left: `${left}px`, width: `${w}px` }
   }
   open.value = true
@@ -129,7 +132,7 @@ const initial = (s?: string) => (s ?? 'R').trim().slice(0, 1).toUpperCase()
 .chip.sel { border-color: var(--accent); color: var(--accent); background: var(--accent-tint); }
 .chip:hover { border-color: var(--accent); }
 .sw-scrim { position: fixed; inset: 0; z-index: 60; }
-.sw { position: fixed; z-index: 61; max-height: calc(100vh - 24px); overflow-y: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 18px 50px rgba(0, 0, 0, .18); padding: 8px; display: flex; flex-direction: column; gap: 2px; }
+.sw { position: fixed; z-index: 61; max-height: calc(var(--vh100) - 24px); overflow-y: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 18px 50px rgba(0, 0, 0, .18); padding: 8px; display: flex; flex-direction: column; gap: 2px; }
 .sw-h { display: flex; gap: 10px; align-items: center; padding: 8px 8px 12px; border-bottom: 1px solid var(--line-2); margin-bottom: 4px; }
 .sw-g { font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 10px 10px 4px; }
 .sw-i { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 6px 10px; border: 0; border-radius: 10px; background: transparent; font: inherit; color: var(--ink); cursor: pointer; text-align: left; }
@@ -145,7 +148,7 @@ const initial = (s?: string) => (s ?? 'R').trim().slice(0, 1).toUpperCase()
 .add b { color: var(--accent); }
 .ck { color: var(--accent); flex-shrink: 0; }
 .sw-l, .sw-n { font-size: var(--fs-xs); color: var(--muted); padding: 6px 10px 8px; margin: 0; }
-@media (min-width: 601px) and (max-width: 1024px) { .brand .bt, .brand .cv { display: none; } .brand { justify-content: center; padding: 6px 0; } }
+/* ixcham menyuda (planshet / «‹») matn AppShell tomonidan yashiriladi */
 .chip .cs { display: none; }
 @media (max-width: 600px) { .chip { max-width: 124px; padding: 0 8px; gap: 4px; } .chip .cf { display: none; } .chip .cs { display: inline; } }
 </style>

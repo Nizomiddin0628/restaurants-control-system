@@ -457,8 +457,8 @@ section { padding: clamp(72px, 9vw, 124px) 0; }
 .pricing { background: var(--surface); border-block: 1px solid var(--line); }
 .setup { display: flex; gap: 14px; align-items: center; padding: 16px 20px; border-radius: var(--r); background: color-mix(in srgb, var(--herb) 10%, var(--surface)); border: 1px solid color-mix(in srgb, var(--herb) 30%, transparent); margin: 0 auto 28px; max-width: 760px; }
 .setup span { font-size: 26px; } .setup p { margin: 0; } .setup b { color: var(--herb); }
-.plans { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: stretch; max-width: 860px; margin: 0 auto; }
-.plan { position: relative; background: var(--bg); border: 1.5px solid var(--line); border-radius: var(--r-l); padding: 30px; display: flex; flex-direction: column; gap: 14px; }
+.plans { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: stretch; max-width: 860px; margin: 0 auto; }
+.plan { position: relative; min-width: 0; background: var(--bg); border: 1.5px solid var(--line); border-radius: var(--r-l); padding: 30px; display: flex; flex-direction: column; gap: 14px; }
 @property --ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 .plan.best { border: 2px solid transparent; background: linear-gradient(var(--bg), var(--bg)) padding-box, conic-gradient(from var(--ang), #FF6FB5, #A66BFF, #6C7BFF, #22D3EE, #FF6FB5) border-box; animation: spinb 7s linear infinite; }
 .plan.best::after { content: ""; position: absolute; inset: -2px; border-radius: inherit; z-index: -1; background: conic-gradient(from var(--ang), #FF6FB5, #A66BFF, #6C7BFF, #22D3EE, #FF6FB5); filter: blur(26px); opacity: .32; animation: spinb 7s linear infinite; }

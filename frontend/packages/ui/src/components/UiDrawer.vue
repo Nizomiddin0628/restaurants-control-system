@@ -58,7 +58,7 @@ onBeforeUnmount(() => { lock(false); const i = STACK.indexOf(seq); if (i >= 0) S
 <style scoped>
 .uim-ov { position: fixed; inset: 0; background: rgba(15, 23, 42, .45); backdrop-filter: blur(2px); z-index: 50;
   display: flex; align-items: center; justify-content: center; padding: 24px; animation: uim-fade .15s ease-out; }
-.uim { width: min(var(--w), 100%); max-height: min(calc(100dvh - 48px), 920px); background: var(--surface); display: flex; flex-direction: column;
+.uim { width: min(var(--w), 100%); max-height: min(calc(var(--vh100) - 48px), 920px); background: var(--surface); display: flex; flex-direction: column;
   border-radius: 20px; box-shadow: 0 24px 70px rgba(0, 0, 0, .28); animation: uim-in .18s ease-out; overflow: hidden; min-height: 0; }
 @keyframes uim-fade { from { opacity: 0; } }
 @keyframes uim-in { from { transform: translateY(12px) scale(.98); opacity: 0; } }
@@ -71,7 +71,7 @@ onBeforeUnmount(() => { lock(false); const i = STACK.indexOf(seq); if (i >= 0) S
 .uim-ft { flex-shrink: 0; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; padding: 12px 20px; border-top: 1px solid var(--line); }
 @media (max-width: 600px) {
   .uim-ov { padding: 0; align-items: flex-end; }
-  .uim { width: 100%; max-height: none; height: 100dvh; border-radius: 0; animation: uim-up .22s ease-out; }
+  .uim { width: 100%; max-height: none; height: var(--vh100); border-radius: 0; animation: uim-up .22s ease-out; }
   .uim-hd { padding: calc(12px + env(safe-area-inset-top)) 16px 12px; }
   .uim-bd { padding: 16px; }
   .uim-ft { padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
