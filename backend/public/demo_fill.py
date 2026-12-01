@@ -7,6 +7,7 @@ Har qadam bir marta bajariladi: tenant.settings["demo_fill"][<qadam>] = True. Ha
 
 Qadamlar:
   standards — standartlar qadamma-qadam matn bilan (10 ta), versiyalar, kim tanishgani (bir qismi hali tanishmagan)
+  audits    — standartlar bo'yicha auditlar: tayyor shablon, har filialda oldingi va oxirgi audit, bittasi jarayonda
   kb        — bilimlar bazasi: 9 ta bo'lim, standartlar bo'lim va mavzularga joylangan, har bo'limda namuna (2 tasi qoralama)
   audit     — so'nggi 7 kunlik o'zgarishlar tarixi (narx, xodim, kassa, ombor, bron …) — tushunarli tavsiflar bilan
   support   — platforma yordamiga murojaatlar (yopilgan, jarayonda, javob kutilmoqda) va yozishmalar
@@ -307,7 +308,44 @@ def _kb() -> int:
     return KbSpace.objects.filter(is_active=True).count()
 
 
-STEPS = ("standards", "audit", "support", "tasks", "site", "kb")
+# ------------------------------------------------------------------ auditlar (standartlar bo'yicha tekshiruv)
+AUDIT_NOTES = ["Termometr ishlamayapti, harorat ko'rinmaydi", "Yorliqsiz idish topildi", "Tozalash jadvali 2 kundan beri to'ldirilmagan",
+               "Bitta o't o'chirgichning muddati o'tgan", "Xodim bosh kiyimsiz ishlayapti", "Stol ostida chang", "Sozlama standartdan farq qiladi"]
+
+
+def _audits() -> int:
+    """Har filialda 2 ta yakunlangan audit (oldingi va oxirgi — solishtirish ko'rinsin) va bitta jarayondagi audit."""
+    from core.models import Branch, User
+    from modules.tasks import audit as svc
+    from modules.tasks.models import Audit
+    if Audit.objects.exists():
+        return Audit.objects.count()
+    rnd = random.Random(56)
+    form = svc.add_default_form()
+    auditor = (User.objects.filter(memberships__role__code="manager", memberships__is_active=True).first()
+               or User.objects.filter(memberships__role__code="owner").first())
+    today = timezone.localdate()
+    branches = list(Branch.objects.all()[:3])
+    for bi, b in enumerate(branches):
+        for days, fail_p in ((34 + bi * 2, 0.34 - bi * 0.06), (3 + bi * 2, 0.2 - bi * 0.06)):
+            a = svc.start(form, b, auditor, today - timedelta(days=days))
+            for r in a.results.all():
+                r.result = "fail" if rnd.random() < fail_p else "ok"
+                if r.result == "fail":
+                    r.comment = rnd.choice(AUDIT_NOTES)
+                r.save(update_fields=["result", "comment"])
+            a.summary = "Umumiy holat yaxshi. Topilgan kamchiliklar bo'yicha vazifalar ochildi, keyingi auditda qayta tekshiriladi."
+            a.save(update_fields=["summary"])
+            svc.finish(a)
+    if branches:
+        a = svc.start(form, branches[0], auditor, today)
+        for r in list(a.results.all())[:5]:
+            r.result = "ok"
+            r.save(update_fields=["result"])
+    return Audit.objects.count()
+
+
+STEPS = ("standards", "audit", "support", "tasks", "site", "kb", "audits")
 
 
 def fill(tenant, *, seed: int = 11, steps: tuple = STEPS) -> dict:
@@ -332,6 +370,8 @@ def fill(tenant, *, seed: int = 11, steps: tuple = STEPS) -> dict:
             out[step] = _site()
         elif step == "kb":
             out[step] = _kb()
+        elif step == "audits":
+            out[step] = _audits()
         done[step] = True
         # har qadamdan keyin darhol belgilanadi — keyingi qadamda xato bo'lsa ham bajarilgani takrorlanmaydi
         settings = dict(tenant.settings or {})

@@ -43,6 +43,25 @@ function pasteRows(i: number, e: ClipboardEvent) {
   f.value.rows.splice(i, 1, ...toBlocks(t).map(b => ({ h: b.h, text: b.text })))
 }
 
+/** Tayyor hujjatdan (Word .docx yoki .txt) matnni olish: nomi va qadamlar muharrirga tushadi, saqlashdan oldin ko'rib chiqiladi */
+const importing = ref(false)
+async function importFile(e: Event) {
+  const input = e.target as HTMLInputElement, file = input.files?.[0]
+  if (!file) return
+  importing.value = true
+  try {
+    const r = await uploadWithProgress<{ title: string; body: string; lines: number }>('/training/standards/parse-file', file)
+    const rows = toRows(r.body)
+    const cur = f.value.rows.filter((x: Row) => x.text.trim())
+    // nomi bo'sh bo'lsa — fayl nomi standart nomi bo'ladi; aks holda fayl nomi sarlavha bo'lib, matn oxiriga qo'shiladi
+    const asHead = !!f.value.title.trim() && f.value.title.trim() !== r.title
+    if (!f.value.title.trim()) f.value.title = r.title
+    f.value.rows = [...cur, ...(asHead ? [{ h: true, text: r.title }] : []), ...rows]
+    if (!f.value.rows.length) f.value.rows = [{ h: false, text: '' }]
+    toast(`Fayldan ${rows.length} qator olindi — ko'rib chiqib, saqlang`)
+  } catch (err: any) { toast(err.detail ?? 'Faylni o\'qib bo\'lmadi', 'danger') } finally { importing.value = false; input.value = '' }
+}
+
 async function save() {
   const v = f.value
   if (!v.title.trim()) { toast('Standart nomini yozing', 'danger'); return }
@@ -91,6 +110,8 @@ async function remove() {
       <div class="addr">
         <UiButton variant="ghost" size="s" @click="addRow()"><UiIcon name="plus" :size="14" /> Qadam</UiButton>
         <UiButton variant="ghost" size="s" @click="addRow(undefined, true)"><UiIcon name="plus" :size="14" /> Sarlavha</UiButton>
+        <label class="imp" :class="{ wait: importing }"><UiIcon name="upload" :size="14" /> {{ importing ? 'O\'qilmoqda…' : 'Word fayldan olish' }}
+          <input type="file" accept=".docx,.txt" hidden @change="importFile" /></label>
       </div>
 
       <div class="sh"><b>Rasm, video yoki PDF</b><small>ixtiyoriy — masalan to'g'ri bajarish videosi</small></div>
@@ -132,7 +153,9 @@ async function remove() {
 .ea { display: flex; gap: 2px; margin-top: 5px; flex-shrink: 0; }
 .ea button { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); cursor: pointer; display: grid; place-items: center; font: inherit; }
 .ea button:disabled { opacity: .35; cursor: default; }
-.addr { display: flex; gap: 8px; flex-wrap: wrap; }
+.addr { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.imp { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px; border-radius: 10px; border: 1px dashed color-mix(in srgb, var(--accent) 55%, var(--line)); color: var(--accent); font-size: var(--fs-s); font-weight: 700; cursor: pointer; }
+.imp.wait { opacity: .6; pointer-events: none; }
 .upb { height: 6px; border-radius: 4px; background: var(--surface-3); overflow: hidden; } .upb i { display: block; height: 100%; background: var(--accent); transition: width .2s; }
 .dft { padding: 10px 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line-2); }
 .hint { margin: 0; font-size: var(--fs-s); color: var(--ink-2); line-height: 1.45; }

@@ -338,3 +338,92 @@ class TaskRecurrence(TimeStamped):
         if self.freq == Freq.WEEKLY:
             return today.weekday() in (self.weekdays or [0])
         return today.day == self.day_of_month
+
+
+# ------------------------------------------------------------------ audit (standartlar bo'yicha tekshiruv)
+class AuditLevel(models.IntegerChoices):
+    """Buzilish darajasi — ball hisobida og'irligi turlicha (services: AUDIT_WEIGHT)."""
+    L1 = 1, "Kichik"
+    L2 = 2, "Jiddiy"
+    L3 = 3, "Kritik"
+
+
+class AuditForm(TimeStamped):
+    """Audit shabloni: «Filial auditi» — bo'limlarga bo'lingan tekshiruv bandlari. Har restoran o'zinikini tuzadi."""
+
+    name = models.CharField(max_length=120)
+    description = models.CharField(max_length=240, blank=True)
+    is_active = models.BooleanField(default=True)
+    sort_order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["sort_order", "id"]
+
+    def __str__(self) -> str:
+        return self.name
+
+
+class AuditCheck(TimeStamped):
+    """Tekshiruv bandi: nima tekshiriladi, mezonlari, buzilsa qanchalik jiddiy."""
+
+    form = models.ForeignKey(AuditForm, on_delete=models.CASCADE, related_name="checks")
+    section = models.CharField(max_length=80, blank=True, help_text="Oziq-ovqat xavfsizligi, Brend standartlari…")
+    title = models.CharField(max_length=240)
+    criteria = models.TextField(blank=True, help_text="mezonlar — har qator bitta")
+    level = models.PositiveSmallIntegerField(choices=AuditLevel.choices, default=AuditLevel.L1)
+    standard_id = models.PositiveIntegerField(null=True, blank=True, help_text="bilimlar bazasidagi standart (training.Standard) — ixtiyoriy")
+    sort_order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["sort_order", "id"]
+
+
+class AuditStatus(models.TextChoices):
+    DRAFT = "draft", "Jarayonda"
+    DONE = "done", "Yakunlangan"
+
+
+class Audit(TimeStamped):
+    """Bitta o'tkazilgan audit: kim, qaysi filialda, qachon; natija — ball va darajalar bo'yicha buzilishlar soni."""
+
+    form = models.ForeignKey(AuditForm, null=True, on_delete=models.SET_NULL, related_name="audits")
+    form_name = models.CharField(max_length=120)
+    branch = models.ForeignKey(Branch, null=True, blank=True, on_delete=models.SET_NULL, related_name="audits")
+    auditor = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="audits")
+    date = models.DateField()
+    status = models.CharField(max_length=8, choices=AuditStatus.choices, default=AuditStatus.DRAFT)
+    summary = models.TextField(blank=True, help_text="auditor xulosasi: restoran haqida umumiy fikr")
+    score = models.PositiveSmallIntegerField(default=0, help_text="0–100")
+    counts = models.JSONField(default=dict, blank=True, help_text='{"ok": 12, "fail": 3, "na": 1, "l1": 2, "l2": 1, "l3": 0}')
+    finished_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-date", "-id"]
+
+
+class AuditResult(TimeStamped):
+    """Audit ichidagi bitta band natijasi. Band matni nusxalanadi — shablon keyin o'zgarsa ham hisobot o'zgarmaydi."""
+
+    audit = models.ForeignKey(Audit, on_delete=models.CASCADE, related_name="results")
+    check_ref = models.ForeignKey(AuditCheck, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    section = models.CharField(max_length=80, blank=True)
+    title = models.CharField(max_length=240)
+    criteria = models.TextField(blank=True)
+    level = models.PositiveSmallIntegerField(choices=AuditLevel.choices, default=AuditLevel.L1)
+    standard_id = models.PositiveIntegerField(null=True, blank=True)
+    result = models.CharField(max_length=4, blank=True, help_text="'' — hali tekshirilmagan, ok — joyida, fail — buzilish, na — tegishli emas")
+    comment = models.TextField(blank=True)
+    task = models.ForeignKey(Task, null=True, blank=True, on_delete=models.SET_NULL, related_name="audit_results")
+    sort_order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["sort_order", "id"]
+
+
+class AuditPhoto(TimeStamped):
+    result = models.ForeignKey(AuditResult, on_delete=models.CASCADE, related_name="photos")
+    file = models.FileField(upload_to="audits/%Y/%m/", help_text="foto yoki video dalil")
+    uploaded_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+
+    class Meta:
+        ordering = ["id"]

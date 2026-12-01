@@ -14,7 +14,7 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--slug", action="append", default=[], help="faqat shu restoran")
-        parser.add_argument("--redo", action="append", default=[], choices=["standards", "kb"], help="shu qadamni qaytadan (bir xil natija beradi)")
+        parser.add_argument("--redo", action="append", default=[], choices=["standards", "kb", "audits"], help="shu qadamni qaytadan (bir xil natija beradi)")
 
     def handle(self, *args, **o):
         from public.demo_fill import fill

@@ -972,12 +972,14 @@ from modules.projects.api import router as projects_router  # noqa: E402
 from modules.reservations.api import router as reservations_router  # noqa: E402
 from modules.tables.api import router as tables_router  # noqa: E402
 from modules.tasks.api import router as tasks_router  # noqa: E402
+from modules.tasks.audit_api import router as audits_router  # noqa: E402
 from modules.telegram.api import router as bot_router  # noqa: E402
 from modules.training.api import router as training_router  # noqa: E402
 
 api.add_router("/catalog", catalog_router)
 api.add_router("/cms", cms_router)
 api.add_router("/tasks", tasks_router)
+api.add_router("/audits", audits_router)
 api.add_router("/inventory", inventory_router)
 api.add_router("/pos", pos_router)
 api.add_router("/payments", payments_router)

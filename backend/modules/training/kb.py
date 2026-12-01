@@ -186,3 +186,56 @@ def space_topics(sp: KbSpace, used: list[str] | None = None) -> list[str]:
     if used is None:
         used = list(Standard.objects.filter(space=sp, is_active=True).exclude(category="").values_list("category", flat=True))
     return clean_topics([*(sp.topics or []), *sorted(set(used))])
+
+
+# ------------------------------------------------------------------ Word fayldan standart
+_W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+
+
+def parse_docx(data: bytes) -> dict:
+    """Word (.docx) faylni standart matniga aylantiradi: birinchi qator — nomi, qalin yozilgan qisqa qatorlar — sarlavha («# »),
+    qolganlari — qadamlar. Kutubxonasiz o'qiladi (docx — ichida XML bo'lgan zip)."""
+    import io
+    import zipfile
+    from xml.etree import ElementTree
+
+    try:
+        z = zipfile.ZipFile(io.BytesIO(data))
+        info = z.getinfo("word/document.xml")
+    except (zipfile.BadZipFile, KeyError):
+        raise ValueError("Bu Word (.docx) fayl emas yoki buzilgan.") from None
+    if info.file_size > 8 * 1024 * 1024:
+        raise ValueError("Hujjat juda katta.")
+    xml = z.read(info)
+    if b"<!DOCTYPE" in xml or b"<!ENTITY" in xml:           # xavfli XML tuzilmalari qabul qilinmaydi
+        raise ValueError("Bu faylni o'qib bo'lmadi.")
+    try:
+        root = ElementTree.fromstring(xml)
+    except ElementTree.ParseError:
+        raise ValueError("Bu faylni o'qib bo'lmadi.") from None
+
+    def bold(r) -> bool:
+        rpr = r.find(_W + "rPr")
+        b = rpr.find(_W + "b") if rpr is not None else None
+        return b is not None and b.get(_W + "val", "true") not in ("0", "false")
+
+    lines: list[tuple[bool, str]] = []
+    for p in root.iter(_W + "p"):
+        runs = list(p.iter(_W + "r"))
+        text = " ".join("".join(t.text or "" for r in runs for t in r.iter(_W + "t")).split())
+        if not text:
+            continue
+        ppr = p.find(_W + "pPr")
+        st = ppr.find(_W + "pStyle") if ppr is not None else None
+        style = (st.get(_W + "val", "") if st is not None else "").lower()
+        numbered = ppr is not None and ppr.find(_W + "numPr") is not None
+        inked = [r for r in runs if any((t.text or "").strip() for t in r.iter(_W + "t"))]
+        head = style.startswith(("heading", "title")) or (not numbered and len(text) <= 160 and bool(inked) and all(bold(r) for r in inked))
+        lines.append((head, text))
+        if len(lines) >= 300:
+            break
+    if not lines:
+        raise ValueError("Faylda matn topilmadi.")
+    title = lines[0][1][:160]
+    body = "\n".join(("# " if h else "") + t for h, t in lines[1:])
+    return {"title": title, "body": body, "lines": len(lines) - 1}

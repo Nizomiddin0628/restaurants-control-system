@@ -990,6 +990,27 @@ def upload_standard_file(request, sid: int, file: UploadedFile = File(...)):
     return _standard_out(s)
 
 
+@router.post("/standards/parse-file", auth=auth)
+def parse_standard_file(request, file: UploadedFile = File(...)):
+    """Tayyor hujjatdan (Word .docx yoki .txt) standart matnini olish — muharrirga tayyor qadamlar bo'lib tushadi. Hech narsa saqlanmaydi."""
+    _guard(request, "training.manage")
+    ext = _ext(file)
+    if ext not in ("docx", "txt"):
+        raise HttpError(400, "Word (.docx) yoki matn (.txt) fayl yuklang. Eski .doc bo'lsa — Word'da «.docx» qilib saqlang.")
+    if file.size > 10 * 1024 * 1024:
+        raise HttpError(400, "Fayl juda katta — 10 MB gacha.")
+    data = file.read()
+    if ext == "txt":
+        rows = [ln.strip() for ln in data.decode("utf-8", errors="replace").splitlines() if ln.strip()][:300]
+        if not rows:
+            raise HttpError(400, "Faylda matn topilmadi.")
+        return {"title": rows[0][:160], "body": "\n".join(rows[1:]), "lines": len(rows) - 1}
+    try:
+        return kb.parse_docx(data)
+    except ValueError as e:
+        raise HttpError(400, str(e)) from None
+
+
 @router.get("/standards/{int:sid}/acks", auth=auth)
 def standard_acks(request, sid: int):
     _guard(request, "training.manage")

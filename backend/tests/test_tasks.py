@@ -127,3 +127,50 @@ def test_tenant_isolation_for_tasks(api, owner_token, board):
     api.post("/api/v1/tasks/tasks", {"title": "Lazzat ichki ishi"})
     with schema_context("chopar"):
         assert Task.objects.filter(title="Lazzat ichki ishi").count() == 0
+
+
+@pytest.mark.django_db
+def test_audit_flow_score_compare_and_task(client, api):
+    """Audit: tayyor shablon → bandlarni belgilash → yakunlash (ball, darajalar) → oldingi audit bilan solishtirish → buzilishdan vazifa."""
+    f = api.post("/api/v1/audits/forms/default").json()
+    assert f["checks_count"] >= 10 and api.post("/api/v1/audits/forms/default").json()["id"] == f["id"]      # ikki marta qo'shilmaydi
+    home = api.get("/api/v1/audits/home").json()
+    assert home["can"]["run"] and home["has_default"] and home["branches"]
+    bid = home["branches"][0]["id"]
+
+    def run(fail_ids_from=0):
+        aid = api.post("/api/v1/audits/start", {"form_id": f["id"], "branch_id": bid}).json()["id"]
+        a = api.get(f"/api/v1/audits/{aid}").json()
+        assert api.post(f"/api/v1/audits/{aid}/finish").status_code == 400                       # hali belgilanmagan bandlar bor
+        for i, r in enumerate(a["results"]):
+            api.patch(f"/api/v1/audits/results/{r['id']}", {"result": "fail" if i < fail_ids_from else "ok", "comment": "izoh" if i < fail_ids_from else ""})
+        return aid, api.post(f"/api/v1/audits/{aid}/finish").json()
+
+    a1, r1 = run(3)
+    assert r1["status"] == "done" and r1["counts"]["fail"] == 3 and 0 < r1["score"] < 100 and r1["previous"] is None
+    assert sum(s["fail"] for s in r1["sections"]) == 3
+    assert api.patch(f"/api/v1/audits/results/{r1['results'][0]['id']}", {"result": "ok"}).status_code == 400   # yakunlangan — o'zgarmaydi
+    a2, r2 = run(0)
+    assert r2["score"] == 100 and r2["previous"]["id"] == a1 and r2["previous"]["score"] == r1["score"]
+    row = next(x for x in api.get("/api/v1/audits/home").json()["rating"] if x["branch"]["id"] == bid)
+    assert row["score"] == 100 and row["prev"] == r1["score"] and row["audits"] == 2
+
+    # buzilishdan vazifa: faqat «fail» band uchun, bir marta
+    bad = next(r for r in r1["results"] if r["result"] == "fail")
+    good = next(r for r in r1["results"] if r["result"] == "ok")
+    assert api.post(f"/api/v1/audits/results/{good['id']}/task", {}).status_code == 400
+    t = api.post(f"/api/v1/audits/results/{bad['id']}/task", {}).json()
+    assert t["task"]["number"] and api.post(f"/api/v1/audits/results/{bad['id']}/task", {}).status_code == 400
+
+    # qayta ochish → dalil (rasm) → o'chirish
+    assert api.post(f"/api/v1/audits/{a1}/reopen").json()["status"] == "draft"
+    from django.core.files.uploadedfile import SimpleUploadedFile
+    up = client.post(f"/api/v1/audits/results/{bad['id']}/photos", {"file": SimpleUploadedFile("a.png", b"\x89PNG\r\n", content_type="image/png")}, **api.h)
+    assert up.status_code == 200 and up.json()["kind"] == "image"
+    assert client.post(f"/api/v1/audits/results/{bad['id']}/photos", {"file": SimpleUploadedFile("a.exe", b"x")}, **api.h).status_code == 400
+    assert api.delete(f"/api/v1/audits/{a1}").json()["ok"]
+
+    # shablonni tahrirlash: bandlar almashadi, eski audit hisoboti o'zgarmaydi
+    r = api.put(f"/api/v1/audits/forms/{f['id']}", {"name": "T audit", "checks": [{"section": "A", "title": "Bitta band", "level": 3}]})
+    assert r.status_code == 200 and r.json()["checks_count"] == 1
+    assert len(api.get(f"/api/v1/audits/{a2}").json()["results"]) == f["checks_count"]

@@ -35,6 +35,10 @@ def test_demo_fill_is_idempotent(tenant, api):
         assert hand.space.name == "Xavfsizlik va gigiyena" and hand.category == "Gigiyena"
         assert not Standard.objects.filter(space__isnull=True, is_active=True).exists()
         assert Standard.objects.filter(is_draft=True).count() == 2
+        # auditlar: har filialda oldingi va oxirgi audit, bittasi jarayonda
+        from modules.tasks.models import Audit
+        assert r["audits"] == Audit.objects.count() >= 3 and Audit.objects.filter(status="draft").count() == 1
+        assert all(0 < a.score <= 100 for a in Audit.objects.filter(status="done"))
         n_audit, n_std = AuditLog.objects.count(), Standard.objects.count()
         assert SiteSection.objects.filter(type="text").count() == 1
         again = fill(tenant)

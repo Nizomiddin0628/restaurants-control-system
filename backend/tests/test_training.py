@@ -219,6 +219,31 @@ def test_kb_presets_add_draft_samples(client, api, tr):
 
 
 @pytest.mark.django_db
+def test_standard_from_word_file(client, api, tr):
+    """Word fayldan standart: birinchi qator — nomi, qalin qisqa qator — sarlavha, qolgani — qadamlar. Xodim yuklay olmaydi."""
+    import io
+    import zipfile
+    W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
+    def p(text, bold=False, num=False):
+        return (f"<w:p>{'<w:pPr><w:numPr/></w:pPr>' if num else ''}<w:r>{'<w:rPr><w:b/></w:rPr>' if bold else ''}<w:t>{text}</w:t></w:r></w:p>")
+    xml = f'<?xml version="1.0"?><w:document {W}><w:body>{p("Aralashma bilan ishlash", True)}{p("Smena boshida", True)}{p("Stolni tekshiring", num=True)}{p("")}{p("Elakdan o&apos;tkazing", True, True)}</w:body></w:document>'
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("word/document.xml", xml)
+    up = lambda name, data, h: client.post("/api/v1/training/standards/parse-file", {"file": SimpleUploadedFile(name, data)}, **h)  # noqa: E731
+    r = up("std.docx", buf.getvalue(), api.h)
+    assert r.status_code == 200, r.content
+    assert r.json() == {"title": "Aralashma bilan ishlash", "body": "# Smena boshida\nStolni tekshiring\nElakdan o'tkazing", "lines": 3}
+    assert up("x.txt", "Nomi\n\nBirinchi\nIkkinchi".encode(), api.h).json()["body"] == "Birinchi\nIkkinchi"
+    assert up("bad.docx", b"zip emas", api.h).status_code == 400 and up("a.pdf", b"%PDF", api.h).status_code == 400
+    evil = io.BytesIO()
+    with zipfile.ZipFile(evil, "w") as z:
+        z.writestr("word/document.xml", '<?xml version="1.0"?><!DOCTYPE d [<!ENTITY a "aaaa">]><d>&a;</d>')
+    assert up("evil.docx", evil.getvalue(), api.h).status_code == 400
+    assert up("std.docx", buf.getvalue(), tr["h"]).status_code == 403
+
+
+@pytest.mark.django_db
 def test_report_and_permissions(client, api, tr):
     client.get("/api/v1/training/my", **tr["h"])
     r = api.get("/api/v1/training/report/summary")
