@@ -44,7 +44,7 @@ MODEL_UZ = {
     "Shift": "Kassa smenasi", "CashShift": "Kassa smenasi", "Supplier": "Ta'minotchi", "PurchaseOrder": "Zakup", "Trip": "Bozorlik", "MarketTrip": "Bozorlik",
     "Customer": "Mijoz", "Promo": "Promo-kod", "Broadcast": "Ommaviy xabar", "Vacancy": "Vakansiya", "Application": "Nomzod", "Project": "Loyiha",
     "Position": "Lavozim", "Payroll": "Oylik", "Training": "O'qitish", "MenuSnapshot": "Menyu", "SiteSection": "Sayt bo'limi", "SiteSettings": "Sayt",
-    "Holiday": "Bayram", "Market": "Bozor", "Zone": "Zal", "KbSpace": "Bilimlar bazasi bo'limi", "Audit": "Audit", "AuditForm": "Audit shabloni", "ChecklistTemplate": "Chek-list shabloni",
+    "Holiday": "Bayram", "Market": "Bozor", "Zone": "Zal", "KbSpace": "Bilimlar bazasi bo'limi", "Audit": "Audit", "AuditForm": "Audit shabloni", "ChecklistTemplate": "Chek-list shabloni", "Asset": "Aktiv", "Count": "Dalolatnoma", "Loss": "Yo'qotish",
 }
 ACTION_UZ = {
     "create": "qo'shdi", "update": "o'zgartirdi", "delete": "o'chirdi", "deactivate": "o'chirdi", "archive": "arxivladi", "publish": "e'lon qildi",
@@ -53,7 +53,7 @@ ACTION_UZ = {
     "hire": "ishga oldi", "fire": "ishdan bo'shatdi", "review": "tekshirdi", "move": "ko'chirdi", "reorder": "tartibini o'zgartirdi",
     "standard_remind": "eslatma yubordi", "training_remind": "eslatma yubordi", "cash_move": "kassa harakati", "kpi_bonus": "bonus belgiladi",
     "payroll_status": "oylik holatini o'zgartirdi", "crm_message": "mijozlarga xabar yubordi", "upload": "fayl yukladi", "logout_all": "hamma qurilmadan chiqardi",
-    "grant_support": "yordamga ruxsat berdi", "revoke_support": "yordam ruxsatini oldi", "ack": "tanishdi",
+    "sign": "imzoladi", "grant_support": "yordamga ruxsat berdi", "revoke_support": "yordam ruxsatini oldi", "ack": "tanishdi",
 }
 FIELD_UZ = {
     "price": "narxi", "cost": "tannarxi", "is_active": "holati", "in_stop_list": "stop-list", "stock": "qoldiq", "min_stock": "minimal qoldiq",

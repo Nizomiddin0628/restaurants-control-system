@@ -5,6 +5,9 @@ export const router = createRouter({
   history: createWebHistory('/admin/'),
   routes: [
     { path: '/login', component: () => import('@/views/LoginView.vue'), meta: { public: true } },
+    // chop etish sahifalari — panel ramkasisiz (A4): dalolatnoma va QR yorliqlar
+    { path: '/print/act/:id', component: () => import('@/views/PrintActView.vue'), meta: { title: 'Dalolatnoma' } },
+    { path: '/print/labels', component: () => import('@/views/PrintLabelsView.vue'), meta: { title: 'QR yorliqlar' } },
     {
       path: '/', component: () => import('@/layouts/AppShell.vue'),
       children: [
@@ -40,6 +43,10 @@ export const router = createRouter({
         { path: 'checklists/:id', name: 'checklist', component: () => import('@/views/ChecklistRunView.vue'), meta: { module: 'tasks', title: 'Chek-list' } },
         { path: 'checks', name: 'checks', component: () => import('@/views/AuditsView.vue'), meta: { module: 'tasks', title: 'Audit va reyting' } },
         { path: 'checks/:id', name: 'check', component: () => import('@/views/AuditRunView.vue'), meta: { module: 'tasks', title: 'Audit' } },
+        { path: 'assets', name: 'assets', component: () => import('@/views/AssetsView.vue'), meta: { module: 'assets', title: 'Investitsiya va aktivlar' } },
+        { path: 'assets/a/:inv', name: 'asset', component: () => import('@/views/AssetCardView.vue'), meta: { module: 'assets', title: 'Aktiv kartasi' } },
+        // dalolatnoma tomoni (direktor) bo'lim menyusisiz ham o'z dalolatnomasini ochadi — ruxsatni server tekshiradi
+        { path: 'assets/count/:id', name: 'asset-count', component: () => import('@/views/AssetCountView.vue'), meta: { title: 'Dalolatnoma' } },
         { path: 'kb', name: 'kb', component: () => import('@/views/KbView.vue'), meta: { module: 'training', title: 'Bilimlar bazasi' } },
         { path: 'crm', name: 'crm', component: () => import('@/views/CrmView.vue'), meta: { module: 'crm', title: 'Mijozlar va bonus' } },
         { path: 'telegram', name: 'telegram', component: () => import('@/views/TelegramView.vue'), meta: { module: 'telegram' } },

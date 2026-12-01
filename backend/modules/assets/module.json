@@ -1,0 +1,17 @@
+{
+  "code": "assets",
+  "name": {"uz": "Investitsiya va aktivlar", "ru": "Инвестиции и активы", "en": "Investment & assets"},
+  "version": "1.0.0", "phase": 9, "implemented": true, "order": 47,
+  "depends": [],
+  "permissions": ["assets.view", "assets.manage", "assets.count", "assets.*"],
+  "nav": [
+    {"route": "/assets", "label": {"uz": "Investitsiya va aktivlar", "ru": "Инвестиции и активы", "en": "Investment & assets"}, "icon": "archive", "order": 47, "perm": "assets.view"}
+  ],
+  "settings_schema": {
+    "type": "object",
+    "properties": {
+      "notify_owner": {"type": "boolean", "title": "Dalolatnoma imzolanganda va kamomad chiqqanda egasiga Telegram xabar", "default": true},
+      "require_photo_broken": {"type": "boolean", "title": "Sanashda singan aktivni rasm bilan belgilash majburiy", "default": false}
+    }
+  }
+}

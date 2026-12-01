@@ -80,6 +80,8 @@ const RULES: { route: string; sec: string; label: string; always?: 'info' }[] = 
   { route: '/reservations', sec: 'sales', label: 'Bugungi bronlar', always: 'info' },
   { route: '/inventory', sec: 'stock', label: 'Kam qolgan' },
   { route: '/procurement', sec: 'stock', label: "Yo'ldagi zakup", always: 'info' },
+  { route: '/assets', sec: 'assets', label: 'Imzo kutilmoqda' },
+  { route: '/assets', sec: 'assets', label: "Ta'mirda" },
   { route: '/training', sec: 'training', label: 'Tekshirish kerak' },
   { route: '/kb', sec: 'training', label: 'Tanishish kutilmoqda' },
   { route: '/checklists', sec: 'work', label: 'Kechikkan chek-listlar' },
@@ -99,7 +101,7 @@ const badges = computed<Record<string, Badge>>(() => {
     const v = String(k.value).replace(/\s+/g, '')
     if (!v || v === '0' || v.startsWith('0/')) continue
     const tone = k.tone === 'bad' ? 'bad' : k.tone === 'warn' ? 'warn' : r.always ?? null
-    if (tone) out[r.route] = { v, tone }
+    if (tone && !out[r.route]) out[r.route] = { v, tone }   // bir yo'lga bir nechta qoida — birinchisi (muhimrog'i) ustun
   }
   if (joins.value) out['/users'] = { v: String(joins.value), tone: 'bad' }
   return out

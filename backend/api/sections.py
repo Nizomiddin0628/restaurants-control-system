@@ -159,6 +159,33 @@ def sections(request, branch_id: int | None = None, period: str = "today") -> di
         return rows
     block("stock", stock)
 
+    # ---------- Investitsiya va aktivlar
+    def assets():
+        rows = []
+        if "assets" in on and can("assets.view"):
+            from modules.assets import services as asv
+            from modules.assets.models import Count, CountStatus, Loss, LossStatus, Repair, RepairStatus
+            scope = u.branch_scope()
+
+            def sc(qs, f="branch_id"):
+                qs = qs.filter(**{f: branch_id}) if branch_id else qs
+                return qs if scope is None else qs.filter(**{f"{f}__in": scope})
+            live = list(sc(asv.live_assets().filter(status__in=asv.ACTIVE)).select_related("category"))
+            bv = sum(asv.book_value(a, today) for a in live)
+            rows.append(_k("Aktivlar qiymati", _m(bv), f"{sum(a.qty for a in live)} dona · balans qiymati", "", "/assets?tab=list", "🏗️"))
+            sign = asv.waiting_sign(u)
+            if sign:
+                rows.append(_k("Imzo kutilmoqda", len(sign), "dalolatnomani o'qib imzolang", "bad", f"/assets/count/{sign[0].pk}", "✍️"))
+            open_c = sc(Count.objects.filter(status__in=[CountStatus.COUNTING, CountStatus.REVIEW])).count()
+            if open_c:
+                rows.append(_k("Ochiq dalolatnoma", open_c, "sanash yoki imzo bosqichida", "warn", "/assets?tab=acts", "📋"))
+            rep = sc(Repair.objects.filter(status=RepairStatus.OPEN), "asset__branch_id").count()
+            rows.append(_k("Ta'mirda", rep, "ochiq ta'mir arizalari" if rep else "hammasi ishlayapti", "warn" if rep else "ok", "/assets?tab=repairs", "🔧"))
+            lo = int(sc(Loss.objects.filter(status=LossStatus.OPEN)).aggregate(s=Sum("amount"))["s"] or 0)
+            rows.append(_k("Hal qilinmagan yo'qotish", _m(lo), "kamomad va shikast" if lo else "yo'q", "bad" if lo else "ok", "/assets?tab=losses", "⚠️"))
+        return rows
+    block("assets", assets)
+
     # ---------- Xodimlar
     def team():
         rows = []

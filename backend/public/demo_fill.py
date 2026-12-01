@@ -7,6 +7,7 @@ Har qadam bir marta bajariladi: tenant.settings["demo_fill"][<qadam>] = True. Ha
 
 Qadamlar:
   standards — standartlar qadamma-qadam matn bilan (10 ta), versiyalar, kim tanishgani (bir qismi hali tanishmagan)
+  assets    — investitsiya va aktivlar: 3 filial, ~40 xil aktiv, ochilish xarajatlari, topshirish/qayta qabul dalolatnomalari
   checklists — 7 ta tayyor chek-list shabloni va oxirgi 7 kunlik bajarilish (refresh_demo har safar yangilab turadi)
   audits    — standartlar bo'yicha auditlar: tayyor shablon, har filialda oldingi va oxirgi audit, bittasi jarayonda
   kb        — bilimlar bazasi: 9 ta bo'lim, standartlar bo'lim va mavzularga joylangan, har bo'limda namuna (2 tasi qoralama)
@@ -420,7 +421,20 @@ def _checklists() -> int:
     return ChecklistTemplate.objects.filter(is_active=True).count()
 
 
-STEPS = ("standards", "audit", "support", "tasks", "site", "kb", "audits", "checklists")
+# ------------------------------------------------------------------ investitsiya va aktivlar
+def _assets(tenant) -> int:
+    """Modulni yoqadi va 3 filialning investitsiyasi, aktivlari, dalolatnomalar tarixini to'ldiradi."""
+    from public.services import set_modules
+    if "assets" not in (tenant.enabled_modules or []):
+        set_modules(tenant, [*tenant.enabled_modules, "assets"])
+    from django.db import transaction
+
+    from modules.assets.demo import seed_demo_assets
+    with transaction.atomic():          # yarim to'ldirilgan holat qolmasin
+        return seed_demo_assets(tenant)
+
+
+STEPS = ("standards", "audit", "support", "tasks", "site", "kb", "audits", "checklists", "assets")
 
 
 def fill(tenant, *, seed: int = 11, steps: tuple = STEPS) -> dict:
@@ -449,6 +463,8 @@ def fill(tenant, *, seed: int = 11, steps: tuple = STEPS) -> dict:
             out[step] = _audits()
         elif step == "checklists":
             out[step] = _checklists()
+        elif step == "assets":
+            out[step] = _assets(tenant)
         done[step] = True
         # har qadamdan keyin darhol belgilanadi — keyingi qadamda xato bo'lsa ham bajarilgani takrorlanmaydi
         settings = dict(tenant.settings or {})

@@ -66,6 +66,7 @@ TENANT_APPS = [
     "modules.ops",
     "modules.procurement",
     "modules.projects",
+    "modules.assets",
     "modules.ai",
 ]
 

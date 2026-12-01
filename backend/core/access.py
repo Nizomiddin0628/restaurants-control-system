@@ -17,7 +17,7 @@ from ninja.errors import HttpError
 
 SECTIONS = [
     ("sales", "💳 Savdo va xizmat"), ("menu", "🍽️ Menyu"), ("clients", "❤️ Mijozlar va marketing"),
-    ("stock", "📦 Ombor va xarid"), ("team", "👥 Xodimlar"), ("training", "🎓 O'qitish"),
+    ("stock", "📦 Ombor va xarid"), ("assets", "🏗️ Investitsiya va aktivlar"), ("team", "👥 Xodimlar"), ("training", "🎓 O'qitish"),
     ("work", "✅ Vazifa va loyihalar"), ("finance", "📊 Moliya va hisobot"), ("settings", "⚙️ Sozlamalar"), ("ai", "🤖 AI Kotib"),
 ]
 
@@ -34,6 +34,7 @@ _A = [
     ("stock", "inventory", "Ombor", "inventory", ["inventory.view"], ["inventory.view", "inventory.edit", "inventory.purchase"], ["inventory.*"]),
     ("stock", "procurement", "Zakup va bozorlik", "procurement", ["procurement.view"], ["procurement.view", "procurement.buy", "procurement.edit"], ["procurement.*"]),
     ("stock", "forecast", "Bayram va ob-havo prognozi", "forecast", ["forecast.view"], ["forecast.view", "forecast.edit"], ["forecast.*"]),
+    ("assets", "assets", "Investitsiya va aktivlar", "assets", ["assets.view"], ["assets.view", "assets.count"], ["assets.*"]),
     ("team", "hr", "Xodimlar, smena, davomat", "hr", ["hr.view"], ["hr.view", "hr.edit"], ["hr.*"]),
     ("team", "ops", "Tuzilma va lavozimlar", "ops", ["ops.view"], ["ops.view", "ops.edit"], ["ops.*"]),
     ("team", "users", "Xodimlar va kirish (boshqalarga kirish berish)", None, [], [], ["core.users.manage"]),
@@ -62,6 +63,7 @@ PERM_LABELS = {
     "forecast.view": "Ko'rish", "forecast.edit": "Sozlash",
     "hr.view": "Ko'rish", "hr.edit": "Tahrirlash", "hr.payroll": "Oylik", "hr.recruit": "Ishga olish", "hr.review": "Baholash/KPI",
     "ops.view": "Ko'rish", "ops.edit": "Tahrirlash",
+    "assets.view": "Ko'rish", "assets.count": "Sanash va ta'mirga berish", "assets.manage": "Aktiv, investitsiya, dalolatnoma",
     "training.view": "O'qish", "training.manage": "Kurs yaratish", "training.review": "Tekshirish",
     "tasks.view": "O'z vazifalari", "tasks.view_all": "Barcha vazifalar", "tasks.create": "Yaratish", "tasks.edit": "Tahrirlash",
     "tasks.assign": "Topshirish", "tasks.approve": "Tasdiqlash", "tasks.admin": "Doska sozlamalari", "tasks.delete": "O'chirish",

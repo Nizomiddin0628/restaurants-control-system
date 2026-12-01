@@ -968,6 +968,7 @@ def _scoped_branch(request, branch_id: Optional[int]) -> Optional[int]:
 # ------------------------------------------------------------------ modullar routerlari
 from integrations.telegram.api import router as telegram_router  # noqa: E402
 from modules.ai.api import router as ai_router  # noqa: E402
+from modules.assets.api import router as assets_router  # noqa: E402
 from modules.catalog.api import router as catalog_router  # noqa: E402
 from modules.cms.api import router as cms_router  # noqa: E402
 from modules.crm.api import router as crm_router  # noqa: E402
@@ -1011,6 +1012,7 @@ api.add_router("/ai", ai_router)
 api.add_router("/ops", ops_router)
 api.add_router("/procurement", procurement_router)
 api.add_router("/projects", projects_router)
+api.add_router("/assets", assets_router)
 
 from api.access_api import router as access_router  # noqa: E402
 from api.platform_api import router as platform_router  # noqa: E402
