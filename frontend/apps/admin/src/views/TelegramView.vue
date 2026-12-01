@@ -3,6 +3,7 @@
  * Telegram bot: ulash (token → tekshirish → webhook → sinov), mijozlar, ommaviy xabar, statistika.
  * Har restoranning o'z boti. Token yo'q bo'lsa tizim ishlayveradi — xabarlar faqat logga yoziladi.
  */
+import { dmHm } from '@/utils/dt'
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { api } from '@restopos/api'
@@ -66,7 +67,7 @@ async function sendB(x: any) {
 }
 async function delB(x: any) { await api.del(`/bot/broadcasts/${x.id}`); await loadB() }
 const AUD: Record<string, string> = { all: 'Hamma obunachilar', with_phone: 'Telefon ulaganlar', buyers: 'Xarid qilganlar' }
-const when = (v?: string | null) => (v ? new Date(v).toLocaleString('uz-UZ', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—')
+const when = (v?: string | null) => (v ? dmHm(v) : '—')
 </script>
 
 <template>

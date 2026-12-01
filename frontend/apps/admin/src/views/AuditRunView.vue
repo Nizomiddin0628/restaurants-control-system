@@ -155,7 +155,7 @@ async function makeTask(r: any) {
           <div v-if="r.photos.length" class="ph"><a v-for="p in r.photos" :key="p.id" :href="p.url" target="_blank" rel="noopener" class="pt big">
             <video v-if="p.kind === 'video'" :src="p.url" preload="metadata" muted playsinline></video><img v-else :src="p.url" alt="Dalil" loading="lazy" /></a></div>
           <div class="ra">
-            <RouterLink v-if="r.task" to="/tasks" class="tk"><UiIcon name="check" :size="14" /> Vazifa #{{ r.task.number }} ochilgan</RouterLink>
+            <RouterLink v-if="r.task" :to="`/tasks?open=${r.task.id}`" class="tk"><UiIcon name="check" :size="14" /> Vazifa #{{ r.task.number }} ochilgan</RouterLink>
             <UiButton v-else-if="A.can_task" size="s" variant="secondary" @click="makeTask(r)"><UiIcon name="plus" :size="14" /> Vazifa ochish</UiButton>
             <RouterLink v-if="r.standard_id && hasKb" :to="`/kb?a=${r.standard_id}`" class="std"><UiIcon name="doc" :size="14" /> Standart</RouterLink>
           </div>

@@ -24,7 +24,11 @@ restopos/
 │   │   ├── pos/             kassa: menyu, savat, chegirma, to'lov usullari, smena (naqd farqi), bugungi cheklar, chek chop etish
 │   │   ├── payments/        Payme Merchant API (JSON-RPC) + Click SHOP API (Prepare/Complete) — restoran o'z kalitlari bilan
 │   │   ├── hr/              xodimlar: lavozim, maosh turi (oylik/soat/smena/%), smena jadvali, davomat, oylik (qoralama→tasdiq→to'landi)
-│   │   └── finance/         P&L, kunlik/soatlik savdo, top taomlar, menyu muhandisligi, to'lov usullari, chiqimlar, Excel eksport, MB kurslari
+│   │   ├── finance/         P&L, kunlik/soatlik savdo, top taomlar, menyu muhandisligi, to'lov usullari, chiqimlar, Excel eksport, MB kurslari
+│   │   ├── training/        o'qitish: kurslar, video darslar, testlar, sertifikat, topshiriqlar; bilimlar bazasi (bo'lim → mavzu → standart)
+│   │   ├── tasks/ (davomi)  chek-listlar (kunlik ochilish/yopilish/tozalik, foto-dalil), audit va filiallar reytingi
+│   │   └── …                ai (AI Kotib), crm, forecast, kds, ops (tuzilma, lavozimlar), procurement (zakup, bozorlik),
+│   │                        projects, reservations, tables, telegram — jami 19 modul, ro'yxati: backend/modules/
 │   ├── api/                 /api/v1 (tenant) va public API (tariflar, presetlar, ro'yxatdan o'tish)
 │   ├── integrations/        sms (console | eskiz), telegram (Bot API: xabar, webhook, /vazifalar /keldim /ketdim), currency (cbu.uz)
 │   ├── website/             restoran sayti (Django shablon + HTMX), TV menyu-taxtasi, PWA manifest,

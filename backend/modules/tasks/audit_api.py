@@ -190,7 +190,7 @@ def home(request, branch_id: Optional[int] = None):
                 "open": sum(r["l1"] + r["l2"] + r["l3"] for r in rows), "critical": sum(r["l3"] for r in rows)},
         "rating": rows, "audits": [_audit_row(a) for a in audits[:60]],
         "forms": [_form_out(f) for f in AuditForm.objects.filter(is_active=True).prefetch_related("checks")],
-        "branches": [{"id": b.pk, "name": b.name} for b in Branch.objects.all()],
+        "branches": [{"id": b.pk, "name": b.name} for b in Branch.objects.filter(deleted_at__isnull=True)],
         "levels": svc.LEVELS, "has_default": AuditForm.objects.filter(name=svc.DEFAULT_FORM["name"], is_active=True).exists(),
     }
 

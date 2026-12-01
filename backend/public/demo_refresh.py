@@ -36,7 +36,7 @@ def refresh(tenant, *, now=None, seed: int = 7) -> dict:
     """Bitta restoran (sxema allaqachon tanlangan bo'lishi shart). Natija: nima o'zgargani."""
     now = now or timezone.now()
     rnd = random.Random(seed)
-    out = {"orders": 0, "tables": 0, "reservations": 0, "usage": 0, "categories": 0}
+    out = {"orders": 0, "tables": 0, "reservations": 0, "usage": 0, "categories": 0, "checklists": 0}
     mods = set(tenant.enabled_modules or [])
     with transaction.atomic():
         if "pos" in mods:
@@ -49,6 +49,9 @@ def refresh(tenant, *, now=None, seed: int = 7) -> dict:
             out["usage"] = _usage(now)
         if "catalog" in mods:
             out["categories"] = _empty_categories(now)
+        if "tasks" in mods:                       # chek-listlar: o'tgan kunlar bo'sh qolmasin
+            from public.demo_fill import simulate_checklists
+            out["checklists"] = simulate_checklists(now)
     return out
 
 

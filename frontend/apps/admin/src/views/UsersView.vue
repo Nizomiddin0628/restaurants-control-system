@@ -6,6 +6,7 @@
  *   • «Rollar» — lavozim shablonlari (Kassir, Oshpaz…): bir marta sozlanadi, keyin xodimga bir bosishda beriladi.
  * Ierarxiya: Superadmin → Bosh menejer → Filial admini → xodim. Har kim faqat o'zidan pastdagilarni boshqaradi.
  */
+import { dmHm } from '@/utils/dt'
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuth } from '@/stores/auth'
@@ -45,7 +46,7 @@ function sees(p: Person) {
   const on = Object.entries(p.areas).filter(([c, l]) => l !== 'none' && c !== 'ai').map(([c]) => areaTitle(c).split(' (')[0])
   return on.length ? (on.length > 4 ? `${on.slice(0, 4).join(', ')} +${on.length - 4}` : on.join(', ')) : 'hech narsa'
 }
-const seen = (v: string | null) => (v ? new Date(v).toLocaleString('uz-UZ', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : 'hali kirmagan')
+const seen = (v: string | null) => (v ? dmHm(v) : 'hali kirmagan')
 const filtered = computed(() => {
   const s = q.value.trim().toLowerCase().replace(/\s/g, '')
   return people.value.filter(p => (!s || (p.full_name + p.phone).toLowerCase().replace(/\s/g, '').includes(s))
@@ -112,7 +113,7 @@ async function delRole() {
       <p class="jn">Bu odamlar o'zi ro'yxatdan o'tdi. Tasdiqlamaguningizcha tizimga kira olmaydi. «Tasdiqlash» — lavozim, filial, qaysi bo'limlarni ko'rishi/o'zgartirishi va AI Kotib ruxsatini belgilaysiz.</p>
       <div v-for="j in joins" :key="j.id" class="jr">
         <span class="who"><b>{{ j.full_name }}</b><small>{{ j.phone }}{{ j.verified ? ' · ✈️ raqam tasdiqlangan' : ' · raqam tasdiqlanmagan' }}{{ j.has_password ? ' · 🔑 parol qo\'ygan' : '' }}</small></span>
-        <span class="jm">{{ j.note || '—' }}<small>{{ j.branch ? '📍 ' + j.branch : '' }} · {{ new Date(j.created_at).toLocaleString('uz-UZ', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) }}</small></span>
+        <span class="jm">{{ j.note || '—' }}<small>{{ j.branch ? '📍 ' + j.branch : '' }} · {{ dmHm(j.created_at) }}</small></span>
         <span class="ja"><UiButton size="s" variant="brand" @click="approveJoin(j)">✅ Tasdiqlash</UiButton><UiButton size="s" variant="ghost" @click="rejectJoin(j)">Rad etish</UiButton></span>
       </div>
     </section>

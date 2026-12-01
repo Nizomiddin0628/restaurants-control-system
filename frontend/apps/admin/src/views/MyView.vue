@@ -11,7 +11,8 @@ import { useAuth } from '@/stores/auth'
 import { useUi } from '@/stores/ui'
 import { DESC, useNav } from '@/nav/sections'
 
-type Home = { tasks: { id: number; number: number; title: string; column: string; due_at: string | null; overdue: boolean }[]; tasks_open: number; tasks_overdue: number
+type Cl = { id: number; name: string; icon: string; due: string; branch: string; done: number; total: number; percent: number; status: string }
+type Home = { checklists?: Cl[]; tasks: { id: number; number: number; title: string; column: string; due_at: string | null; overdue: boolean }[]; tasks_open: number; tasks_overdue: number
   shift: { on: boolean; since: string | null; plan: string | null; can: boolean } | null }
 const a = useAuth(), ui = useUi()
 const { items } = useNav()
@@ -28,7 +29,11 @@ async function shift(on: boolean) {
   try { await api.post(on ? '/hr/attendance/check-in' : '/hr/attendance/check-out'); toast(on ? 'Smena boshlandi' : 'Smena yopildi'); await load() }
   catch (e: any) { toast(e.detail ?? 'Xato', 'danger') } finally { busy.value = false }
 }
-const due = (d: string | null) => (d ? new Date(d).toLocaleString('uz-UZ', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '')
+const p2 = (n: number) => String(n).padStart(2, '0')
+/** 25.09 14:30 — uz-UZ formati ba'zi brauzerlarda «M09 25» bo'lib buziladi, shuning uchun qo'lda */
+const due = (d: string | null) => { if (!d) return ''; const x = new Date(d); return `${p2(x.getDate())}.${p2(x.getMonth() + 1)} ${p2(x.getHours())}:${p2(x.getMinutes())}` }
+const clOpen = computed(() => (h.value?.checklists ?? []).filter(c => c.status !== 'done' && c.status !== 'late_done'))
+const multiBranch = computed(() => new Set((h.value?.checklists ?? []).map(c => c.branch)).size > 1)
 </script>
 
 <template>
@@ -49,6 +54,17 @@ const due = (d: string | null) => (d ? new Date(d).toLocaleString('uz-UZ', { day
       <span><b>Telegram botga ulaning</b><small>Botda /start → «📱 Telefonni ulashish». Keyin saytga parolsiz kirasiz, vazifalar Telegram'ga keladi.</small></span>
       <UiIcon name="chevron" :size="16" class="chev" />
     </a>
+
+    <section v-if="h && h.checklists?.length" class="card">
+      <header><h3>☑️ Bugungi chek-listlarim <small>{{ clOpen.length ? `${clOpen.length} tasi bajarilishi kerak` : 'hammasi bajarildi ✓' }}</small></h3>
+        <RouterLink to="/checklists" class="all">Hammasi →</RouterLink></header>
+      <RouterLink v-for="c in h.checklists" :key="c.id" :to="`/checklists/${c.id}`" class="clr" :class="c.status">
+        <span class="ci">{{ c.icon }}</span>
+        <span class="cn"><b>{{ c.name }}</b><small>⏰ {{ c.due }} gacha · {{ c.done }}/{{ c.total }}<template v-if="multiBranch"> · {{ c.branch }}</template></small></span>
+        <span class="cb"><i :style="{ width: c.percent + '%' }"></i></span>
+        <span class="cs">{{ c.status === 'done' || c.status === 'late_done' ? '✓' : c.status === 'overdue' ? 'Kechikdi' : c.done ? 'Davom ettirish' : 'Boshlash' }}</span>
+      </RouterLink>
+    </section>
 
     <section v-if="h && h.tasks.length" class="card">
       <header><h3>📋 Mening vazifalarim <small>{{ h.tasks_open }} ta ochiq<template v-if="h.tasks_overdue"> · <em>{{ h.tasks_overdue }} ta kechikkan</em></template></small></h3>
@@ -88,10 +104,16 @@ const due = (d: string | null) => (d ? new Date(d).toLocaleString('uz-UZ', { day
 .task { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 10px 4px; border-top: 1px solid var(--line-2); color: var(--ink); text-decoration: none; font-size: var(--fs-s); }
 .task .n { color: var(--muted); font-weight: 700; } .task .tt { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .task .cl, .task .d { font-size: var(--fs-xs); color: var(--muted); }
 .task.late .d { color: var(--danger); font-weight: 800; }
+.clr { display: grid; grid-template-columns: 2.2em minmax(0, 1fr) 6em auto; gap: 12px; align-items: center; padding: 10px 4px; border-top: 1px solid var(--line-2); color: var(--ink); text-decoration: none; }
+.ci { width: 2.2em; height: 2.2em; border-radius: 11px; background: var(--surface-2); display: grid; place-items: center; line-height: 1; }
+.cn { display: flex; flex-direction: column; min-width: 0; } .cn b { overflow-wrap: anywhere; } .cn small { color: var(--muted); font-size: var(--fs-xs); }
+.cb { height: 7px; border-radius: 4px; background: var(--surface-3); overflow: hidden; } .cb i { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
+.cs { font-size: var(--fs-s); font-weight: 800; color: var(--accent); white-space: nowrap; }
+.clr.done .cb i, .clr.late_done .cb i { background: var(--ok); } .clr.done .cs, .clr.late_done .cs { color: var(--ok); } .clr.overdue .cs { color: var(--danger); } .clr.overdue .cb i { background: var(--danger); }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
 .tile { display: flex; flex-direction: column; gap: 4px; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2); color: var(--ink); text-decoration: none; min-height: 118px; }
 .tile:hover { border-color: var(--accent); background: var(--surface); }
 .ti { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: var(--accent-tint); color: var(--accent); margin-bottom: 4px; }
 .tile small { color: var(--muted); font-size: var(--fs-xs); } .muted { color: var(--muted); margin: 0; }
-@media (max-width: 640px) { .task { grid-template-columns: 44px minmax(0, 1fr); } .task .cl, .task .d { grid-column: 2; } .tiles { grid-template-columns: 1fr 1fr; } .tile { min-height: 100px; padding: 12px; } }
+@media (max-width: 640px) { .clr { grid-template-columns: 2.2em minmax(0, 1fr) auto; } .clr .cb { grid-column: 2 / -1; grid-row: 2; } .task { grid-template-columns: 44px minmax(0, 1fr); } .task .cl, .task .d { grid-column: 2; } .tiles { grid-template-columns: 1fr 1fr; } .tile { min-height: 100px; padding: 12px; } }
 </style>

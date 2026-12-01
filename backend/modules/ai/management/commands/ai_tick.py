@@ -1,5 +1,6 @@
 """
 AI Kotib navbatchisi — server har 5 daqiqada chaqiradi (systemd timer: restopos-ai.timer).
+  • har restoranda: bugungi chek-listlar, takroriy vazifalar, kechikish xabarlari (modules/tasks/tick.py);
   • ertalabki hisobot vaqti kelgan bo'lsa — Telegram'ga yuboradi (har kishiga kuniga bir marta);
   • uzoq «band» qolgan suhbatlarni tiklaydi.
 Qo'lda: python manage.py ai_tick            (vaqti kelganlarga)
@@ -27,6 +28,18 @@ class Command(BaseCommand):
         qs = Tenant.objects.exclude(schema_name="public").filter(is_active=True)
         if o["slug"]:
             qs = qs.filter(slug=o["slug"])
+        for t in qs:                              # vazifalar va chek-listlar: har restoranda (AI yoqilmagan bo'lsa ham)
+            if not t.module_enabled("tasks"):
+                continue
+            with schema_context(t.schema_name):
+                connection.set_tenant(t)
+                try:
+                    from modules.tasks.tick import run as tasks_tick
+                    r = tasks_tick(t)
+                    if any(r.values()):
+                        self.stdout.write(f"{t.slug}: " + ", ".join(f"{k} {v}" for k, v in r.items()))
+                except Exception as e:
+                    self.stderr.write(f"{t.slug}: vazifalar — {e}")
         for t in qs:
             if not t.module_enabled("ai"):
                 continue

@@ -9,6 +9,7 @@
  *   • o'zgartirish buyruqlari (kirish berish, lavozim, filial, bloklash, stop-list, parolni tiklash) — pastda karta: «✅ Tasdiqlash» / «✖ Bekor».
  *     Hech narsa tasdiqsiz o'zgarmaydi; pul/kassa/moliyaga AI tegmaydi.
  */
+import { hm } from '@/utils/dt'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { api } from '@restopos/api'
@@ -51,7 +52,7 @@ const actTimer = window.setInterval(() => { if (document.visibilityState === 'vi
 onBeforeUnmount(() => clearInterval(actTimer))
 
 watch(msgs, (v) => { try { sessionStorage.setItem(KEY, JSON.stringify(v.slice(-30).map(m => ({ ...m, live: false })))) } catch { /* to'lsa — saqlanmaydi */ } }, { deep: true })
-const now = () => new Date().toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit' })
+const now = () => hm(new Date())
 const esc = (s: string) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c] as string))
 async function scroll() { await nextTick(); listEl.value?.scrollTo({ top: listEl.value.scrollHeight, behavior: 'smooth' }) }
 

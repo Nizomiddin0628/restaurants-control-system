@@ -427,3 +427,102 @@ class AuditPhoto(TimeStamped):
 
     class Meta:
         ordering = ["id"]
+
+
+# ------------------------------------------------------------------ chek-listlar (kundalik nazorat)
+class ChecklistKind(models.TextChoices):
+    OPENING = "opening", "Ochilish"
+    CLOSING = "closing", "Yopilish"
+    CLEANING = "cleaning", "Tozalik"
+    QUALITY = "quality", "Sifat"
+    SAFETY = "safety", "Xavfsizlik"
+    OTHER = "other", "Boshqa"
+
+
+class ChecklistTemplate(TimeStamped):
+    """Chek-list shabloni: «Smena ochilish chek-listi» — bandlar, jadval (har kuni / hafta kunlari / oyda bir), muddat,
+    kim bajaradi (rol, lavozim, xodim) va qaysi filiallarda. Har filial uchun har kuni alohida chek-list ochiladi."""
+
+    name = models.CharField(max_length=120)
+    kind = models.CharField(max_length=12, choices=ChecklistKind.choices, default=ChecklistKind.OTHER)
+    description = models.CharField(max_length=240, blank=True)
+    branch_ids = models.JSONField(default=list, blank=True, help_text="bo'sh — barcha filiallar")
+    roles = models.JSONField(default=list, blank=True, help_text="kim bajaradi: rollar")
+    positions = models.JSONField(default=list, blank=True, help_text="kim bajaradi: hr.Position id'lari")
+    user_ids = models.JSONField(default=list, blank=True, help_text="kim bajaradi: aniq xodimlar")
+    responsible = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="checklist_templates",
+                                    help_text="nazorat qiladi — kechiksa unga xabar boradi")
+    freq = models.CharField(max_length=10, choices=Freq.choices, default=Freq.DAILY)
+    weekdays = models.JSONField(default=list, blank=True, help_text="haftalik: [0..6], 0 — dushanba")
+    day_of_month = models.PositiveSmallIntegerField(default=1, help_text="oylik: 1–28")
+    due_time = models.TimeField(help_text="shu vaqtgacha bajarilishi kerak")
+    is_active = models.BooleanField(default=True)
+    sort_order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["sort_order", "id"]
+
+    def __str__(self) -> str:
+        return self.name
+
+
+class ChecklistItem(TimeStamped):
+    template = models.ForeignKey(ChecklistTemplate, on_delete=models.CASCADE, related_name="items")
+    text = models.CharField(max_length=300)
+    is_heading = models.BooleanField(default=False)
+    photo_required = models.BooleanField(default=False)
+    standard_id = models.PositiveIntegerField(null=True, blank=True, help_text="bilimlar bazasidagi standart — ixtiyoriy")
+    sort_order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["sort_order", "id"]
+
+
+class ChecklistRun(TimeStamped):
+    """Bir filialning bir kunlik chek-listi. Bandlar shablondan nusxalanadi — shablon keyin o'zgarsa ham tarix o'zgarmaydi."""
+
+    template = models.ForeignKey(ChecklistTemplate, null=True, blank=True, on_delete=models.SET_NULL, related_name="runs")
+    name = models.CharField(max_length=120)
+    kind = models.CharField(max_length=12, choices=ChecklistKind.choices, default=ChecklistKind.OTHER)
+    branch = models.ForeignKey(Branch, null=True, blank=True, on_delete=models.SET_NULL, related_name="checklist_runs")
+    date = models.DateField()
+    due_at = models.DateTimeField()
+    total = models.PositiveSmallIntegerField(default=0)
+    done = models.PositiveSmallIntegerField(default=0)
+    problems = models.PositiveSmallIntegerField(default=0)
+    started_at = models.DateTimeField(null=True, blank=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+    completed_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    alerted_at = models.DateTimeField(null=True, blank=True, help_text="kechikish haqida mas'ulga xabar yuborilgan vaqt")
+
+    class Meta:
+        ordering = ["due_at", "id"]
+        indexes = [models.Index(fields=["date", "branch"])]
+        constraints = [models.UniqueConstraint(fields=["template", "branch", "date"], name="uniq_checklist_run_day")]
+
+
+class ChecklistRunItem(models.Model):
+    run = models.ForeignKey(ChecklistRun, on_delete=models.CASCADE, related_name="items")
+    text = models.CharField(max_length=300)
+    is_heading = models.BooleanField(default=False)
+    photo_required = models.BooleanField(default=False)
+    standard_id = models.PositiveIntegerField(null=True, blank=True)
+    sort_order = models.PositiveIntegerField(default=0)
+    state = models.CharField(max_length=8, blank=True, help_text="'' — belgilanmagan, done — bajarildi, problem — muammo")
+    comment = models.TextField(blank=True)
+    by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    at = models.DateTimeField(null=True, blank=True)
+    task = models.ForeignKey(Task, null=True, blank=True, on_delete=models.SET_NULL, related_name="checklist_items")
+
+    class Meta:
+        ordering = ["sort_order", "id"]
+
+
+class ChecklistPhoto(TimeStamped):
+    item = models.ForeignKey(ChecklistRunItem, on_delete=models.CASCADE, related_name="photos")
+    file = models.FileField(upload_to="checklists/%Y/%m/", blank=True)
+    url = models.URLField(max_length=500, blank=True, help_text="fayl o'rniga internetdagi rasm (demo ma'lumotlar uchun)")
+    uploaded_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+
+    class Meta:
+        ordering = ["id"]

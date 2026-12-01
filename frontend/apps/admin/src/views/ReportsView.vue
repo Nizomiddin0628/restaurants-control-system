@@ -6,6 +6,7 @@
  * v52: bosh sahifa (v50) uslubi — sarlavha + siljuvchi davr tanlovi, sanab chiqadigan raqamlar,
  * o'tgan davr bilan solishtiruvchi asosiy grafik (punktir), «Xulosalar» (faqat ma'lumotdan), rangli KPI kartalar.
  */
+import { num } from '@/utils/dt'
 import AreaChart from '@/hq/charts/AreaChart.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { api, auth as apiAuth } from '@restopos/api'
@@ -332,7 +333,7 @@ const hourPts = computed(() => hourly.value.map((h: any) => ({ label: `${String(
             <tbody><tr v-for="b in d.by_branch" :key="b.branch_id"><td>{{ b.name }}</td><td>{{ money(b.revenue) }}</td><td>{{ b.orders }}</td><td>{{ b.food_cost_percent }}%</td></tr></tbody></table></div>
         </UiCard>
         <UiCard v-if="rates?.ok" title="Valyuta kursi (MB)" subtitle="cbu.uz — import xomashyo uchun">
-          <div class="rates"><span v-for="(r, c) in rates.rates" :key="c"><b>{{ c }}</b> {{ Number(r.rate).toLocaleString('uz-UZ') }} <i :class="r.diff >= 0 ? 'ok' : 'danger'">{{ r.diff >= 0 ? '+' : '' }}{{ r.diff }}</i></span></div>
+          <div class="rates"><span v-for="(r, c) in rates.rates" :key="c"><b>{{ c }}</b> {{ num(Number(r.rate)) }} <i :class="r.diff >= 0 ? 'ok' : 'danger'">{{ r.diff >= 0 ? '+' : '' }}{{ r.diff }}</i></span></div>
         </UiCard>
       </div>
     </div>

@@ -4,6 +4,7 @@
  * Ko'rinishlar: Kanban (sudrab ko'chirish) · Ro'yxat · Kalendar · Mening vazifalarim · Muammolar · Arxiv.
  * Zanjir: muammo (foto) → vazifa → bajaruvchi → dalil → nazoratchi tasdig'i. Qoidalar backendda (services.py).
  */
+import { dmy, monthYear } from '@/utils/dt'
 import { computed, onMounted, ref, watch } from 'vue'
 import draggable from 'vuedraggable'
 import { useRoute } from 'vue-router'
@@ -195,10 +196,10 @@ const calendar = computed(() => {
     }
   })
 })
-const monthLabel = computed(() => month.value.toLocaleDateString('uz-UZ', { month: 'long', year: 'numeric' }))
+const monthLabel = computed(() => monthYear(month.value))
 const shiftMonth = (n: number) => { const d = new Date(month.value); d.setMonth(d.getMonth() + n); month.value = d }
 
-const fmtDate = (s?: string | null) => s ? new Date(s).toLocaleDateString('uz-UZ', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—'
+const fmtDate = (s?: string | null) => dmy(s)
 const initials = (n?: string) => (n || '?').split(' ').map(x => x[0]).slice(0, 2).join('').toUpperCase()
 </script>
 

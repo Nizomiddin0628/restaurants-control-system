@@ -4,6 +4,7 @@
  * Yashil — bo'sh, qizil — band, sariq — hisob so'raldi, kulrang — tozalash kerak, ko'k — bron.
  * Egasi «Tartiblash» rejimida stollarni sichqoncha bilan surib joylashtiradi.
  */
+import { hm } from '@/utils/dt'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { api } from '@restopos/api'
@@ -34,7 +35,7 @@ const STATUS: Record<string, { label: string; tone: any }> = {
   reserved: { label: 'Bron', tone: 'info' },
   off: { label: 'Ishlatilmaydi', tone: 'neutral' },
 }
-const hhmm = (s: string) => new Date(s).toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit' })
+const hhmm = (s: string) => hm(s)
 
 async function loadMeta() {
   meta.value = await api.get('/tables/meta')

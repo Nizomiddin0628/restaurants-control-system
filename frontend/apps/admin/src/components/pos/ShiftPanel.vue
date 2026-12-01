@@ -7,6 +7,7 @@
  *   3) Topshirish — kassada qancha qoladi, qancha kimga topshiriladi; qabul qiluvchiga Telegram'da «✅ Qabul qildim».
  * Ochishda: oldingi smenadan qolgan summa taklif qilinadi, sizga topshirilgan kassani qabul qilasiz.
  */
+import { dmHm } from '@/utils/dt'
 import { computed, ref, watch } from 'vue'
 import { api } from '@restopos/api'
 import { UiButton, UiChip, UiDrawer, UiInput, money, toast } from '@restopos/ui'
@@ -44,7 +45,7 @@ const dur = computed(() => {
   const s = props.shift?.opened_at; if (!s) return ''
   const m = Math.round((Date.now() - new Date(s).getTime()) / 60000); return `${Math.floor(m / 60)} soat ${m % 60} daq`
 })
-const tm = (v: string | null) => (v ? new Date(v).toLocaleString('uz-UZ', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '')
+const tm = (v: string | null) => dmHm(v)
 
 async function openShift() {
   busy.value = true

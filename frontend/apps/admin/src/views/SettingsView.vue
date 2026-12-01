@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** Tenant sozlamalari (tillar, soliq rejimi, chek matni) va shaxsiy sozlamalar (profil rasmi, ism, PIN, tema). */
+import { dmHm } from '@/utils/dt'
 import { onMounted, ref } from 'vue'
 import { api, auth as tokenStore } from '@restopos/api'
 import { UiAvatar, UiButton, UiCard, UiChip, UiInput, UiSelect, toast } from '@restopos/ui'
@@ -42,7 +43,7 @@ async function logoutOthers() {
   try { const r = await api.post<{ token: string }>('/me/logout-all'); tokenStore.set(r.token); toast('Boshqa qurilmalardan chiqarildi'); loadSec() }
   catch (e: any) { toast(e.detail ?? 'Xato', 'danger') }
 }
-const dt = (v: string) => new Date(v).toLocaleString('uz-UZ', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+const dt = (v: string) => dmHm(v)
 async function saveMe() { await api.patch('/me', { full_name: me.value.full_name, language: me.value.language, pin: me.value.pin || undefined }); await a.load(); me.value.pin = ''; toast('Saqlandi') }
 </script>
 <template>

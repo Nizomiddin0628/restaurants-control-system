@@ -230,6 +230,33 @@ def sections(request, branch_id: int | None = None, period: str = "today") -> di
             rows.append(_k("Ochiq vazifalar", op.count(), f"{over} tasi kechikkan" if over else "kechikkan yo'q", "bad" if over else "ok", "/tasks?overdue=1" if over else "/tasks", "📋"))
             done = L(Task.objects.filter(done_at__date__gte=d0, done_at__date__lte=d1)).count()
             rows.append(_k(f"Bajarildi · {plabel.lower()}", done, "vazifa", "ok" if done else "", "/tasks", "✔️"))
+            # chek-listlar: rahbarga — bugun kechikkanlari, xodimga — o'zining bajarilmagan chek-listlari
+            from modules.tasks import checklists as cl
+            from modules.tasks.models import ChecklistRun
+            cl.ensure_day()
+            runs = list(S(ChecklistRun.objects.filter(date=today)).select_related("template"))
+            scope = u.branch_scope()
+            if scope is not None:
+                runs = [r for r in runs if r.branch_id in scope]
+            if runs and can("tasks.view_all"):
+                late = sum(1 for r in runs if cl.status(r) == "overdue")
+                fin = sum(1 for r in runs if r.completed_at)
+                rows.append(_k("Kechikkan chek-listlar", late, f"bugun {fin}/{len(runs)} chek-list bajarildi", "bad" if late else "ok", "/checklists", "☑️"))
+            elif runs:
+                roles, pos = cl.user_roles(u), cl.user_position(u)
+                mine = [r for r in runs if cl.performs(r, u, roles, pos) and not r.completed_at]
+                late = sum(1 for r in mine if cl.status(r) == "overdue")
+                rows.append(_k("Bugungi chek-listlarim", len(mine), f"{late} tasi kechikkan" if late else "hammasi vaqtida" if mine else "hammasi bajarildi",
+                               "bad" if late else "warn" if mine else "ok", "/checklists", "☑️"))
+            if can("tasks.view_all"):
+                from modules.tasks.models import Audit
+                last = {}
+                for a in S(Audit.objects.filter(status="done")).order_by("-date", "-id"):
+                    last.setdefault(a.branch_id, a)
+                if last:
+                    avg = round(sum(a.score for a in last.values()) / len(last))
+                    crit = sum((a.counts or {}).get("l3", 0) for a in last.values())
+                    rows.append(_k("Audit bali", avg, f"{crit} ta kritik buzilish" if crit else "kritik buzilish yo'q", "ok" if avg >= 90 and not crit else "warn" if avg >= 70 else "bad", "/checks", "🛡️"))
         if "projects" in on and can("projects.view"):
             from modules.projects import services as ps
             live = [p for p in L(ps.visible_projects(u)).filter(status__in=["plan", "active"]).prefetch_related("tasks")]

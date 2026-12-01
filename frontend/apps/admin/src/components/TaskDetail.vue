@@ -3,6 +3,7 @@
  * Vazifa kartochkasi (v28: ekran o'rtasidagi oyna) — zanjirning ko'rinadigan qismi:
  * rasmlar → maydonlar (bajaruvchi/nazoratchi/muddat) → bosqichlar → dalil → tasdiq/rad → izoh va tarix.
  */
+import { dmy, hm } from '@/utils/dt'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { api, type Task, type TaskActivity, type TaskComment, type TaskMeta } from '@restopos/api'
 import { UiAvatar, UiButton, UiChip, UiDropzone, UiIcon, money, t, toast } from '@restopos/ui'
@@ -39,8 +40,8 @@ const KORD: Record<string, number> = { backlog: 0, active: 1, review: 2, done: 3
 const statusCols = computed(() => [...props.meta.columns].sort((x, y) => (KORD[x.kind] ?? 9) - (KORD[y.kind] ?? 9)))
 const columnOptions = computed(() => props.meta.columns.map(c => ({ value: String(c.id), label: t(c.name as any, ui.lang) })))
 
-const fmtDate = (s?: string | null) => s ? new Date(s).toLocaleDateString('uz-UZ', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—'
-const fmtTime = (s?: string | null) => s ? new Date(s).toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit' }) : ''
+const fmtDate = (s?: string | null) => dmy(s)
+const fmtTime = (s?: string | null) => hm(s)
 const fmtDT = (s?: string | null) => s ? `${fmtDate(s)} ${fmtTime(s)}` : '—'
 const toLocalInput = (s?: string | null) => s ? new Date(new Date(s).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : ''
 

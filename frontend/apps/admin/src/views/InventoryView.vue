@@ -4,6 +4,7 @@
  * Bozor narxi o'zgardi → kirim kiritiladi → barcha taomlar tannarxi o'zi yangilanadi (backend).
  * «Xarid rejasi» (forecast moduli): bayram/ob-havo/hafta kuni hisobga olingan ehtiyoj → bir bosishda kirimga.
  */
+import { dmHm } from '@/utils/dt'
 import { computed, onMounted, ref, watch } from 'vue'
 import { api } from '@restopos/api'
 import { UiButton, UiCard, UiChip, UiDrawer, UiEmpty, UiIcon, UiInput, UiSelect, money, t, toast } from '@restopos/ui'
@@ -167,7 +168,7 @@ async function saveRecipe() {
   } catch (e: any) { toast(e.detail ?? 'Xato', 'danger') } finally { recipeSaving.value = false }
 }
 const fcTone = (v: number | null) => v == null ? 'neutral' : v <= 32 ? 'ok' : v <= 40 ? 'warn' : 'danger'
-const fmtDT = (s: string) => new Date(s).toLocaleString('uz-UZ', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+const fmtDT = (s: string) => dmHm(s)
 </script>
 
 <template>

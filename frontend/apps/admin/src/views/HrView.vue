@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { dayMon, dmy, hm, wdShort } from '@/utils/dt'
 import { RouterLink, useRoute } from 'vue-router'
 /**
  * Xodimlar: ro'yxat + karta (lavozim, maosh sharti, rol, vazifalari, davomati, oyliklari) ·
@@ -117,8 +118,8 @@ async function compute() { payroll.value = await api.post(`/hr/payroll/compute?p
 async function patchSlip(s: any, k: string, v: any) { const r = await api.patch(`/hr/payroll/${s.id}`, { [k]: Number(v) }); Object.assign(s, r) }
 async function setStatus(s: any, st: string) { try { Object.assign(s, await api.post(`/hr/payroll/${s.id}/status?status=${st}`)) } catch (e: any) { toast(e.detail ?? 'Xato', 'danger') } }
 const payrollTotal = computed(() => payroll.value.reduce((x, s) => x + s.total, 0))
-const fmtT = (s: string) => new Date(s).toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit' })
-const fmtD = (s: string) => new Date(s).toLocaleDateString('uz-UZ', { day: '2-digit', month: '2-digit', year: 'numeric' })
+const fmtT = (s: string) => hm(s)
+const fmtD = (s: string) => dmy(s)
 </script>
 
 <template>
@@ -187,9 +188,9 @@ const fmtD = (s: string) => new Date(s).toLocaleDateString('uz-UZ', { day: '2-di
 
     <!-- JADVAL -->
     <div v-else-if="tab === 'schedule'" class="sched">
-      <div class="bar"><UiButton size="s" variant="ghost" @click="shiftWeek(-1)">‹</UiButton><b>{{ days[0].toLocaleDateString('uz-UZ', { day: '2-digit', month: 'short' }) }} — {{ days[6].toLocaleDateString('uz-UZ', { day: '2-digit', month: 'short' }) }}</b><UiButton size="s" variant="ghost" @click="shiftWeek(1)">›</UiButton>
+      <div class="bar"><UiButton size="s" variant="ghost" @click="shiftWeek(-1)">‹</UiButton><b>{{ dayMon(days[0]) }} — {{ dayMon(days[6]) }}</b><UiButton size="s" variant="ghost" @click="shiftWeek(1)">›</UiButton>
         <div class="sp"></div><UiButton v-if="canEdit" size="s" variant="secondary" @click="copyWeek()"><UiIcon name="repeat" :size="14" /> O'tgan haftadan nusxa</UiButton></div>
-      <div class="grid"><div class="gh">Xodim</div><div v-for="d in days" :key="d.toDateString()" class="gh" :class="{ today: d.toDateString() === new Date().toDateString() }">{{ d.toLocaleDateString('uz-UZ', { weekday: 'short' }) }}<br /><small>{{ d.getDate() }}</small></div>
+      <div class="grid"><div class="gh">Xodim</div><div v-for="d in days" :key="d.toDateString()" class="gh" :class="{ today: d.toDateString() === new Date().toDateString() }">{{ wdShort(d) }}<br /><small>{{ d.getDate() }}</small></div>
         <template v-for="e in employees" :key="e.id">
           <div class="gn"><b>{{ e.full_name }}</b><small>{{ e.position_name }}</small></div>
           <button v-for="d in days" :key="d.toDateString()" class="gc" :class="{ has: shiftOf(e.id, d) }" @click="toggleShift(e, d)">

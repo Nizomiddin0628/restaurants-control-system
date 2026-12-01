@@ -437,8 +437,20 @@ def me(request):
 def my_home(request):
     """Xodimning shaxsiy sahifasi: mening vazifalarim, bugungi smena, ochiq kurslar."""
     t, u = request.tenant, request.auth
-    out: dict = {"tasks": [], "tasks_open": 0, "tasks_overdue": 0, "shift": None, "training_todo": None}
+    out: dict = {"tasks": [], "tasks_open": 0, "tasks_overdue": 0, "shift": None, "training_todo": None, "checklists": []}
     if t.module_enabled("tasks") and u.has_perm_code("tasks.view"):
+        try:                                      # bugungi chek-listlarim — eng tepada, katta tugma bilan
+            from modules.tasks import checklists as cl
+            from modules.tasks.models import ChecklistRun
+            cl.ensure_day()
+            roles, pos, scope = cl.user_roles(u), cl.user_position(u), u.branch_scope()
+            for r in ChecklistRun.objects.filter(date=timezone.localdate()).select_related("template", "branch"):
+                if (scope is None or r.branch_id in scope) and cl.performs(r, u, roles, pos):
+                    out["checklists"].append({"id": r.pk, "name": r.name, "icon": cl.KIND_ICON.get(r.kind, "📋"), "due": f"{timezone.localtime(r.due_at):%H:%M}",
+                                              "branch": r.branch.name if r.branch_id else "", "done": r.done, "total": r.total,
+                                              "percent": cl.percent(r), "status": cl.status(r)})
+        except Exception:
+            pass
         try:
             from modules.tasks.models import Task
             mine = Task.objects.open().filter(assignee=u, is_archived=False).select_related("column")
@@ -973,6 +985,7 @@ from modules.reservations.api import router as reservations_router  # noqa: E402
 from modules.tables.api import router as tables_router  # noqa: E402
 from modules.tasks.api import router as tasks_router  # noqa: E402
 from modules.tasks.audit_api import router as audits_router  # noqa: E402
+from modules.tasks.checklist_api import router as checklists_router  # noqa: E402
 from modules.telegram.api import router as bot_router  # noqa: E402
 from modules.training.api import router as training_router  # noqa: E402
 
@@ -980,6 +993,7 @@ api.add_router("/catalog", catalog_router)
 api.add_router("/cms", cms_router)
 api.add_router("/tasks", tasks_router)
 api.add_router("/audits", audits_router)
+api.add_router("/checklists", checklists_router)
 api.add_router("/inventory", inventory_router)
 api.add_router("/pos", pos_router)
 api.add_router("/payments", payments_router)

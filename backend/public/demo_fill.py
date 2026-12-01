@@ -7,6 +7,7 @@ Har qadam bir marta bajariladi: tenant.settings["demo_fill"][<qadam>] = True. Ha
 
 Qadamlar:
   standards — standartlar qadamma-qadam matn bilan (10 ta), versiyalar, kim tanishgani (bir qismi hali tanishmagan)
+  checklists — 7 ta tayyor chek-list shabloni va oxirgi 7 kunlik bajarilish (refresh_demo har safar yangilab turadi)
   audits    — standartlar bo'yicha auditlar: tayyor shablon, har filialda oldingi va oxirgi audit, bittasi jarayonda
   kb        — bilimlar bazasi: 9 ta bo'lim, standartlar bo'lim va mavzularga joylangan, har bo'limda namuna (2 tasi qoralama)
   audit     — so'nggi 7 kunlik o'zgarishlar tarixi (narx, xodim, kassa, ombor, bron …) — tushunarli tavsiflar bilan
@@ -345,7 +346,81 @@ def _audits() -> int:
     return Audit.objects.count()
 
 
-STEPS = ("standards", "audit", "support", "tasks", "site", "kb", "audits")
+# ------------------------------------------------------------------ chek-listlar (kundalik nazorat)
+CL_NOTES = ["Termometr ishlamayapti, harorat yozilmadi", "Sovun tugagan, ombordan olib kelindi", "Gaz krani zich yopilmayapti",
+            "Taom og'irligi 30 g kam chiqdi", "Lavabo tiqilib qolgan, santexnik chaqirildi", "Maydalar yetmadi"]
+
+
+def simulate_checklists(now=None, days: int = 7, seed: int = 57) -> int:
+    """Demo restoran: oxirgi kunlardagi hali boshlanmagan chek-listlarni «ishlayotgan restoran»dek to'ldiradi.
+    Bugungilari — hozirgi vaqtga qarab: muddati o'tganlarining ko'pi bajarilgan, yaqinlashganlari jarayonda.
+    Har yangilanishda (refresh_demo) chaqiriladi; boshlangan chek-listlarga tegmaydi."""
+    from modules.tasks import checklists as cl
+    from modules.tasks.models import ChecklistPhoto, ChecklistRun, ChecklistRunItem, ChecklistTemplate
+    if not ChecklistTemplate.objects.filter(is_active=True).exists():
+        return 0
+    now = now or timezone.now()
+    today = timezone.localdate(now)
+    rnd = random.Random(seed + today.toordinal())
+    from core.models import User
+    staff = {}
+    for u in User.objects.filter(is_active=True, memberships__is_active=True).distinct():
+        for code in cl.user_roles(u):
+            staff.setdefault(code, []).append(u)
+    try:
+        from modules.catalog.models import Product
+        dish = [p.image_url for p in Product.objects.exclude(image_url="")[:12]]
+    except Exception:  # katalog bo'lmasa
+        dish = []
+    n = 0
+    for k in range(days, -1, -1):
+        day = today - timedelta(days=k)
+        cl.ensure_day(day)
+        for r in ChecklistRun.objects.filter(date=day, started_at__isnull=True).select_related("template", "branch"):
+            if day == today and r.due_at > now + timedelta(hours=2):
+                continue                                         # hali vaqti bor — boshlanmagan
+            quality = 0.9 - 0.08 * ((r.branch_id or 0) % 3)       # filiallar har xil intizomda
+            ontime = rnd.random() < quality
+            partial = day == today and r.due_at > now or rnd.random() > quality + 0.06
+            who = (staff.get((r.template.roles or ["manager"])[0]) or staff.get("manager") or [None]) if r.template_id else [None]
+            doer = rnd.choice(who)
+            items = [i for i in r.items.filter(is_heading=False)]
+            stop = rnd.randint(1, max(1, len(items) - 1)) if partial else len(items)
+            end = r.due_at - timedelta(minutes=rnd.randint(5, 80)) if ontime else r.due_at + timedelta(minutes=rnd.randint(10, 70))
+            end = min(end, now - timedelta(minutes=3))
+            start = end - timedelta(minutes=rnd.randint(15, 45))
+            for j, i in enumerate(items[:stop]):
+                i.at = start + (end - start) * (j + 1) / max(1, stop)
+                i.by = doer
+                if rnd.random() < 0.07:
+                    i.state, i.comment = "problem", rnd.choice(CL_NOTES)
+                else:
+                    i.state = "done"
+                    if i.photo_required and r.kind == "quality" and dish:
+                        ChecklistPhoto.objects.create(item=i, url=rnd.choice(dish), uploaded_by=doer)
+                i.save()
+            ChecklistRunItem.objects.filter(run=r, is_heading=False).exclude(pk__in=[i.pk for i in items[:stop]]).update(state="")
+            cl.recount(r, by=doer)
+            ChecklistRun.objects.filter(pk=r.pk).update(started_at=start, completed_at=end if r.completed_at else None,
+                                                        alerted_at=now if r.due_at < now else None)
+            ChecklistPhoto.objects.filter(item__run=r).update(created_at=end)
+            n += 1
+    return n
+
+
+def _checklists() -> int:
+    """Tayyor 7 ta shablon (mas'ul — filial menejeri) va oxirgi 7 kunlik bajarilish tarixi."""
+    from core.models import User
+    from modules.tasks import checklists as cl
+    from modules.tasks.models import ChecklistTemplate
+    manager = User.objects.filter(memberships__role__code="manager", memberships__is_active=True).first()
+    for p in cl.PRESETS:
+        cl.add_preset(p["code"], responsible=manager)
+    simulate_checklists()
+    return ChecklistTemplate.objects.filter(is_active=True).count()
+
+
+STEPS = ("standards", "audit", "support", "tasks", "site", "kb", "audits", "checklists")
 
 
 def fill(tenant, *, seed: int = 11, steps: tuple = STEPS) -> dict:
@@ -372,6 +447,8 @@ def fill(tenant, *, seed: int = 11, steps: tuple = STEPS) -> dict:
             out[step] = _kb()
         elif step == "audits":
             out[step] = _audits()
+        elif step == "checklists":
+            out[step] = _checklists()
         done[step] = True
         # har qadamdan keyin darhol belgilanadi — keyingi qadamda xato bo'lsa ham bajarilgani takrorlanmaydi
         settings = dict(tenant.settings or {})

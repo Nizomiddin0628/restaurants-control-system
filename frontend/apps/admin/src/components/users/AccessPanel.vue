@@ -6,6 +6,7 @@
  *      hamma qurilmalardan chiqarish, bloklash, kirish tarixi.
  * userId = null va create = true — yangi xodim; saqlangach o'zi 2-bo'limga o'tadi (taklif havolasi tayyor).
  */
+import { dmyHm } from '@/utils/dt'
 import { computed, ref, watch } from 'vue'
 import { api } from '@restopos/api'
 import { UiAvatar, UiButton, UiChip, UiDrawer, UiInput, UiToggle, toast } from '@restopos/ui'
@@ -149,7 +150,7 @@ async function setPw(generate: boolean) {
   try { access.value = await api.post<Access>(`/users/${p.value.id}/password`, generate ? { generate: true } : { password: pwVal.value }); pwMode.value = false; pwVal.value = ''; await loadPerson(p.value.id) }
   catch (e: any) { pwErr.value = e.detail ?? 'Xato' }
 }
-const dt = (v: string | null) => (v ? new Date(v).toLocaleString('uz-UZ', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '')
+const dt = (v: string | null) => dmyHm(v)
 const title = computed(() => (p.value ? (p.value.full_name || p.value.phone) : 'Yangi xodim'))
 </script>
 

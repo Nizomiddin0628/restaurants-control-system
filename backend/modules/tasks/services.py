@@ -376,11 +376,15 @@ def run_recurrences(request=None, today=None) -> int:
     return created
 
 
-def escalate_overdue(request=None) -> int:
-    """Muddati o'tgan ochiq vazifalar — nazoratchiga xabar (hodisa). Kuniga bir marta yoziladi."""
+def escalate_overdue(request=None, since=None) -> int:
+    """Muddati o'tgan ochiq vazifalar — nazoratchiga xabar (hodisa). Kuniga bir marta yoziladi.
+    since — faqat shu vaqtdan keyin kechikkanlar (birinchi ishga tushganda eski vazifalar bo'yicha xabar yog'ilmasin)."""
     now = timezone.now()
     n = 0
-    for task in Task.objects.overdue(now).select_related("column")[:500]:
+    qs = Task.objects.overdue(now)
+    if since is not None:
+        qs = qs.filter(due_at__gte=since)
+    for task in qs.select_related("column")[:500]:
         already = task.activity.filter(action="overdue", at__gte=now - timedelta(hours=20)).exists()
         if already:
             continue

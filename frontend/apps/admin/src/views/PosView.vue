@@ -3,6 +3,7 @@
  * Kassa — planshet/telefon uchun: katta tugmalar, 3 bosqich: taom → savat → to'lov.
  * IT tushunmaydigan kassir uchun: minimal matn, katta raqamlar, xato bo'lsa oddiy tilda.
  */
+import { dmyHm, hm } from '@/utils/dt'
 import { computed, onMounted, ref, watch } from 'vue'
 import { api } from '@restopos/api'
 import { UiButton, UiChip, UiDrawer, UiEmpty, UiIcon, UiInput, money, t, toast } from '@restopos/ui'
@@ -110,7 +111,7 @@ async function saveMove() {
 }
 function printReceipt(o: any) {
   const w = window.open('', '_blank', 'width=380,height=600'); if (!w) return
-  w.document.write(`<pre style="font:14px/1.4 monospace;padding:12px">${a.me?.tenant.name}\nBuyurtma #${o.number}\n${new Date(o.paid_at).toLocaleString('uz-UZ')}\n${'-'.repeat(32)}\n` +
+  w.document.write(`<pre style="font:14px/1.4 monospace;padding:12px">${a.me?.tenant.name}\nBuyurtma #${o.number}\n${dmyHm(o.paid_at)}\n${'-'.repeat(32)}\n` +
     o.items.map((i: any) => `${i.name} x${i.qty}\n${' '.repeat(20)}${money(i.line_total)}`).join('\n') +
     `\n${'-'.repeat(32)}\n${o.discount ? 'Chegirma: -' + money(o.discount) + '\n' : ''}JAMI: ${money(o.total)}\nTo'lov: ${o.payment_method}\n\nRahmat! Yana kutamiz.</pre>`)
   w.document.close(); w.print()
@@ -126,7 +127,7 @@ function printReceipt(o: any) {
         <span><b>{{ money(summary.avg_check) }}</b><small>o'rtacha</small></span>
       </div>
       <div class="sp"></div>
-      <UiChip v-if="shift" tone="ok"><UiIcon name="clock" :size="13" /> Smena ochiq · {{ new Date(shift.opened_at).toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit' }) }}</UiChip>
+      <UiChip v-if="shift" tone="ok"><UiIcon name="clock" :size="13" /> Smena ochiq · {{ hm(shift.opened_at) }}</UiChip>
       <UiChip v-else tone="warn">Smena yopiq</UiChip>
       <UiButton v-if="shift && a.can('pos.shift')" size="s" variant="secondary" @click="moveOpen = true">💵 Kirim / chiqim</UiButton>
       <UiButton v-if="a.can('pos.shift')" size="s" :variant="shift ? 'secondary' : 'brand'" @click="shiftDrawer = true">{{ shift ? '🤝 Kassani topshirish' : 'Smena ochish' }}</UiButton>
@@ -200,7 +201,7 @@ function printReceipt(o: any) {
 
     <UiDrawer :open="ordersDrawer" title="Bugungi cheklar" width="560px" @close="ordersDrawer = false">
       <div v-for="o in orders" :key="o.id" class="ord" :class="o.status">
-        <div class="oh"><b>#{{ o.number }}</b><span class="mut">{{ new Date(o.created_at).toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit' }) }} · {{ o.cashier }}</span>
+        <div class="oh"><b>#{{ o.number }}</b><span class="mut">{{ hm(o.created_at) }} · {{ o.cashier }}</span>
           <UiChip :tone="o.status === 'paid' ? 'ok' : o.status === 'open' ? 'warn' : 'danger'">{{ ({ paid: o.payment_method, open: 'ochiq', cancelled: 'bekor' } as Record<string, string>)[o.status] }}</UiChip><b class="ot">{{ money(o.total) }}</b></div>
         <small>{{ o.items.map((i: any) => `${i.name} ×${i.qty}`).join(', ') }}</small>
         <div class="oa"><UiButton size="s" variant="ghost" @click="printReceipt(o)">Chek</UiButton><UiButton v-if="o.status !== 'cancelled'" size="s" variant="ghost" @click="cancelOrder(o)">Bekor</UiButton></div>

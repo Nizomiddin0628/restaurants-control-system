@@ -12,6 +12,7 @@
   ],
   "nav": [
     {"route": "/tasks", "label": {"uz": "Vazifalar va muammolar", "ru": "Задачи и проблемы", "en": "Tasks & issues"}, "icon": "check", "order": 35, "perm": "tasks.view"},
+    {"route": "/checklists", "label": {"uz": "Chek-listlar", "ru": "Чек-листы", "en": "Checklists"}, "icon": "list", "order": 34, "perm": "tasks.view"},
     {"route": "/checks", "label": {"uz": "Audit va reyting", "ru": "Аудит и рейтинг", "en": "Audits & rating"}, "icon": "shield", "order": 36, "perm": "tasks.view_all"}
   ],
   "settings_schema": {

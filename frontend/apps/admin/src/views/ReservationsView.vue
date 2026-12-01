@@ -4,6 +4,7 @@
  * Chapda kun bo'yicha bronlar (vaqt bo'yicha tartiblangan), o'ngda navbat (joy yo'q mehmonlar).
  * Bron «O'tirdi» qilinsa — zal xaritasida stol darhol band bo'ladi.
  */
+import { hm } from '@/utils/dt'
 import { computed, onMounted, ref } from 'vue'
 import { api } from '@restopos/api'
 import { UiButton, UiCard, UiChip, UiDrawer, UiEmpty, UiIcon, UiInput, UiSelect, toast } from '@restopos/ui'
@@ -48,7 +49,7 @@ const WST: Record<string, { label: string; tone: any }> = {
   seated: { label: "O'tirdi", tone: 'ok' },
   left: { label: 'Ketdi', tone: 'neutral' },
 }
-const hhmm = (s: string) => new Date(s).toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit' })
+const hhmm = (s: string) => hm(s)
 
 async function load() {
   rows.value = await api.get('/reservations', { date: day.value, status: filter.value || undefined, q: search.value || undefined })

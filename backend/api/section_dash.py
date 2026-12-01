@@ -354,6 +354,19 @@ def section_dashboard(request, code: str, days: int = 7, branch_id: int | None =
                 return {"type": "donut", "title": "Vazifalar holati", "sub": "hammasi", "items": items, "route": "/tasks"}
             add(cols)
 
+            def checklists():
+                from modules.tasks import checklists as cl
+                from modules.tasks.models import ChecklistRun
+                cl.ensure_day()
+                lbl = {"done": ("bajarildi", "ok"), "late_done": ("kechikib", "warn"), "overdue": ("kechikdi", "bad"), "progress": ("jarayonda", ""), "todo": ("kutilmoqda", "")}
+                rows = []
+                for r in S(ChecklistRun.objects.filter(date=today)).select_related("branch").order_by("due_at")[:8]:
+                    st = cl.status(r)
+                    rows.append({"title": r.name, "sub": f"{r.branch.name if r.branch_id else ''} · {timezone.localtime(r.due_at):%H:%M} gacha",
+                                 "right": f"{cl.percent(r)}%", "tone": lbl[st][1], "badge": lbl[st][0]})
+                return {"type": "list", "title": "Bugungi chek-listlar", "sub": "filiallar bo'yicha", "rows": rows, "empty": "Bugun chek-list yo'q", "route": "/checklists"}
+            add(checklists)
+
             def overdue():
                 from modules.tasks.models import ColumnKind, Task
                 rows = [{"title": tk.title, "sub": (tk.assignee.full_name if tk.assignee_id else "tayinlanmagan"),
