@@ -81,6 +81,7 @@ const RULES: { route: string; sec: string; label: string; always?: 'info' }[] = 
   { route: '/inventory', sec: 'stock', label: 'Kam qolgan' },
   { route: '/procurement', sec: 'stock', label: "Yo'ldagi zakup", always: 'info' },
   { route: '/training', sec: 'training', label: 'Tekshirish kerak' },
+  { route: '/kb', sec: 'training', label: 'Tanishish kutilmoqda' },
   { route: '/tasks', sec: 'work', label: 'Ochiq vazifalar' },
   { route: '/projects', sec: 'work', label: 'Faol loyihalar', always: 'info' },
 ]

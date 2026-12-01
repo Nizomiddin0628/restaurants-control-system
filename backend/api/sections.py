@@ -203,7 +203,20 @@ def sections(request, branch_id: int | None = None, period: str = "today") -> di
             rows.append(_k("Tekshirish kerak", chk, "topshiriq dalillari", "warn" if chk else "", "/training?tab=assignments", "📸"))
             stds = Standard.objects.count()
             if stds:
-                rows.append(_k("Standartlar", stds, f"{StandardAck.objects.count()} ta imzo", "", "/training?tab=standards", "🛡️"))
+                rows.append(_k("Standartlar", stds, f"{StandardAck.objects.count()} ta imzo", "", "/kb", "🛡️"))
+            # bilimlar bazasi: rahbarga — jamoada nechta tanishish kutilmoqda, xodimga — o'zida nechta
+            from modules.training import services as tr
+            if can("training.manage"):
+                staff = tr.staff_index()
+                done = set(StandardAck.objects.values_list("standard_id", "user_id", "version"))
+                wait = sum(1 for s in Standard.objects.filter(is_active=True, is_draft=False) for usr, roles, pos in staff
+                           if tr.matches(s, usr, roles, pos) and (s.pk, usr.pk, s.version) not in done)
+                hint = "xodimlar hali tanishmagan standartlar" if wait else "hamma tanishgan"
+            else:
+                wait = sum(1 for s in tr.my_standards(u) if not tr.standard_acked(s, u))
+                hint = "siz hali tanishmagan standartlar" if wait else "hammasi bilan tanishgansiz"
+            if stds:
+                rows.append(_k("Tanishish kutilmoqda", wait, hint, "warn" if wait else "ok", "/kb?f=wait", "📚"))
         return rows
     block("training", training)
 

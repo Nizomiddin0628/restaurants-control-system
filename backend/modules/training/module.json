@@ -5,7 +5,8 @@
   "depends": [],
   "permissions": ["training.view", "training.manage", "training.review", "training.*"],
   "nav": [
-    {"route": "/training", "label": {"uz": "O'qitish", "ru": "Обучение", "en": "Training"}, "icon": "book", "order": 75, "perm": "training.view"}
+    {"route": "/training", "label": {"uz": "O'qitish", "ru": "Обучение", "en": "Training"}, "icon": "book", "order": 75, "perm": "training.view"},
+    {"route": "/kb", "label": {"uz": "Bilimlar bazasi", "ru": "База знаний", "en": "Knowledge base"}, "icon": "doc", "order": 76, "perm": "training.view"}
   ],
   "settings_schema": {
     "type": "object",

@@ -251,10 +251,31 @@ class SubmissionFile(TimeStamped):
         ordering = ["id"]
 
 
+# ------------------------------------------------------------------ bilimlar bazasi: bo'lim → mavzu → standart
+class KbSpace(TimeStamped):
+    """Bilimlar bazasi bo'limi: «Jamoa (HR)», «Oshxona», «Xizmat va mijozlar»… Har restoran o'zi yaratadi.
+    Ichidagi mavzular (topics) — tartiblangan ro'yxat; standartning mavzusi Standard.category da saqlanadi."""
+
+    name = models.CharField(max_length=80)
+    icon = models.CharField(max_length=16, blank=True, help_text="emoji")
+    description = models.CharField(max_length=200, blank=True)
+    topics = models.JSONField(default=list, blank=True, help_text="['Gigiyena', 'Tozalik', ...]")
+    sort_order = models.PositiveIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["sort_order", "id"]
+
+    def __str__(self) -> str:
+        return self.name
+
+
 # ------------------------------------------------------------------ standartlar (komplayens)
 class Standard(TimeStamped, Audience):
     title = models.CharField(max_length=160)
-    category = models.CharField(max_length=60, blank=True)
+    space = models.ForeignKey(KbSpace, null=True, blank=True, on_delete=models.SET_NULL, related_name="articles")
+    category = models.CharField(max_length=60, blank=True, help_text="bo'lim ichidagi mavzu")
+    is_draft = models.BooleanField(default=False, help_text="qoralama — xodimlar ko'rmaydi (tayyor namunalar shunday qo'shiladi)")
     body = models.TextField(blank=True)
     file = models.FileField(upload_to="training/standards/", blank=True, help_text="rasm, video yoki PDF")
     file_url = models.URLField(max_length=500, blank=True, help_text="yoki internetdagi havola")

@@ -9,8 +9,9 @@ import { api } from '@restopos/api'
 import { UiAvatar, UiChip, UiDropzone, UiEmpty, UiIcon, toast } from '@restopos/ui'
 import { useAuth } from '@/stores/auth'
 import MediaView from './MediaView.vue'
+import StdBody from './StdBody.vue'
 import { daysLeft, fmtDate, SUB_STATUS, uploadWithProgress } from './upload'
-import { catColor, toSteps } from './steps'
+import { catColor } from './steps'
 import './tr.css'
 
 type Sub = 'courses' | 'assignments' | 'standards' | 'certs'
@@ -155,10 +156,9 @@ const dueText = (d?: string | null) => { const n = daysLeft(d); if (n === null) 
           </div>
           <article v-for="s in stdPending" :key="s.id" class="std" :style="{ '--cc': catColor(s.category) }">
             <header><span class="si"><UiIcon name="shield" :size="18" /></span>
-              <div><b>{{ s.title }}</b><small>{{ s.category || "Bo'limsiz" }} · v{{ s.version }}<template v-if="s.responsible"> · Mas'ul: {{ s.responsible.full_name }}</template></small></div>
+              <div><b>{{ s.title }}</b><small>{{ s.category || "Mavzusiz" }} · v{{ s.version }}<template v-if="s.responsible"> · Mas'ul: {{ s.responsible.full_name }}</template></small></div>
               <span class="nw" :class="{ upd: s.prev_acked }">{{ s.prev_acked ? `Yangilandi · v${s.version}` : 'Yangi' }}</span></header>
-            <ol v-if="toSteps(s.body).length > 1" class="stp"><li v-for="(st, k) in toSteps(s.body)" :key="k"><span>{{ k + 1 }}</span><p>{{ st }}</p></li></ol>
-            <p v-else class="sb">{{ s.body }}</p>
+            <StdBody :body="s.body" />
             <MediaView :media="s.file_view" label="Hujjatni / videoni ochish" />
             <label class="agree"><input v-model="agree[s.id]" type="checkbox" /> <span>Qoidani o'qidim, tushundim va bajaraman</span></label>
             <button class="tr-btn block" type="button" :disabled="!agree[s.id]" @click="ack(s)">✓ Tasdiqlash</button>
@@ -167,11 +167,10 @@ const dueText = (d?: string | null) => { const n = daysLeft(d); if (n === null) 
             <h4 class="sd-h">Tanishganlarim</h4>
             <article v-for="s in stdDone" :key="s.id" class="std ok done" :style="{ '--cc': catColor(s.category) }">
               <button type="button" class="sd" :aria-expanded="openStd === s.id" @click="openStd = openStd === s.id ? null : s.id">
-                <span class="si"><UiIcon name="check" :size="16" /></span><span class="sdt"><b>{{ s.title }}</b><small>{{ s.category || "Bo'limsiz" }} · {{ fmtDate(s.acked_at) }}</small></span>
+                <span class="si"><UiIcon name="check" :size="16" /></span><span class="sdt"><b>{{ s.title }}</b><small>{{ s.category || "Mavzusiz" }} · {{ fmtDate(s.acked_at) }}</small></span>
                 <UiIcon name="chevron" :size="15" class="sdc" :class="{ on: openStd === s.id }" /></button>
               <template v-if="openStd === s.id">
-                <ol v-if="toSteps(s.body).length > 1" class="stp"><li v-for="(st, k) in toSteps(s.body)" :key="k"><span>{{ k + 1 }}</span><p>{{ st }}</p></li></ol>
-                <p v-else class="sb">{{ s.body }}</p>
+                <StdBody :body="s.body" />
                 <MediaView :media="s.file_view" label="Hujjatni / videoni ochish" />
               </template>
             </article>

@@ -27,6 +27,14 @@ def test_demo_fill_is_idempotent(tenant, api):
         assert r["standards"] == 10 and r["site"] in (0, 1)
         assert Standard.objects.filter(title="Qo'l yuvish qoidasi", version=2).exists()
         assert len(Standard.objects.get(title="Yong'in xavfsizligi").body.splitlines()) == 4     # qadamlar
+        # bilimlar bazasi: 9 bo'lim, hech biri bo'sh emas, standartlar bo'lim va mavzuga joylangan, 2 tasi qoralama
+        from modules.training.models import KbSpace
+        assert r["kb"] == KbSpace.objects.count() >= 9
+        assert all(sp.articles.filter(is_active=True).exists() for sp in KbSpace.objects.all())
+        hand = Standard.objects.get(title="Qo'l yuvish qoidasi")
+        assert hand.space.name == "Xavfsizlik va gigiyena" and hand.category == "Gigiyena"
+        assert not Standard.objects.filter(space__isnull=True, is_active=True).exists()
+        assert Standard.objects.filter(is_draft=True).count() == 2
         n_audit, n_std = AuditLog.objects.count(), Standard.objects.count()
         assert SiteSection.objects.filter(type="text").count() == 1
         again = fill(tenant)

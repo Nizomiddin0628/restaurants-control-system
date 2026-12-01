@@ -7,6 +7,7 @@ Har qadam bir marta bajariladi: tenant.settings["demo_fill"][<qadam>] = True. Ha
 
 Qadamlar:
   standards — standartlar qadamma-qadam matn bilan (10 ta), versiyalar, kim tanishgani (bir qismi hali tanishmagan)
+  kb        — bilimlar bazasi: 9 ta bo'lim, standartlar bo'lim va mavzularga joylangan, har bo'limda namuna (2 tasi qoralama)
   audit     — so'nggi 7 kunlik o'zgarishlar tarixi (narx, xodim, kassa, ombor, bron …) — tushunarli tavsiflar bilan
   support   — platforma yordamiga murojaatlar (yopilgan, jarayonda, javob kutilmoqda) va yozishmalar
   tasks     — rahbar kuzatadigan vazifalar («Mening vazifalarim») va eski bajarilganlar arxivi
@@ -111,7 +112,9 @@ def _standards(rnd: random.Random) -> int:
     n = 0
     for i, (title, cat, steps, everyone, roles, ver) in enumerate(STANDARDS):
         s = old.get(title) or Standard(title=title)
-        s.category, s.body, s.everyone, s.roles, s.sort_order, s.is_active = cat, "\n".join(steps), everyone, roles, i, True
+        s.body, s.everyone, s.roles, s.sort_order, s.is_active = "\n".join(steps), everyone, roles, i, True
+        if not s.space_id:                      # bilimlar bazasiga joylangan bo'lsa — mavzusi o'zgarmaydi
+            s.category = cat
         s.responsible = chef if cat == "Oshxona" and chef else manager
         s.version = max(s.version or 1, ver)
         s.save()
@@ -265,7 +268,46 @@ def models_F(name):
     return F(name)
 
 
-STEPS = ("standards", "audit", "support", "tasks", "site")
+# ------------------------------------------------------------------ bilimlar bazasi
+KB_DRAFTS = ("Sanitariya tekshiruviga tayyor turish", "Aksiya o'tkazish tartibi")     # «Qoralama» holati ham ko'rinsin
+
+
+def _kb() -> int:
+    """Standartlarni bo'lim va mavzularga joylaydi, har tayyor bo'limga namuna qo'shadi. O'z tasodifiy ketma-ketligi bilan
+    (boshqa qadamlar natijasi o'zgarmasin)."""
+    from core.models import User
+    from modules.training import kb, services
+    from modules.training.models import KbSpace, Standard, StandardAck
+    rnd = random.Random(55)
+    manager = User.objects.filter(memberships__role__code="manager", memberships__is_active=True).first()
+    now = timezone.now()
+    before = set(Standard.objects.values_list("pk", flat=True))
+    spaces = {}
+    for i, p in enumerate(kb.PRESETS):
+        sp, _ = kb.add_preset(p["code"], with_samples=True, responsible=manager, draft=False)
+        KbSpace.objects.filter(pk=sp.pk).update(sort_order=i)
+        spaces[p["code"]] = sp
+    for title, (code, topic) in kb.PLACE.items():
+        Standard.objects.filter(title=title).update(space=spaces[code], category=topic)
+    other = None
+    for s in Standard.objects.filter(space__isnull=True, is_active=True):       # ro'yxatda yo'q eski standartlar
+        code = kb.LEGACY_CATEGORY.get(s.category)
+        if code is None and other is None:
+            other = KbSpace.objects.filter(name=kb.OTHER_SPACE["name"]).first() or KbSpace.objects.create(**kb.OTHER_SPACE, sort_order=99)
+        Standard.objects.filter(pk=s.pk).update(space=spaces[code] if code else other)
+    Standard.objects.filter(title__in=KB_DRAFTS).update(is_draft=True)
+    staff = services.staff_index()
+    for k, s in enumerate(Standard.objects.exclude(pk__in=before).order_by("pk")):
+        if not s.is_draft:
+            for u, roles, pos in staff:
+                if services.matches(s, u, roles, pos) and rnd.random() < 0.75:
+                    a, _ = StandardAck.objects.get_or_create(standard=s, user=u, version=s.version)
+                    StandardAck.objects.filter(pk=a.pk).update(acked_at=now - timedelta(days=rnd.randint(0, 12), hours=rnd.randint(0, 9)))
+        Standard.objects.filter(pk=s.pk).update(updated_at=now - timedelta(days=k * 2 + rnd.randint(0, 2), hours=rnd.randint(1, 9)))
+    return KbSpace.objects.filter(is_active=True).count()
+
+
+STEPS = ("standards", "audit", "support", "tasks", "site", "kb")
 
 
 def fill(tenant, *, seed: int = 11, steps: tuple = STEPS) -> dict:
@@ -288,6 +330,8 @@ def fill(tenant, *, seed: int = 11, steps: tuple = STEPS) -> dict:
             out[step] = _tasks(rnd)
         elif step == "site":
             out[step] = _site()
+        elif step == "kb":
+            out[step] = _kb()
         done[step] = True
         # har qadamdan keyin darhol belgilanadi — keyingi qadamda xato bo'lsa ham bajarilgani takrorlanmaydi
         settings = dict(tenant.settings or {})

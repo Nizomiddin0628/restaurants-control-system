@@ -1,0 +1,188 @@
+"""
+Bilimlar bazasi — kompaniya standartlari bo'limlarga va mavzularga bo'lingan holda.
+
+    Bo'lim (KbSpace)  →  Mavzu (Standard.category)  →  Standart (Standard)
+    «Jamoa (HR)»      →  «O'qitish va attestatsiya» →  «Stajirovka va attestatsiya»
+
+Har restoran bo'limlarni o'zi yaratadi. Tez boshlash uchun — tayyor bo'limlar (PRESETS) va ularning
+namunaviy standartlari (SAMPLES): qoralama bo'lib qo'shiladi, rahbar o'ziga moslab tahrirlagach e'lon qiladi.
+"""
+from __future__ import annotations
+
+from .models import KbSpace, Standard
+
+# kod, nomi, belgi, tavsif, mavzular
+PRESETS: list[dict] = [
+    {"code": "team", "name": "Jamoa (HR)", "icon": "👥", "description": "Ishga qabul, stajirovka, attestatsiya, intizom",
+     "topics": ["Ishga qabul", "O'qitish va attestatsiya", "Intizom"]},
+    {"code": "kitchen", "name": "Oshxona va ishlab chiqarish", "icon": "🍳", "description": "Tayyorlash, saqlash, uskunalar",
+     "topics": ["Saqlash", "Tayyorlash", "Uskunalar"]},
+    {"code": "service", "name": "Xizmat va mijozlar", "icon": "🤝", "description": "Mehmonni kutib olish, shikoyatlar, allergenlar",
+     "topics": ["Kutib olish", "Allergenlar", "Shikoyatlar"]},
+    {"code": "safety", "name": "Xavfsizlik va gigiyena", "icon": "🛡️", "description": "Gigiyena, tozalik, yong'in va mehnat xavfsizligi",
+     "topics": ["Gigiyena", "Tozalik", "Xavfsizlik"]},
+    {"code": "cash", "name": "Kassa va moliya", "icon": "💳", "description": "Kassa ochish-yopish, qaytarish, inkassatsiya",
+     "topics": ["Kassa", "Chegirma va qaytarish"]},
+    {"code": "delivery", "name": "Yetkazib berish", "icon": "🛵", "description": "Qadoqlash va kuryerlar ishi",
+     "topics": ["Qadoqlash", "Kuryerlar"]},
+    {"code": "marketing", "name": "Marketing va menyu", "icon": "📣", "description": "Yangi taom, aksiyalar, suratlar",
+     "topics": ["Menyu", "Aksiyalar"]},
+    {"code": "audit", "name": "Reyting va audit", "icon": "⭐", "description": "Kunlik tekshiruv, sanitariya nazorati",
+     "topics": ["Tekshiruvlar"]},
+    {"code": "management", "name": "Boshqaruv standartlari", "icon": "🧭", "description": "Smenani ochish-yopish, menejer ishi",
+     "topics": ["Smena"]},
+]
+PRESET_BY_CODE = {p["code"]: p for p in PRESETS}
+
+# Mavjud (v54 gacha yozilgan) standartlar bo'limi: eski «bo'lim» nomi → tayyor bo'lim kodi
+LEGACY_CATEGORY = {"Gigiyena": "safety", "Xavfsizlik": "safety", "Oshxona": "kitchen", "Xizmat": "service", "Kassa": "cash",
+                   "Yetkazib berish": "delivery"}
+OTHER_SPACE = {"name": "Umumiy standartlar", "icon": "📘", "description": "Boshqa bo'limlarga kirmagan qoidalar"}
+
+# Demo standartlar (public/demo_fill.py STANDARDS) qaysi bo'lim va mavzuga tushadi: nomi → (bo'lim kodi, mavzu)
+PLACE = {
+    "Qo'l yuvish qoidasi": ("safety", "Gigiyena"),
+    "Forma va tashqi ko'rinish": ("safety", "Gigiyena"),
+    "Ish joyini tozalash jadvali": ("safety", "Tozalik"),
+    "Yong'in xavfsizligi": ("safety", "Xavfsizlik"),
+    "Muzlatgich haroratini nazorat qilish": ("kitchen", "Saqlash"),
+    "Mahsulotni saqlash — FIFO": ("kitchen", "Saqlash"),
+    "Mehmonni kutib olish va kuzatish": ("service", "Kutib olish"),
+    "Allergenlar haqida mehmonga aytish": ("service", "Allergenlar"),
+    "Kassa yopish tartibi": ("cash", "Kassa"),
+    "Yetkazib berish buyurtmasini qadoqlash": ("delivery", "Qadoqlash"),
+}
+
+# Qo'shimcha namunalar: (bo'lim kodi, mavzu, nomi, qadamlar, hamma uchunmi, rollar). «# » bilan boshlangan qator — sarlavha.
+EXTRA: list[tuple] = [
+    ("team", "Ishga qabul", "Yangi xodimning birinchi kuni", [
+        "Xodimni ismi bilan kutib oling, jamoaga tanishtiring, forma va shkaf bering.",
+        "Restoranni aylantirib ko'rsating: oshxona, zal, ombor, xodimlar xonasi, evakuatsiya yo'li.",
+        "Ish jadvali, tushlik va dam olish tartibini tushuntiring.",
+        "Panelga kirishni birga sozlang: telefon raqami va Telegram bot.",
+        "Birinchi haftaga murabbiy biriktiring va «O'qitish»dagi kurslarini ko'rsating.",
+    ], False, ["manager"]),
+    ("team", "O'qitish va attestatsiya", "Stajirovka va attestatsiya", [
+        "# Stajirovka",
+        "Stajirovka 5 ish kuni davom etadi: har kuni murabbiy bilan bitta yo'nalish o'rganiladi.",
+        "Stajyor o'z lavozimiga biriktirilgan kurslarni tugatadi va testdan o'tadi.",
+        "# Attestatsiya",
+        "Oxirgi kuni amaliy sinov bo'ladi: menejer nazorat varaqasi bo'yicha baholaydi.",
+        "Sinovdan o'tsa — lavozimga tasdiqlanadi. O'tmasa — 3 kun qo'shimcha stajirovka va qayta sinov.",
+    ], False, ["manager"]),
+    ("team", "Intizom", "Ishga kelish va smenani almashtirish", [
+        "Smenadan 15 daqiqa oldin keling, formani kiying va «Keldim» belgisini qo'ying.",
+        "Kech qolsangiz yoki kela olmasangiz — kamida 3 soat oldin menejerga xabar bering.",
+        "Smenani almashtirish faqat menejer roziligi bilan. O'zaro kelishuv yetarli emas.",
+        "Smena tugagach ish joyini topshiring va «Ketdim» belgisini qo'ying.",
+    ], True, []),
+    ("service", "Shikoyatlar", "Mehmon shikoyati bilan ishlash", [
+        "Mehmonni oxirigacha tinglang. Gapini bo'lmang, bahslashmang.",
+        "Uzr so'rang va muammoni o'z so'zingiz bilan takrorlang — to'g'ri tushunganingizni bilsin.",
+        "Darhol yechim taklif qiling: taomni almashtirish yoki qayta tayyorlash.",
+        "O'zingiz hal qila olmasangiz — menejerni chaqiring.",
+        "Hodisani menejerga yetkazing: takrorlanmasligi uchun sababi yozib qo'yiladi.",
+    ], False, ["waiter", "cashier", "manager"]),
+    ("delivery", "Kuryerlar", "Kuryer buyurtmani topshirishi", [
+        "Yo'lga chiqishdan oldin manzil va telefon raqamini tekshiring.",
+        "Termosumkani yoping, taomni tik holatda olib boring.",
+        "Mijoz bilan salomlashing, buyurtmani chek bo'yicha birga tekshirib topshiring.",
+        "To'lovni qabul qiling va buyurtma topshirilganini kassaga xabar qiling.",
+    ], False, ["courier", "manager"]),
+    ("marketing", "Menyu", "Yangi taomni menyuga kiritish", [
+        "Tex-kartani to'ldiring: mahsulotlar grammi, chiqish og'irligi, tayyorlash tartibi.",
+        "Tannarxni tekshiring va narxni belgilang.",
+        "Taomni yorug' joyda suratga oling: bitta taom, toza fon.",
+        "Oshpaz va ofitsiantlarga tatib ko'rsating, tarkibi va allergenlarini aytib bering.",
+        "Menyuda e'lon qiling va birinchi hafta sotuvini kuzating.",
+    ], False, ["manager", "cook"]),
+    ("marketing", "Aksiyalar", "Aksiya o'tkazish tartibi", [
+        "Aksiya shartini bir jumlada yozing: nima, kimga, qachongacha.",
+        "Kassir va ofitsiantlarga smena boshida tushuntiring.",
+        "Promo-kod yoki chegirmani tizimda oldindan sozlab, sinab ko'ring.",
+        "Aksiya tugagach natijani solishtiring: savdo, o'rtacha chek, yangi mijozlar.",
+    ], False, ["manager", "cashier", "waiter"]),
+    ("audit", "Tekshiruvlar", "Smena menejerining kunlik tekshiruvi", [
+        "# Ochilishda",
+        "Zal tozaligi, xodimlar formasi, muzlatgich harorati va stop-listni tekshiring.",
+        "# Kun davomida",
+        "Taom chiqish vaqti, mehmon kutish vaqti va kassadagi navbatni kuzating.",
+        "# Yopilishda",
+        "Kassa topshirilgani, oshxona tozaligi, gaz va elektr o'chirilganini tekshiring.",
+        "Kamchilikni suratga olib «Vazifalar»ga yozing va mas'ul belgilang.",
+    ], False, ["manager"]),
+    ("audit", "Tekshiruvlar", "Sanitariya tekshiruviga tayyor turish", [
+        "Sanitariya daftarchalari va hujjatlar bir joyda turadi, muddati o'tmagan.",
+        "Harorat va tozalash jurnallari har kuni to'ldiriladi.",
+        "Har mahsulotda yorliq bor, muddati o'tgani yo'q.",
+        "Tekshiruvchi kelsa — menejerni chaqiring. Hujjatlarni menejer ko'rsatadi.",
+    ], False, ["manager", "cook"]),
+    ("management", "Smena", "Smenani ochish", [
+        "Ochilishdan 45 daqiqa oldin keling, yorug'lik va ventilyatsiyani yoqing.",
+        "Xodimlar tarkibini tekshiring. Kelmaganlar o'rniga almashtirish toping.",
+        "Stop-list va kun taomini yangilang, kassani oching.",
+        "10 daqiqalik yig'ilish o'tkazing: kunning rejasi, aksiyalar, kechagi xatolar.",
+    ], False, ["manager"]),
+    ("management", "Smena", "Smenani yopish", [
+        "Oxirgi mehmon ketgach eshikni yoping, ochiq buyurtma qolmaganini tekshiring.",
+        "Kassani yoping va pulni seyfga qo'ying.",
+        "Oshxonada gaz va plita o'chirilgan, muzlatgichlar yopiq, mahsulotlar yopilganini tekshiring.",
+        "Kunlik natijani ko'ring va ertangi smenaga eslatma qoldiring.",
+    ], False, ["manager"]),
+]
+
+
+def samples(code: str) -> list[dict]:
+    """Bo'limning namunaviy standartlari: [{title, topic, body, everyone, roles}]."""
+    from public.demo_fill import STANDARDS  # 10 ta asosiy qoida matni bitta joyda saqlanadi
+    out = []
+    for title, _cat, steps, everyone, roles, _ver in STANDARDS:
+        place = PLACE.get(title)
+        if place and place[0] == code:
+            out.append({"title": title, "topic": place[1], "body": "\n".join(steps), "everyone": everyone, "roles": roles})
+    for c, topic, title, steps, everyone, roles in EXTRA:
+        if c == code:
+            out.append({"title": title, "topic": topic, "body": "\n".join(steps), "everyone": everyone, "roles": roles})
+    return out
+
+
+def clean_topics(topics) -> list[str]:
+    seen, out = set(), []
+    for t in topics or []:
+        t = str(t).strip()[:60]
+        if t and t.lower() not in seen:
+            seen.add(t.lower())
+            out.append(t)
+    return out
+
+
+def add_preset(code: str, with_samples: bool = True, responsible=None, draft: bool = True) -> tuple[KbSpace, int]:
+    """Tayyor bo'limni qo'shadi (shu nomli bo'lim bo'lsa — o'shani ishlatadi). Qaytaradi: (bo'lim, qo'shilgan standartlar soni)."""
+    p = PRESET_BY_CODE[code]
+    sp = KbSpace.objects.filter(name=p["name"]).first()
+    if sp is None:
+        sp = KbSpace.objects.create(name=p["name"], icon=p["icon"], description=p["description"], topics=list(p["topics"]),
+                                    sort_order=KbSpace.objects.count())
+    else:
+        sp.is_active = True
+        sp.topics = clean_topics([*(sp.topics or []), *p["topics"]])
+        sp.icon = sp.icon or p["icon"]
+        sp.description = sp.description or p["description"]
+        sp.save()
+    n = 0
+    if with_samples:
+        have = set(Standard.objects.filter(is_active=True).values_list("title", flat=True))
+        for s in samples(code):
+            if s["title"] in have:
+                continue
+            Standard.objects.create(title=s["title"], space=sp, category=s["topic"], body=s["body"], everyone=s["everyone"],
+                                    roles=s["roles"], responsible=responsible, is_draft=draft, sort_order=Standard.objects.count())
+            n += 1
+    return sp, n
+
+
+def space_topics(sp: KbSpace, used: list[str] | None = None) -> list[str]:
+    """Bo'lim mavzulari: saqlangan tartib + standartlarda uchragan, lekin ro'yxatda yo'q mavzular."""
+    if used is None:
+        used = list(Standard.objects.filter(space=sp, is_active=True).exclude(category="").values_list("category", flat=True))
+    return clean_topics([*(sp.topics or []), *sorted(set(used))])

@@ -87,6 +87,22 @@ def audience_users(obj) -> list[User]:
     return [u for u in staff_users() if matches(obj, u)]
 
 
+def staff_index() -> list[tuple[User, set[str], int | None]]:
+    """[(xodim, rollari, lavozim id)] — bir marta o'qiladi: ko'p standart uchun har safar bazadan so'ramaslik uchun."""
+    from core.models import Membership
+    users = list(staff_users())
+    roles: dict = {}
+    for uid, code in Membership.objects.filter(is_active=True, user__in=users).values_list("user_id", "role__code"):
+        roles.setdefault(uid, set()).add(code)
+    pos: dict = {}
+    try:
+        from modules.hr.models import Employee
+        pos = dict(Employee.objects.filter(user__in=users).values_list("user_id", "position_id"))
+    except Exception:  # hr jadvali yo'q bo'lsa
+        pass
+    return [(u, roles.get(u.pk, set()), pos.get(u.pk)) for u in users]
+
+
 # ------------------------------------------------------------------ xabar
 def notify(tenant, user: User, text: str) -> None:
     if not user.telegram_id or not conf(tenant).get("notify_telegram"):
@@ -147,7 +163,7 @@ def sync_user(user: User, tenant=None) -> None:
 
 def my_standards(user: User):
     roles, pid = user_roles(user), user_position_id(user)
-    return [s for s in Standard.objects.filter(is_active=True) if matches(s, user, roles, pid)]
+    return [s for s in Standard.objects.filter(is_active=True, is_draft=False) if matches(s, user, roles, pid)]
 
 
 def standard_acked(s: Standard, user: User) -> bool:

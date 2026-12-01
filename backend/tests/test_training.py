@@ -147,6 +147,78 @@ def test_standard_ack_and_new_version(client, api, tr):
 
 
 @pytest.mark.django_db
+def test_kb_spaces_topics_and_drafts(client, api, tr):
+    """Bilimlar bazasi: rahbar bo'lim ochadi, standartni bo'lim va mavzuga joylaydi; qoralamani xodim ko'rmaydi."""
+    # xodim bo'lim yarata olmaydi
+    assert _post(client, "/api/v1/training/kb/spaces", {"name": "X"}, tr["h"]).status_code == 403
+    r = api.post("/api/v1/training/kb/spaces", {"name": "T: Jamoa", "icon": "👥", "topics": ["Intizom", "intizom", " Ishga qabul "]})
+    assert r.status_code == 200 and r.json()["topics"] == ["Intizom", "Ishga qabul"]       # takror va bo'sh joylar tozalanadi
+    pid = r.json()["id"]
+    assert api.post("/api/v1/training/kb/spaces", {"name": "t: jamoa"}).status_code == 400    # bir xil nom ikki marta bo'lmaydi
+    a = api.post("/api/v1/training/standards", {"title": "T: Kelish tartibi", "everyone": True, "body": "# Ertalab\n15 daqiqa oldin keling",
+                                                 "space_id": pid, "category": "Intizom"}).json()
+    d = api.post("/api/v1/training/standards", {"title": "T: Qoralama", "everyone": True, "body": "…", "space_id": pid,
+                                                 "category": "Yangi mavzu", "is_draft": True}).json()
+    assert api.post("/api/v1/training/standards", {"title": "T: Xato", "space_id": 999999}).status_code == 400
+
+    # rahbar: hammasi, qoralama ham; mavzular — saqlangan tartib + standartlarda uchragan yangisi
+    home = api.get("/api/v1/training/kb").json()
+    sp = next(x for x in home["spaces"] if x["id"] == pid)
+    assert home["can_manage"] and sp["topics"] == ["Intizom", "Ishga qabul", "Yangi mavzu"]
+    arts = {x["id"]: x for x in home["articles"]}
+    assert arts[a["id"]]["audience"] >= 2 and arts[a["id"]]["acked"] == 0 and arts[d["id"]]["is_draft"]
+    assert any(p["code"] == "team" and p["samples"] >= 1 for p in home["presets"])
+
+    # xodim: faqat e'lon qilingani; tanishgach belgilanadi; qoralamani tasdiqlab ham, eslatib ham bo'lmaydi
+    mine = client.get("/api/v1/training/kb", **tr["h"]).json()
+    ids = {x["id"] for x in mine["articles"]}
+    assert not mine["can_manage"] and "presets" not in mine and a["id"] in ids and d["id"] not in ids
+    assert next(x for x in mine["articles"] if x["id"] == a["id"])["must_ack"] is True
+    assert _post(client, f"/api/v1/training/my/standards/{d['id']}/ack", {}, tr["h"]).status_code == 404
+    assert api.post(f"/api/v1/training/standards/{d['id']}/remind").status_code == 400
+    _post(client, f"/api/v1/training/my/standards/{a['id']}/ack", {}, tr["h"])
+    mine = client.get("/api/v1/training/kb", **tr["h"]).json()
+    assert next(x for x in mine["articles"] if x["id"] == a["id"])["acked_at"]
+    assert next(x for x in api.get("/api/v1/training/kb").json()["articles"] if x["id"] == a["id"])["acked"] == 1
+
+    # mavzu nomini o'zgartirish — standartlarda ham almashadi; eski mijoz (bo'limsiz PUT) bo'limni yo'qotmaydi
+    r = api.put(f"/api/v1/training/kb/spaces/{pid}", {"name": "T: Jamoa (HR)", "topics": ["Tartib", "Ishga qabul"], "rename": {"Intizom": "Tartib"}})
+    assert r.status_code == 200 and r.json()["topics"][:2] == ["Tartib", "Ishga qabul"]
+    api.put(f"/api/v1/training/standards/{a['id']}", {"title": "T: Kelish tartibi", "everyone": True, "body": "15 daqiqa oldin", "category": "Tartib"})
+    cur = next(x for x in api.get("/api/v1/training/kb").json()["articles"] if x["id"] == a["id"])
+    assert cur["space_id"] == pid and cur["category"] == "Tartib"
+
+    # bo'lim o'chsa — standartlar yo'qolmaydi, «Bo'limsiz» bo'lib qoladi
+    r = api.delete(f"/api/v1/training/kb/spaces/{pid}")
+    assert r.json()["moved"] == 2
+    home = api.get("/api/v1/training/kb").json()
+    assert all(x["id"] != pid for x in home["spaces"])
+    assert next(x for x in home["articles"] if x["id"] == a["id"])["space_id"] is None
+
+
+@pytest.mark.django_db
+def test_kb_presets_add_draft_samples(client, api, tr):
+    """Tayyor bo'lim: bo'lim + mavzular + namunaviy standartlar (qoralama) qo'shiladi; ikkinchi marta takrorlanmaydi."""
+    assert api.post("/api/v1/training/kb/presets", {"codes": ["yoq"]}).status_code == 400
+    r = api.post("/api/v1/training/kb/presets", {"codes": ["management", "marketing"], "samples": True}).json()
+    assert r["spaces"] == 2 and r["articles"] >= 4
+    home = api.get("/api/v1/training/kb").json()
+    sp = next(x for x in home["spaces"] if x["name"] == "Boshqaruv standartlari")
+    new = [x for x in home["articles"] if x["space_id"] == sp["id"]]
+    assert "Smena" in sp["topics"] and new and all(x["is_draft"] and x["category"] == "Smena" for x in new)
+    assert next(p for p in home["presets"] if p["code"] == "management")["added"] is True
+    # xodim qoralamalarni ko'rmaydi; qayta qo'shish — takror yo'q
+    assert not any(x["space_id"] == sp["id"] for x in client.get("/api/v1/training/kb", **tr["h"]).json()["articles"])
+    again = api.post("/api/v1/training/kb/presets", {"codes": ["management"], "samples": True}).json()
+    assert again["articles"] == 0
+    # e'lon qilingach xodimga (menejer roli uchun yozilgan bo'lsa ham — hammaga ochsak) ko'rinadi
+    x = new[0]
+    api.put(f"/api/v1/training/standards/{x['id']}", {"title": x["title"], "body": x["body"], "category": x["category"], "space_id": sp["id"],
+                                                        "everyone": True, "is_draft": False})
+    assert any(y["id"] == x["id"] for y in client.get("/api/v1/training/kb", **tr["h"]).json()["articles"])
+
+
+@pytest.mark.django_db
 def test_report_and_permissions(client, api, tr):
     client.get("/api/v1/training/my", **tr["h"])
     r = api.get("/api/v1/training/report/summary")

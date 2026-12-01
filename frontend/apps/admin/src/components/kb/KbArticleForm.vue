@@ -1,0 +1,140 @@
+<script setup lang="ts">
+/**
+ * Standartni yozish/tahrirlash: bo'lim va mavzu, matn (sarlavha + qadamlar), material, kim tanishishi kerak, qoralama.
+ * Matn bazada oddiy matn bo'lib saqlanadi: har qator — qadam, «# » bilan boshlansa — sarlavha.
+ */
+import { computed, ref, watch } from 'vue'
+import { api } from '@restopos/api'
+import { UiButton, UiDrawer, UiDropzone, UiIcon, UiInput, UiSelect, UiToggle, toast } from '@restopos/ui'
+import AudiencePicker from '@/components/training/AudiencePicker.vue'
+import MediaView from '@/components/training/MediaView.vue'
+import { isUrl, uploadWithProgress } from '@/components/training/upload'
+import { catColor, fromRows, toBlocks, toRows, type Row } from '@/components/training/steps'
+
+/** value: null — yopiq; { id? … } — tahrirlanayotgan standart (id yo'q bo'lsa yangi) */
+const props = defineProps<{ value: any | null; meta: any; spaces: any[] }>()
+const emit = defineEmits<{ (e: 'close'): void; (e: 'saved', id: number): void; (e: 'removed'): void }>()
+
+const f = ref<any>(null)
+const pending = ref<File | null>(null)
+const upPct = ref<number | null>(null)
+const saving = ref(false)
+watch(() => props.value, (v) => {
+  pending.value = null
+  if (!v) { f.value = null; return }
+  const rows = toRows(v.body)
+  f.value = { id: v.id, title: v.title ?? '', space_id: v.space_id ?? '', category: v.category ?? '', rows: rows.length ? rows : [{ h: false, text: '' }, { h: false, text: '' }],
+    file_url: v.file_url ?? '', file_view: v.file_view ?? null, responsible_id: v.responsible_id ?? null, is_draft: !!v.is_draft,
+    roles: v.roles ?? [], positions: v.positions ?? [], user_ids: v.user_ids ?? [], everyone: v.everyone ?? true }
+}, { immediate: true })
+
+const aud = computed({ get: () => f.value, set: (v) => Object.assign(f.value, v) })
+const spaceOpts = computed(() => [{ value: '', label: "— Bo'limsiz —" }, ...props.spaces.map(s => ({ value: s.id, label: `${s.icon ? s.icon + ' ' : ''}${s.name}` }))])
+const userOpts = computed(() => [{ value: '', label: '— tanlanmagan —' }, ...(props.meta?.users ?? []).map((u: any) => ({ value: u.id, label: u.full_name }))])
+const topics = computed<string[]>(() => props.spaces.find(s => s.id === Number(f.value?.space_id))?.topics ?? [])
+const stepNo = (k: number) => f.value.rows.slice(0, k + 1).reduce((n: number, r: Row) => (r.h ? 0 : n + 1), 0)
+
+function addRow(i?: number, h = false) { f.value.rows.splice(i === undefined ? f.value.rows.length : i + 1, 0, { h, text: '' }) }
+function moveRow(i: number, d: number) { const a = f.value.rows, j = i + d; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]] }
+function pasteRows(i: number, e: ClipboardEvent) {
+  const t = e.clipboardData?.getData('text') ?? ''
+  if (!t.includes('\n')) return
+  e.preventDefault()                       // bir nechta qatorli matn → har qator alohida qadam (yoki sarlavha)
+  f.value.rows.splice(i, 1, ...toBlocks(t).map(b => ({ h: b.h, text: b.text })))
+}
+
+async function save() {
+  const v = f.value
+  if (!v.title.trim()) { toast('Standart nomini yozing', 'danger'); return }
+  const body = fromRows(v.rows)
+  if (!body.replace(/^# .*$/gm, '').trim()) { toast('Kamida bitta qadam yozing', 'danger'); return }
+  if (v.file_url && !isUrl(v.file_url)) { toast('Havola https:// bilan boshlanishi kerak', 'danger'); return }
+  const data = { title: v.title.trim(), space_id: v.space_id ? Number(v.space_id) : null, category: (v.category || '').trim(), body, file_url: (v.file_url || '').trim(),
+    responsible_id: v.responsible_id || null, is_active: true, is_draft: v.is_draft, roles: v.roles, positions: v.positions, user_ids: v.user_ids, everyone: v.everyone }
+  saving.value = true
+  try {
+    const r = v.id ? await api.put<any>(`/training/standards/${v.id}`, data) : await api.post<any>('/training/standards', data)
+    if (pending.value) { upPct.value = 0; await uploadWithProgress(`/training/standards/${r.id}/file`, pending.value, p => (upPct.value = p)) }
+    toast(v.id ? 'Saqlandi' : v.is_draft ? 'Qoralama saqlandi' : "Standart qo'shildi — xodimlar ko'radi")
+    emit('saved', r.id)
+  } catch (e: any) { toast(e.detail ?? 'Xato', 'danger') } finally { upPct.value = null; saving.value = false }
+}
+async function remove() {
+  if (!confirm(`«${f.value.title}» o'chirilsinmi? Tanishganlar tarixi saqlanadi.`)) return
+  try { await api.del(`/training/standards/${f.value.id}`); toast("O'chirildi"); emit('removed') } catch (e: any) { toast(e.detail ?? 'Xato', 'danger') }
+}
+</script>
+
+<template>
+  <UiDrawer :open="!!f" :title="f?.id ? 'Standartni tahrirlash' : 'Yangi standart'" width="680px" @close="emit('close')">
+    <template v-if="f">
+      <UiInput v-model="f.title" label="Nomi" placeholder="Masalan: Qo'l yuvish qoidasi" />
+      <div class="g2">
+        <UiSelect :model-value="f.space_id" label="Bo'lim" :options="spaceOpts" @update:model-value="(v) => (f.space_id = v)" />
+        <label class="fld"><span>Mavzu</span><input v-model="f.category" list="kb-topics" maxlength="60" placeholder="Gigiyena, Intizom, Smena…" /><datalist id="kb-topics"><option v-for="c in topics" :key="c" :value="c" /></datalist></label>
+      </div>
+      <div v-if="topics.length" class="cq"><button v-for="c in topics" :key="c" type="button" :class="{ on: f.category === c }" :style="{ '--cc': catColor(c) }" @click="f.category = c"><i></i>{{ c }}</button></div>
+      <UiSelect :model-value="f.responsible_id ?? ''" label="Mas'ul" :options="userOpts" @update:model-value="(v) => (f.responsible_id = v || null)" />
+
+      <div class="sh"><b>Matn</b><small>Har qadam — bitta aniq harakat. Uzun standartni sarlavhalar bilan qismlarga bo'ling. Ko'p qatorli matnni qo'ysangiz, o'zi qadamlarga bo'linadi.</small></div>
+      <ol class="ed">
+        <li v-for="(r, k) in f.rows" :key="k" :class="{ h: r.h }">
+          <button type="button" class="n" :title="r.h ? 'Qadamga aylantirish' : 'Sarlavhaga aylantirish'" :aria-label="r.h ? 'Qadamga aylantirish' : 'Sarlavhaga aylantirish'" @click="r.h = !r.h">{{ r.h ? 'H' : stepNo(k) }}</button>
+          <textarea v-model="r.text" rows="1" :placeholder="r.h ? 'Sarlavha, masalan: Smena boshida' : k === 0 ? 'Masalan: Ishni boshlashdan oldin qo\'lni 20 soniya sovun bilan yuving' : 'Keyingi qadam'" @paste="pasteRows(k, $event)" @keydown.enter.exact.prevent="addRow(k)"></textarea>
+          <span class="ea">
+            <button type="button" :disabled="k === 0" aria-label="Yuqoriga" @click="moveRow(k, -1)">↑</button>
+            <button type="button" :disabled="k === f.rows.length - 1" aria-label="Pastga" @click="moveRow(k, 1)">↓</button>
+            <button type="button" :disabled="f.rows.length === 1" aria-label="O'chirish" @click="f.rows.splice(k, 1)"><UiIcon name="x" :size="14" /></button>
+          </span>
+        </li>
+      </ol>
+      <div class="addr">
+        <UiButton variant="ghost" size="s" @click="addRow()"><UiIcon name="plus" :size="14" /> Qadam</UiButton>
+        <UiButton variant="ghost" size="s" @click="addRow(undefined, true)"><UiIcon name="plus" :size="14" /> Sarlavha</UiButton>
+      </div>
+
+      <div class="sh"><b>Rasm, video yoki PDF</b><small>ixtiyoriy — masalan to'g'ri bajarish videosi</small></div>
+      <MediaView v-if="f.file_view && !pending" :media="f.file_view" label="Joriy materialni ochish" />
+      <UiDropzone accept="image/*,video/*,application/pdf" :label="pending ? '✓ ' + pending.name : 'Fayl yuklash'" @files="(x) => (pending = x[0])" />
+      <UiInput v-model="f.file_url" placeholder="yoki havola: Google Drive, YouTube, PDF manzili" />
+      <div v-if="upPct !== null" class="upb"><i :style="{ width: upPct + '%' }"></i></div>
+
+      <div class="sh"><b>Kim tanishishi kerak</b></div>
+      <AudiencePicker v-model="aud" :meta="meta" />
+
+      <div class="dft"><UiToggle v-model="f.is_draft" label="Qoralama — xodimlar hali ko'rmaydi" /></div>
+      <p v-if="f.id && !f.is_draft" class="hint">Qoidaning mazmuni o'zgargan bo'lsa, saqlagach «Yangi versiya» tugmasini bosing — hamma qaytadan tanishib chiqadi.</p>
+    </template>
+    <template #footer>
+      <UiButton v-if="f?.id" variant="danger" aria-label="O'chirish" @click="remove"><UiIcon name="trash" :size="14" /></UiButton><span style="flex: 1"></span>
+      <UiButton variant="ghost" @click="emit('close')">Bekor</UiButton><UiButton variant="brand" :loading="saving" @click="save">Saqlash</UiButton>
+    </template>
+  </UiDrawer>
+</template>
+
+<style scoped>
+.g2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.fld { display: flex; flex-direction: column; gap: 6px; font-size: var(--fs-s); font-weight: 600; color: var(--ink-2); min-width: 0; }
+.fld input { min-height: var(--touch); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); padding: 0 12px; font: inherit; min-width: 0; }
+.fld input:focus { outline: 0; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-tint); }
+.cq { display: flex; gap: 6px; flex-wrap: wrap; margin-top: -4px; }
+.cq button { --cc: var(--accent); display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 11px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); font: inherit; font-size: var(--fs-s); font-weight: 700; cursor: pointer; }
+.cq button i { width: 7px; height: 7px; border-radius: 50%; background: var(--cc); }
+.cq button.on { background: color-mix(in srgb, var(--cc) 14%, var(--surface)); border-color: color-mix(in srgb, var(--cc) 45%, var(--line)); color: var(--ink); }
+.sh { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; } .sh b { font-size: var(--fs-b); } .sh small { color: var(--muted); font-size: var(--fs-s); line-height: 1.4; }
+.ed { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ed li { display: flex; gap: 8px; align-items: flex-start; }
+.ed .n { flex-shrink: 0; width: 30px; height: 30px; margin-top: 5px; border-radius: 9px; border: 0; display: grid; place-items: center; font: inherit; font-weight: 800; font-size: var(--fs-m); color: #fff; background: var(--grad); cursor: pointer; }
+.ed li.h .n { background: var(--surface-3); color: var(--ink); border: 1px solid var(--line); }
+.ed textarea { flex: 1; min-width: 0; min-height: 40px; field-sizing: content; resize: vertical; padding: 9px 12px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; line-height: 1.45; }
+.ed li.h textarea { font-weight: 800; background: var(--surface-2); }
+.ed textarea:focus { outline: 0; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-tint); }
+.ea { display: flex; gap: 2px; margin-top: 5px; flex-shrink: 0; }
+.ea button { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); cursor: pointer; display: grid; place-items: center; font: inherit; }
+.ea button:disabled { opacity: .35; cursor: default; }
+.addr { display: flex; gap: 8px; flex-wrap: wrap; }
+.upb { height: 6px; border-radius: 4px; background: var(--surface-3); overflow: hidden; } .upb i { display: block; height: 100%; background: var(--accent); transition: width .2s; }
+.dft { padding: 10px 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line-2); }
+.hint { margin: 0; font-size: var(--fs-s); color: var(--ink-2); line-height: 1.45; }
+@media (max-width: 600px) { .g2 { grid-template-columns: minmax(0, 1fr); } .ea button { width: 28px; } }
+</style>

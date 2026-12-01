@@ -336,11 +336,11 @@ def section_dashboard(request, code: str, days: int = 7, branch_id: int | None =
                 from modules.training import services as tr
                 from modules.training.models import Standard, StandardAck
                 rows = []
-                for s in Standard.objects.all():
+                for s in Standard.objects.filter(is_active=True, is_draft=False):
                     aud = len(tr.audience_users(s)) or 1
-                    a = StandardAck.objects.filter(standard=s).count()
+                    a = StandardAck.objects.filter(standard=s, version=s.version).count()
                     rows.append({"label": s.title, "value": round(100 * a / aud), "display": f"{round(100 * a / aud)}%", "sub": f"{a} / {aud} imzo"})
-                return {"type": "rank", "title": "Standartlar bilan tanishish", "sub": "imzo qo'yganlar ulushi", "rows": rows, "route": "/training?tab=standards"}
+                return {"type": "rank", "title": "Standartlar bilan tanishish", "sub": "imzo qo'yganlar ulushi", "rows": rows, "route": "/kb"}
             add(stds)
 
     # ================================================================== VAZIFA VA LOYIHALAR
