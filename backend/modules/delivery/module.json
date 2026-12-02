@@ -1,0 +1,19 @@
+{
+  "code": "delivery",
+  "name": {"uz": "Yetkazib berish", "ru": "Доставка", "en": "Delivery"},
+  "version": "1.0.0", "phase": 10, "implemented": true, "order": 14,
+  "depends": ["pos"],
+  "permissions": ["delivery.view", "delivery.manage", "delivery.courier", "delivery.*"],
+  "nav": [
+    {"route": "/delivery", "label": {"uz": "Yetkazib berish", "ru": "Доставка", "en": "Delivery"}, "icon": "truck", "order": 14, "perm": "delivery.view"},
+    {"route": "/courier", "label": {"uz": "Mening buyurtmalarim", "ru": "Мои заказы", "en": "My deliveries"}, "icon": "truck", "order": 15, "perm": "delivery.courier"}
+  ],
+  "settings_schema": {
+    "type": "object",
+    "properties": {
+      "promise_min": {"type": "integer", "title": "Mijozga va'da qilinadigan vaqt, daqiqa", "default": 45},
+      "route_min": {"type": "integer", "title": "Bir tomonga o'rtacha yo'l, daqiqa (kuryer qachon qaytishini hisoblash uchun)", "default": 15},
+      "fee": {"type": "integer", "title": "Yetkazib berish narxi, so'm", "default": 0}
+    }
+  }
+}

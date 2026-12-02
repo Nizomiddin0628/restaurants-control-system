@@ -74,3 +74,44 @@ def seed_demo_guest(tenant) -> int:
                 Feedback.objects.filter(pk=f.pk).update(created_at=at)
                 made += 1
     return made
+
+
+def live_fill(tenant, since, now) -> int:
+    """Jonli demo: har kuni har filialga 2–7 ta yangi fikr (bugun — hozirgi soatgacha bo'lgan qismi); 2 kundan eski ochiq shikoyatlar hal qilinadi."""
+    local = timezone.localtime(now)
+    today = local.date()
+    boss = User.objects.filter(memberships__role__code="owner").first()
+    made = 0
+    for bi, b in enumerate(Branch.objects.filter(deleted_at__isnull=True, is_active=True).order_by("id")[:3]):
+        pts = list(QrPoint.objects.filter(branch=b, is_active=True))
+        if not pts:
+            continue
+        weights = [[62, 26, 7, 3, 2], [67, 24, 5, 3, 1], [52, 27, 11, 6, 4]][bi % 3]
+        day = max(since, today - timedelta(days=45))
+        while day <= today:
+            rnd = random.Random(f"{tenant.schema_name}:fb:{b.pk}:{day}")
+            target = rnd.randint(2, 7)
+            if day == today:
+                target = int(target * max(0.0, min(1.0, (local.hour + local.minute / 60 - 11) / 12)))
+            have = Feedback.objects.filter(branch=b, created_at__date=day).count()
+            for _ in range(max(0, target - have)):
+                at = timezone.make_aware(datetime.combine(day, time(rnd.randint(11, 22), rnd.randint(0, 59))))
+                if at >= now:
+                    at = now - timedelta(minutes=rnd.randint(3, 50))
+                rating = rnd.choices([5, 4, 3, 2, 1], weights=weights)[0]
+                p = rnd.choice(pts)
+                contact = rating <= 3 and rnd.random() < .6
+                f = Feedback.objects.create(
+                    branch=b, point=p, place=p.label, rating=rating, source=Source.QR, comment=rnd.choice(GOOD if rating >= 4 else MID if rating == 3 else BAD),
+                    aspects={c: max(1, min(5, rating + rnd.choice([-1, 0, 0, 0, 1]))) for c in ("food", "service", "clean", "speed")} if rnd.random() < .7 else {},
+                    name=rnd.choice(NAMES) if contact else "", phone=f"+99890{rnd.randint(1000000, 9999999)}" if contact else "",
+                    status=Status.NEW if rating <= 3 else Status.DONE)
+                Feedback.objects.filter(pk=f.pk).update(created_at=at)
+                made += 1
+            day += timedelta(days=1)
+    rnd = random.Random(f"{tenant.schema_name}:fbfix:{today}")
+    for f in Feedback.objects.filter(rating__lte=3, created_at__lt=now - timedelta(days=2)).exclude(status=Status.DONE):
+        f.status, f.resolution, f.resolved_by = Status.DONE, rnd.choice(FIXES), boss
+        f.resolved_at = min(now, f.created_at + timedelta(hours=rnd.randint(2, 30)))
+        f.save(update_fields=["status", "resolution", "resolved_by", "resolved_at", "updated_at"])
+    return made

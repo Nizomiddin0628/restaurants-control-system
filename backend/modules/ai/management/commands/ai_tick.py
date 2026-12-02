@@ -28,6 +28,19 @@ class Command(BaseCommand):
         qs = Tenant.objects.exclude(schema_name="public").filter(is_active=True)
         if o["slug"]:
             qs = qs.filter(slug=o["slug"])
+        from public.live import is_live
+        from public.live import tick as live_tick
+        for t in qs:                              # jonli demo: namuna restoranda hayot o'zi davom etadi (faqat demo_live yoqilganlarda)
+            if not is_live(t):
+                continue
+            with schema_context(t.schema_name):
+                connection.set_tenant(t)
+                try:
+                    r = live_tick(t, force=True)
+                    if r:
+                        self.stdout.write(f"{t.slug}: jonli demo — " + ", ".join(f"{k} {v}" for k, v in r.items() if v))
+                except Exception as e:
+                    self.stderr.write(f"{t.slug}: jonli demo — {e}")
         for t in qs:                              # vazifalar va chek-listlar: har restoranda (AI yoqilmagan bo'lsa ham)
             if not t.module_enabled("tasks"):
                 continue

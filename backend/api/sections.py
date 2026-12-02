@@ -89,6 +89,12 @@ def sections(request, branch_id: int | None = None, period: str = "today") -> di
             act = S(Ticket.objects.exclude(status__in=["served", "cancelled"]), "order__branch")
             ready = act.filter(status="ready").count()
             rows.append(_k("Oshxonada hozir", act.count(), f"{ready} tasi tayyor — olib chiqish kerak" if ready else "hammasi jarayonda", "warn" if ready else "", "/kds", "👨‍🍳"))
+        if "delivery" in on and can("delivery.view"):
+            from modules.delivery.models import ACTIVE, Courier, Delivery
+            dq = S(Delivery.objects.filter(status__in=ACTIVE))
+            late = dq.filter(promised_at__lt=timezone.now()).count()
+            free = S(Courier.objects.filter(is_active=True, state="queue")).count()
+            rows.append(_k("Yetkazilmoqda", dq.count(), f"{late} tasi kechikmoqda" if late else f"navbatda {free} kuryer", "bad" if late else "", "/delivery", "🛵"))
         if "tables" in on:
             from modules.tables.models import Table, TableSession
             busy = L(TableSession.objects.filter(closed_at__isnull=True), "table__branch").count()

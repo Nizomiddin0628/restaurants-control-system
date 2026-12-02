@@ -1,7 +1,7 @@
 """
 «Jonli demo» — namuna restoranlarda vaqt o'tgani sari hayot o'zi davom etadi (xuddi haqiqiy restoran ishlayotgandek).
 
-Har gal panel ochilganda (ko'pi bilan 4 daqiqada bir marta) oxirgi holatdan hozirgacha bo'lgan bo'shliq to'ldiriladi:
+Har 5 daqiqada (serverdagi `ai_tick` timer) oxirgi holatdan hozirgacha bo'lgan bo'shliq to'ldiriladi:
   • kassa: kun/soat bo'yicha real taqsimotda cheklar (filial, zal/olib ketish/yetkazish, to'lov usuli — tarixdagi ulushlarda),
            mijozlar kartasi va bonus, ~1% bekor qilingan, kassa smenalari;
   • ombor: sotilgan taomlar tex-karta bo'yicha xomashyoni kamaytiradi → kam qolsa vazifa ochiladi;
@@ -9,9 +9,11 @@ Har gal panel ochilganda (ko'pi bilan 4 daqiqada bir marta) oxirgi holatdan hozi
   • hozir: oshxona ekranida 3–6 ta faol buyurtma, zalda band stollar;
   • xodimlar: smena jadvali va davomat (kechikishlar bilan);
   • bron: bugun va keyingi kunlarga bronlar; moliya: oy boshida ijara/kommunal/soliq; oylik varaqlari;
-  • loyihalar: muddati o'tgan vazifalarning ko'pi bajariladi.
+  • loyihalar: muddati o'tgan vazifalarning ko'pi bajariladi;
+  • yetkazib berish: taxtadagi buyurtmalar bosqichma-bosqich siljiydi, kuryerlar navbati; mehmonlar fikri: har kuni yangi baholar,
+    eski shikoyatlar yopiladi; kirish tarixi; chek-listlar (soatiga), haftalik audit; aktivlarda ta'mir arizalari.
 Faqat `tenant.settings["demo_live"] = True` bo'lgan restoranlarda ishlaydi (haqiqiy mijozlarga hech qachon tegmaydi).
-Yoqish: python manage.py demo_live --slug namuna --on
+Yoqish: python manage.py demo_live --slug namuna --on   (deploy/install.sh har o'rnatishda namuna uchun yoqadi)
 """
 from __future__ import annotations
 
@@ -94,6 +96,14 @@ def _run(t, now: datetime) -> dict:
         _payables(now)
         _daily_work(t, now, rnd)
         _learning(t, now, rnd)
+    for name, fn in (("delivery", _delivery), ("guest", _guest), ("logins", _logins), ("control", _control), ("repairs", _repairs)):
+        try:                                             # har biri alohida: bittasi xato bersa, qolganlari va savdo saqlanadi
+            with transaction.atomic():
+                r = fn(t, start, now, rnd)
+            if r:
+                out[name] += r
+        except Exception:
+            log.exception("live: %s", name)
     return dict(out)
 
 
@@ -603,6 +613,103 @@ def _daily_work(t, now: datetime, rnd):
         create_task(_Req(), title=title, description="Xodim tomonidan qayd etilgan (jonli demo).",
                     category=TaskCategory.objects.filter(code=cat).first(), assignee=rnd.choice(staff),
                     due_at=now + timedelta(hours=rnd.choice([4, 8, 24])))
+
+
+# ------------------------------------------------------------------ yangi bo'limlar (v60): yetkazish, mehmon fikri, kirishlar, nazorat, ta'mir
+def _delivery(t, start: datetime, now: datetime, rnd) -> int:
+    """Yetkazib berish: o'tgan cheklar uchun tarix, hozirgi taxta har tick'da bir qadam oldinga siljiydi."""
+    if "delivery" not in (t.enabled_modules or []):
+        return 0
+    from modules.delivery import demo
+    demo.ensure_couriers()
+    n = demo.backfill(t, start - timedelta(days=1), rnd)
+    r = demo.live_now(t, now, rnd)
+    return n + r.get("new", 0)
+
+
+def _guest(t, start: datetime, now: datetime, rnd) -> int:
+    """Mehmonlar fikri: har kuni har filialga bir nechta yangi baho; eski shikoyatlar hal qilinadi."""
+    if "guest" not in (t.enabled_modules or []):
+        return 0
+    from modules.guest.demo import live_fill
+    return live_fill(t, start.date(), now)
+
+
+def _logins(t, start: datetime, now: datetime, rnd) -> int:
+    """Kirish tarixi: har kuni bir necha xodim odatdagi qurilmasidan kiradi («Xavfsizlik» sahifasi bo'sh turmasin)."""
+    from core.models import LoginEvent, User
+    users = list(User.objects.filter(is_active=True, memberships__is_active=True).exclude(memberships__role__code="platform_support").distinct().order_by("created_at")[:14])
+    if not users:
+        return 0
+    devs = ["Chrome · Windows", "Safari · iPhone", "Chrome · Android", "Chrome · Mac", "Yandex · Android"]
+    made = 0
+    day = max(start.date(), now.date() - timedelta(days=14))
+    while day <= now.date():
+        if not LoginEvent.objects.filter(at__date=day, ip__startswith="84.54.").exists():
+            r = random.Random(f"{t.schema_name}:login:{day}")
+            for u in r.sample(users[:-1] or users, k=min(len(users[:-1] or users), r.randint(4, 8))):   # oxirgisi — «uzoq kirmagan» bo'lib qoladi
+                at = _at(day, r.randint(8, 21), r.randint(0, 59))
+                if at >= now:
+                    continue
+                i = users.index(u)
+                e = LoginEvent.objects.create(user=u, method=r.choice(["telegram", "telegram", "telegram", "password"]), device=devs[i % len(devs)],
+                                              ip=f"84.54.{70 + i}.{r.randint(2, 250)}")
+                LoginEvent.objects.filter(pk=e.pk).update(at=at)
+                made += 1
+        day += timedelta(days=1)
+    return made
+
+
+def _control(t, start: datetime, now: datetime, rnd) -> int:
+    """Chek-listlar soatiga bir marta «hozirgi vaqt»ga keltiriladi; haftada bir marta navbatdagi filialda audit o'tkaziladi."""
+    if "tasks" not in (t.enabled_modules or []):
+        return 0
+    n = 0
+    if cache.add(f"live:cl:{t.schema_name}:{now:%Y%m%d%H}", 1, 3600):
+        from public.demo_fill import simulate_checklists
+        n += simulate_checklists(now) or 0
+    from core.models import Branch, User
+    from modules.tasks import audit as svc
+    from modules.tasks.models import Audit, AuditForm
+    form = AuditForm.objects.order_by("id").first()
+    branches = list(Branch.objects.filter(deleted_at__isnull=True, is_active=True).order_by("id")[:3])
+    if form is None or not branches or Audit.objects.filter(created_at__gte=now - timedelta(days=6)).exists() or not (11 <= now.hour < 20):
+        return n
+    auditor = (User.objects.filter(memberships__role__code="manager", memberships__is_active=True).first() or User.objects.filter(memberships__role__code="owner").first())
+    a = svc.start(form, branches[now.isocalendar()[1] % len(branches)], auditor, now.date())
+    for r in a.results.all():
+        r.result = "fail" if rnd.random() < 0.14 else "ok"
+        if r.result == "fail":
+            r.comment = rnd.choice(["Belgilangan joyda emas", "Tozalash jadvali to'ldirilmagan", "Yorliq (sana) yo'q", "Forma to'liq emas"])
+        r.save(update_fields=["result", "comment"])
+    a.summary = "Haftalik tekshiruv. Kamchiliklar bo'yicha vazifalar ochildi."
+    a.save(update_fields=["summary"])
+    svc.finish(a)
+    return n + 1
+
+
+REPAIRS = [("Sovutmayapti, kompressor shovqin qilyapti", "Texno Oshxona Servis"), ("Qizdirish elementi ishlamayapti", "Usta Baxtiyor"),
+           ("Chek chiqarmayapti", "IT Servis"), ("Suv oqyapti, zichlagich almashtirish kerak", "Usta Baxtiyor"), ("O't olishi sust", "Gaz servis")]
+
+
+def _repairs(t, start: datetime, now: datetime, rnd) -> int:
+    """Aktivlar: 3 kundan eski ta'mirlar yopiladi, 5 kunda bir marta yangi nosozlik tushadi."""
+    if "assets" not in (t.enabled_modules or []):
+        return 0
+    from core.models import User
+    from modules.assets import services as asv
+    from modules.assets.models import Asset, Repair, RepairStatus
+    today = now.date()
+    for r in Repair.objects.filter(status=RepairStatus.OPEN, opened_at__lt=today - timedelta(days=3)):
+        asv.close_repair(r, cost=rnd.choice([0, 180_000, 350_000, 620_000]), note="Tuzatildi, sinovdan o'tdi", day=today - timedelta(days=rnd.randint(0, 1)))
+    if Repair.objects.filter(opened_at__gte=today - timedelta(days=4)).exists():
+        return 0
+    a = Asset.objects.filter(status="in_use", category__code__in=["OSH", "IT", "SAN"]).order_by("?").first()
+    if a is None:
+        return 0
+    problem, vendor = rnd.choice(REPAIRS)
+    asv.open_repair(a, problem, User.objects.filter(memberships__role__code="manager").first(), vendor, today)
+    return 1
 
 
 # ------------------------------------------------------------------ o'qitish: xodimlar kursni asta-sekin o'tadi

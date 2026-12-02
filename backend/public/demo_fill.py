@@ -7,6 +7,7 @@ Har qadam bir marta bajariladi: tenant.settings["demo_fill"][<qadam>] = True. Ha
 
 Qadamlar:
   standards — standartlar qadamma-qadam matn bilan (10 ta), versiyalar, kim tanishgani (bir qismi hali tanishmagan)
+  delivery  — yetkazib berish: kuryerlar, 30 kunlik tarix, hozirgi faol buyurtmalar (jonli demo yangilab turadi)
   logins    — xodimlarning kirish tarixi («Xavfsizlik» sahifasi uchun)
   guest     — mehmonlar fikri: stollarga QR, 45 kunlik baho va fikrlar, hal qilingan va ochiq shikoyatlar
   assets    — investitsiya va aktivlar: 3 filial, ~40 xil aktiv, ochilish xarajatlari, topshirish/qayta qabul dalolatnomalari
@@ -479,7 +480,20 @@ def _logins() -> int:
     return made
 
 
-STEPS = ("standards", "audit", "support", "tasks", "site", "kb", "audits", "checklists", "assets", "guest", "logins")
+# ------------------------------------------------------------------ yetkazib berish
+def _delivery(tenant) -> int:
+    """Modulni yoqadi; kuryerlar, 30 kunlik yetkazish tarixi va hozirgi faol buyurtmalar."""
+    from public.services import set_modules
+    if "delivery" not in (tenant.enabled_modules or []):
+        set_modules(tenant, [*tenant.enabled_modules, "delivery"])
+    from django.db import transaction
+
+    from modules.delivery.demo import seed_demo_delivery
+    with transaction.atomic():
+        return seed_demo_delivery(tenant)
+
+
+STEPS = ("standards", "audit", "support", "tasks", "site", "kb", "audits", "checklists", "assets", "guest", "logins", "delivery")
 
 
 def fill(tenant, *, seed: int = 11, steps: tuple = STEPS) -> dict:
@@ -514,6 +528,8 @@ def fill(tenant, *, seed: int = 11, steps: tuple = STEPS) -> dict:
             out[step] = _guest(tenant)
         elif step == "logins":
             out[step] = _logins()
+        elif step == "delivery":
+            out[step] = _delivery(tenant)
         done[step] = True
         # har qadamdan keyin darhol belgilanadi — keyingi qadamda xato bo'lsa ham bajarilgani takrorlanmaydi
         settings = dict(tenant.settings or {})

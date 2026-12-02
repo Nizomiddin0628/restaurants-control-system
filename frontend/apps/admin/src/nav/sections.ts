@@ -14,8 +14,8 @@ export type Section = { code: string; title: string; icon: string; emoji: string
 export type SectionView = Section & { items: (NavItem & { desc: string })[] }
 
 export const SECTIONS: Section[] = [
-  { code: 'sales', title: 'Savdo va xizmat', icon: 'receipt', emoji: '💳', color: '#F97316', desc: 'Kassa, oshxona ekrani, zal va bron',
-    routes: ['/pos', '/kds', '/tables', '/reservations', '/delivery'] },
+  { code: 'sales', title: 'Savdo va xizmat', icon: 'receipt', emoji: '💳', color: '#F97316', desc: 'Kassa, yetkazib berish, oshxona ekrani, zal va bron',
+    routes: ['/pos', '/delivery', '/courier', '/kds', '/tables', '/reservations'] },
   { code: 'menu', title: 'Menyu', icon: 'book', emoji: '🍽️', color: '#EC4899', desc: 'Taomlar, narxlar, stop-list, eng ko\'p sotilganlar',
     routes: ['/catalog'] },
   { code: 'clients', title: 'Mijozlar va marketing', icon: 'star', emoji: '❤️', color: '#F43F5E', desc: 'Mijozlar va bonus, mehmonlar fikri, Telegram bot, sayt',
@@ -49,7 +49,8 @@ export const DESC: Record<string, string> = {
   '/kds': 'Oshpazlar uchun buyurtmalar ekrani',
   '/tables': 'Zal xaritasi, stollar holati, ofitsiantlar',
   '/reservations': 'Stol bron qilish va navbat',
-  '/delivery': 'Yetkazib berish buyurtmalari va kuryerlar',
+  '/delivery': 'Telefon buyurtmasi, kuryerlar navbati, yetkazish vaqti va tarix',
+  '/courier': "Kuryer: qo'limdagi buyurtmalar, manzil, «Yetkazdim»",
   '/catalog': 'Taomlar, narxlar, qo\'shimchalar, stop-list',
   '/crm': 'Mijozlar bazasi, keshbek, promo-kodlar',
   '/guest': 'Stoldagi QR kod orqali baho va fikr, shikoyatlarni hal qilish',

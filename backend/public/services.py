@@ -23,8 +23,8 @@ from .models import Domain, Plan, Tenant
 SYSTEM_ROLES = [
     ("owner", "Superadmin (egasi)", ["*"]),
     ("general_manager", "Bosh menejer", ["*"]),
-    ("manager", "Filial menejeri (admin)", ["core.users.manage", "core.dashboard.view", "catalog.*", "cms.view", "core.branches.manage", "core.settings.view", "finance.*", "pos.*", "kds.*", "inventory.*", "hr.*", "tasks.*", "tables.*", "reservations.*", "payments.view", "training.*", "telegram.*", "crm.*", "forecast.*", "ops.*", "procurement.*", "projects.*", "assets.view", "assets.count", "guest.*"]),
-    ("cashier", "Kassir", ["procurement.buy", "procurement.pay", "crm.view", "pos.sell", "pos.shift", "catalog.view", "tasks.view", "tasks.create", "hr.view", "tables.view", "tables.serve", "reservations.view", "reservations.manage"]),
+    ("manager", "Filial menejeri (admin)", ["core.users.manage", "core.dashboard.view", "catalog.*", "cms.view", "core.branches.manage", "core.settings.view", "finance.*", "pos.*", "kds.*", "inventory.*", "hr.*", "tasks.*", "tables.*", "reservations.*", "payments.view", "training.*", "telegram.*", "crm.*", "forecast.*", "ops.*", "procurement.*", "projects.*", "assets.view", "assets.count", "guest.*", "delivery.*"]),
+    ("cashier", "Kassir", ["procurement.buy", "procurement.pay", "crm.view", "pos.sell", "pos.shift", "catalog.view", "tasks.view", "tasks.create", "hr.view", "tables.view", "tables.serve", "reservations.view", "reservations.manage", "delivery.view", "delivery.manage"]),
     ("waiter", "Ofitsiant", ["crm.view", "tables.view", "tables.serve", "reservations.view", "reservations.manage", "pos.sell", "catalog.view", "kds.view", "tasks.view", "tasks.create", "hr.view"]),
     ("cook", "Oshpaz", ["kds.view", "kds.cook", "catalog.view", "inventory.view", "forecast.view", "tasks.view", "tasks.create", "hr.view"]),
     ("courier", "Kuryer", ["delivery.courier", "tasks.view", "tasks.create", "hr.view"]),

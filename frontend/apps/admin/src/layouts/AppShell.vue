@@ -75,6 +75,7 @@ function goFound() { const f = found.value[0]; if (f) { router.push(f.route); q.
 // ---------- nishonchalar: e'tibor kerak bo'lgan sonlar (/dashboard/sections, bugun)
 type Badge = { v: string; tone: 'bad' | 'warn' | 'info' }
 const RULES: { route: string; sec: string; label: string; always?: 'info' }[] = [
+  { route: '/delivery', sec: 'sales', label: 'Yetkazilmoqda' },
   { route: '/kds', sec: 'sales', label: 'Oshxonada hozir' },
   { route: '/tables', sec: 'sales', label: 'Band stollar', always: 'info' },
   { route: '/reservations', sec: 'sales', label: 'Bugungi bronlar', always: 'info' },
