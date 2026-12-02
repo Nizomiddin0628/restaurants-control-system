@@ -184,3 +184,27 @@ def test_late_alert_once_and_module_off(api, setup, tenant):
     from public.services import set_modules
     set_modules(tenant, [m for m in tenant.enabled_modules if m != "shift"])
     assert api.get(f"{B}/board").status_code == 404
+
+
+@pytest.mark.django_db
+def test_demo_history_keeps_existing_past_plans(setup, tenant):
+    """Serverdagi holat: eski xodimning o'tgan kunlarga rejasi bor, lekin davomati yo'q (jonli demo hali yurmagan) —
+    demo tarixi yangi reja yaratmay, bor rejaga davomat yozishi kerak (oldin unique xatosi bilan to'xtardi)."""
+    from modules.hr.models import Attendance, Employee, ShiftPlan
+    from modules.shift import demo
+    with schema_context("lazzat"):
+        e = Employee.objects.get(pk=setup["wait"])
+        Employee.objects.filter(pk=e.pk).update(hire_date=timezone.localdate() - timedelta(days=60))
+        e.refresh_from_db()
+        made = 0
+        for k in range(1, 11):
+            d = timezone.localdate() - timedelta(days=k)
+            p = demo.pattern(e, d)
+            if p:
+                ShiftPlan.objects.create(employee=e, branch=e.branch, date=d, start=p[0], end=p[1])
+                made += 1
+        assert made > 0
+        before = ShiftPlan.objects.filter(employee=e, date__lt=timezone.localdate()).count()
+        demo.history(tenant, days=10)
+        assert ShiftPlan.objects.filter(employee=e, date__lt=timezone.localdate()).count() == before
+        assert Attendance.objects.filter(employee=e, check_in__date__lt=timezone.localdate()).exists()

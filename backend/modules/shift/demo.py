@@ -154,13 +154,16 @@ def history(tenant, days: int = 30) -> int:
         fresh = not Attendance.objects.filter(employee=e, check_in__date__lt=today).exists()
         for k in range(days, 0, -1):
             d = today - timedelta(days=k)
-            if fresh:                                      # yangi qo'shilgan xodim: o'tgan kunlar rejasi va davomati
-                p = pattern(e, d)
-                if not p:
-                    continue
+            if fresh:                                      # davomati yo'q xodim: o'tgan kunlar rejasi va davomati
                 if d < e.hire_date:
                     continue
-                sp = ShiftPlan.objects.create(employee=e, branch=e.branch, date=d, start=p[0], end=p[1])
+                # eski xodimning o'sha kunga rejasi bo'lishi mumkin (jonli demo hali yurmagan server) — ustiga yangisini yaratmaymiz
+                sp = ShiftPlan.objects.filter(employee=e, date=d).order_by("start").first()
+                if sp is None:
+                    p = pattern(e, d)
+                    if not p:
+                        continue
+                    sp = ShiftPlan.objects.create(employee=e, branch=e.branch, date=d, start=p[0], end=p[1])
                 a0, b0 = _close_at(sp)
                 if r.random() < 0.035:
                     Duty.objects.get_or_create(employee=e, date=d, defaults={"branch": e.branch, "absence": r.choice([Absence.SICK, Absence.SICK, Absence.NOSHOW])})
