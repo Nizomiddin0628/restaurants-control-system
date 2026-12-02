@@ -7,6 +7,7 @@ export const router = createRouter({
     { path: '/login', component: () => import('@/views/LoginView.vue'), meta: { public: true } },
     // chop etish sahifalari — panel ramkasisiz (A4): dalolatnoma va QR yorliqlar
     { path: '/print/act/:id', component: () => import('@/views/PrintActView.vue'), meta: { title: 'Dalolatnoma' } },
+    { path: '/print/guest-qr', component: () => import('@/views/PrintGuestQrView.vue'), meta: { title: 'Fikr uchun QR kodlar' } },
     { path: '/print/labels', component: () => import('@/views/PrintLabelsView.vue'), meta: { title: 'QR yorliqlar' } },
     {
       path: '/', component: () => import('@/layouts/AppShell.vue'),
@@ -48,6 +49,7 @@ export const router = createRouter({
         // dalolatnoma tomoni (direktor) bo'lim menyusisiz ham o'z dalolatnomasini ochadi — ruxsatni server tekshiradi
         { path: 'assets/count/:id', name: 'asset-count', component: () => import('@/views/AssetCountView.vue'), meta: { title: 'Dalolatnoma' } },
         { path: 'kb', name: 'kb', component: () => import('@/views/KbView.vue'), meta: { module: 'training', title: 'Bilimlar bazasi' } },
+        { path: 'guest', name: 'guest', component: () => import('@/views/GuestView.vue'), meta: { module: 'guest', title: 'Mehmonlar fikri' } },
         { path: 'crm', name: 'crm', component: () => import('@/views/CrmView.vue'), meta: { module: 'crm', title: 'Mijozlar va bonus' } },
         { path: 'telegram', name: 'telegram', component: () => import('@/views/TelegramView.vue'), meta: { module: 'telegram' } },
         { path: 'site', name: 'site', component: () => import('@/views/SiteView.vue'), meta: { module: 'cms' } },
@@ -56,6 +58,8 @@ export const router = createRouter({
         { path: 'modules', name: 'modules', component: () => import('@/views/ModulesView.vue'), meta: { perm: 'core.modules.manage' } },
         { path: 'settings', name: 'settings', component: () => import('@/views/SettingsView.vue') },
         { path: 'support', name: 'support', component: () => import('@/views/SupportView.vue'), meta: { title: 'Yordam va platforma', perm: 'core.settings.view' } },
+        { path: 'security', name: 'security', component: () => import('@/views/SecurityView.vue'), meta: { title: 'Xavfsizlik', perm: 'core.users.manage' } },
+        { path: 'integrations', name: 'integrations', component: () => import('@/views/IntegrationsView.vue'), meta: { title: 'Integratsiyalar', perm: 'core.settings.view' } },
         { path: 'audit', name: 'audit', component: () => import('@/views/AuditView.vue'), meta: { title: "O'zgarishlar tarixi", perm: 'core.settings.view' } },
         { path: ':pathMatch(.*)*', redirect: '/' },
       ],

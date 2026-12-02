@@ -1,0 +1,80 @@
+{% extends "site/base.html" %}
+{% block title %}{{ T.title }} — {{ site.title|default:tenant.name }}{% endblock %}
+{% block head %}<meta name="robots" content="noindex">
+<style>
+  .fb { min-height: 100dvh; display: flex; flex-direction: column; align-items: center; padding: 20px 16px 32px; gap: 16px; }
+  .fb-brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.05rem; text-decoration: none; color: var(--ink); }
+  .fb-brand img, .fb-brand .logo { width: 40px; height: 40px; border-radius: 12px; object-fit: cover; }
+  .fb-card { width: 100%; max-width: 30rem; background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 22px 20px; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 10px 30px rgba(0, 0, 0, .06); }
+  .fb-card h1 { margin: 0; font-size: 1.45rem; line-height: 1.2; letter-spacing: -.01em; text-align: center; }
+  .fb-card p { margin: 0; color: var(--muted); text-align: center; line-height: 1.45; }
+  .fb-place { align-self: center; padding: 5px 14px; border-radius: 999px; background: var(--tint); font-weight: 700; font-size: .9rem; }
+  .fb-lbl { font-weight: 800; font-size: .95rem; text-align: center; }
+  .fb-stars { display: flex; flex-direction: row-reverse; justify-content: center; gap: 4px; }
+  .fb-stars input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .fb-stars label { font-size: 3rem; line-height: 1; color: color-mix(in srgb, var(--muted) 38%, var(--surface)); cursor: pointer; padding: 2px 4px; transition: transform .12s, color .12s; -webkit-tap-highlight-color: transparent; }
+  .fb-stars label:active { transform: scale(1.15); }
+  .fb-stars input:checked ~ label, .fb-stars label:hover, .fb-stars label:hover ~ label { color: var(--primary); }
+  .fb-stars input:focus-visible + label { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+  .fb-asp { display: flex; flex-direction: column; gap: 4px; border-top: 1px solid var(--line); padding-top: 14px; }
+  .fb-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; }
+  .fb-row > span { font-weight: 700; }
+  .fb-row .fb-stars label { font-size: 1.9rem; padding: 2px; }
+  .fb-card textarea, .fb-card input[type=text], .fb-card input[type=tel] { width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); color: var(--ink); font: inherit; padding: 12px 14px; min-height: 48px; }
+  .fb-card textarea { min-height: 96px; resize: vertical; }
+  .fb-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .fb-hint { font-size: .85rem; color: var(--muted); text-align: center; }
+  .fb-err { background: color-mix(in srgb, #DC2626 12%, var(--surface)); color: #B91C1C; border-radius: 12px; padding: 10px 14px; text-align: center; font-weight: 700; }
+  .fb-card .btn { width: 100%; min-height: 54px; font-size: 1.05rem; font-weight: 800; }
+  .fb-ok { font-size: 3.4rem; text-align: center; line-height: 1; }
+  .fb-hp { position: absolute; left: -9999px; }
+  @media (max-width: 380px) { .fb-stars label { font-size: 2.5rem; } .fb-two { grid-template-columns: 1fr; } }
+</style>{% endblock %}
+{% block body %}
+<main class="fb">
+  <a class="fb-brand" href="/">
+    {% if site.logo %}<img src="{{ site.logo.url }}" alt="">{% else %}<span class="logo">{{ site.title|default:tenant.name|slice:":1" }}</span>{% endif %}
+    <span>{{ site.title|default:tenant.name }}</span>
+  </a>
+  {% if gone %}
+  <section class="fb-card"><div class="fb-ok">🔗</div><h1>{{ T.gone }}</h1><p>{{ T.gone_text }}</p><a class="btn secondary" href="/menu/">{{ T.home }}</a></section>
+  {% elif sent %}
+  <section class="fb-card">
+    <div class="fb-ok">{% if good or many %}💙{% else %}🙏{% endif %}</div>
+    <h1>{{ T.thanks }}</h1>
+    <p>{% if many %}{{ T.many }}{% elif good %}{{ T.thanks_good }}{% else %}{{ T.thanks_low }}{% endif %}</p>
+    {% if review_url %}<a class="btn" href="{{ review_url }}" rel="noopener">{{ T.review }}</a>{% endif %}
+    <a class="btn secondary" href="/menu/">{{ T.home }}</a>
+  </section>
+  {% else %}
+  <form class="fb-card" method="post" novalidate>{% csrf_token %}
+    <h1>{{ T.title }}</h1>
+    <p>{{ T.lead }}</p>
+    <span class="fb-place">{{ point.branch.name }} · {{ point.label }}</span>
+    {% if error %}<div class="fb-err" role="alert">{{ error }}</div>{% endif %}
+    <div class="fb-lbl" id="ovl">{{ T.overall }}</div>
+    <div class="fb-stars" role="radiogroup" aria-labelledby="ovl">
+      {% for n in stars %}<input type="radio" name="rating" id="r{{ n }}" value="{{ n }}"><label for="r{{ n }}" aria-label="{{ n }}">★</label>{% endfor %}
+    </div>
+    <div class="fb-asp">
+      <div class="fb-hint">{{ T.detail }}</div>
+      {% for code, label in aspects %}
+      <div class="fb-row"><span>{{ label }}</span>
+        <div class="fb-stars">{% for n in stars %}<input type="radio" name="a_{{ code }}" id="a_{{ code }}{{ n }}" value="{{ n }}"><label for="a_{{ code }}{{ n }}" aria-label="{{ label }} {{ n }}">★</label>{% endfor %}</div>
+      </div>
+      {% endfor %}
+    </div>
+    <textarea name="comment" maxlength="2000" placeholder="{{ T.comment }}" aria-label="{{ T.comment }}">{{ form.comment }}</textarea>
+    <div class="fb-hint">{{ T.contact }}</div>
+    <div class="fb-two">
+      <input type="text" name="name" maxlength="80" placeholder="{{ T.name }}" aria-label="{{ T.name }}" value="{{ form.name }}" autocomplete="given-name">
+      <input type="tel" name="phone" maxlength="20" placeholder="{{ T.phone }}" aria-label="{{ T.phone }}" value="{{ form.phone }}" autocomplete="tel">
+    </div>
+    <input class="fb-hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <button class="btn" type="submit">{{ T.send }}</button>
+    {% if languages|length > 1 %}<div class="lang" style="justify-content:center;display:flex;gap:4px">{% for l in languages %}<a href="?lang={{ l }}" class="{% if l == lang %}on{% endif %}">{{ l|upper }}</a>{% endfor %}</div>{% endif %}
+  </form>
+  {% endif %}
+</main>
+<script>try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t } catch (e) {}</script>
+{% endblock %}

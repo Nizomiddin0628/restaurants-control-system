@@ -44,7 +44,7 @@ MODEL_UZ = {
     "Shift": "Kassa smenasi", "CashShift": "Kassa smenasi", "Supplier": "Ta'minotchi", "PurchaseOrder": "Zakup", "Trip": "Bozorlik", "MarketTrip": "Bozorlik",
     "Customer": "Mijoz", "Promo": "Promo-kod", "Broadcast": "Ommaviy xabar", "Vacancy": "Vakansiya", "Application": "Nomzod", "Project": "Loyiha",
     "Position": "Lavozim", "Payroll": "Oylik", "Training": "O'qitish", "MenuSnapshot": "Menyu", "SiteSection": "Sayt bo'limi", "SiteSettings": "Sayt",
-    "Holiday": "Bayram", "Market": "Bozor", "Zone": "Zal", "KbSpace": "Bilimlar bazasi bo'limi", "Audit": "Audit", "AuditForm": "Audit shabloni", "ChecklistTemplate": "Chek-list shabloni", "Asset": "Aktiv", "Count": "Dalolatnoma", "Loss": "Yo'qotish",
+    "Holiday": "Bayram", "Market": "Bozor", "Zone": "Zal", "KbSpace": "Bilimlar bazasi bo'limi", "Audit": "Audit", "AuditForm": "Audit shabloni", "ChecklistTemplate": "Chek-list shabloni", "Asset": "Aktiv", "Feedback": "Mehmon fikri", "QrPoint": "QR kod (fikr uchun)", "Count": "Dalolatnoma", "Loss": "Yo'qotish",
 }
 ACTION_UZ = {
     "create": "qo'shdi", "update": "o'zgartirdi", "delete": "o'chirdi", "deactivate": "o'chirdi", "archive": "arxivladi", "publish": "e'lon qildi",

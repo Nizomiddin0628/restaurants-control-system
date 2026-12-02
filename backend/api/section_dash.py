@@ -187,6 +187,17 @@ def section_dashboard(request, code: str, days: int = 7, branch_id: int | None =
                          "tone": "ok"} for c in Customer.objects.order_by("-spent_total")[:7]]
                 return {"type": "list", "title": "Eng yaxshi mijozlar", "sub": "jami xarid bo'yicha", "rows": rows, "route": "/crm"}
             add(vip)
+        if "guest" in on and can("guest.view"):
+            def guest():
+                from modules.guest.models import Feedback
+                scope = u.branch_scope()
+                q = Feedback.objects.exclude(comment="").select_related("branch")
+                q = q.filter(branch_id=branch_id) if branch_id else q
+                q = q if scope is None else q.filter(branch_id__in=scope)
+                rows = [{"title": f.comment[:70], "sub": f"{f.branch.name if f.branch else ''}{' · ' + f.place if f.place else ''} · {timezone.localtime(f.created_at):%d.%m %H:%M}",
+                         "right": f"{f.rating} ★", "tone": "bad" if f.rating <= 3 else "ok"} for f in q[:7]]
+                return {"type": "list", "title": "Mehmonlar fikri", "sub": "so'nggi izohlar", "rows": rows, "empty": "Hali fikr yo'q — QR kodlarni chop eting", "route": "/guest"}
+            add(guest)
 
     # ================================================================== OMBOR VA XARID
     elif code == "stock":
@@ -472,5 +483,26 @@ def section_dashboard(request, code: str, days: int = 7, branch_id: int | None =
                 rows.append({"title": (d.get("name") or {}).get("uz", m.code), "right": "yoqilgan" if m.code in on else "o'chiq", "tone": "ok" if m.code in on else ""})
             return {"type": "list", "title": "Modullar", "sub": f"{len(on)} ta yoqilgan", "rows": rows[:12], "route": "/modules"} if rows else None
         add(mods)
+
+    # ================================================================== XAVFSIZLIK VA AUDIT
+    elif code == "security":
+        if can("core.users.manage"):
+            def logins():
+                from core.models import LoginEvent
+                lab = dict(LoginEvent.METHODS)
+                rows = [{"title": e.user.full_name or e.user.phone, "sub": f"{e.device or 'qurilma aniqlanmadi'} · {lab.get(e.method, e.method)}",
+                         "right": f"{timezone.localtime(e.at):%d.%m %H:%M}", "tone": "ok" if e.method == "telegram" else ""}
+                        for e in LoginEvent.objects.select_related("user").order_by("-at")[:8]]
+                return {"type": "list", "title": "So'nggi kirishlar", "sub": "kim, qaysi qurilmadan", "rows": rows, "empty": "Hali kirish yozilmagan", "route": "/security?tab=logins"}
+            add(logins)
+        if can("core.settings.view"):
+            def changes():
+                from core.audit import ACTION_UZ, describe
+                from core.models import AuditLog
+                rows = [{"title": f"{(a.actor.full_name or a.actor.phone) if a.actor_id else 'Tizim'} {ACTION_UZ.get(a.action, a.action)}", "sub": describe(a)[:80],
+                         "right": f"{timezone.localtime(a.at):%d.%m %H:%M}"}
+                        for a in AuditLog.objects.select_related("actor").order_by("-at")[:8]]
+                return {"type": "list", "title": "So'nggi o'zgarishlar", "sub": "kim, nima qildi", "rows": rows, "empty": "Hali o'zgarish yo'q", "route": "/audit"}
+            add(changes)
 
     return {"code": code, "days": days, "widgets": W}

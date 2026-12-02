@@ -71,6 +71,32 @@ def task_from_holiday(payload: dict) -> None:
     create_task(_Req(), title=f"Bayramga tayyorgarlik: {payload.get('name')}", description=desc, due_at=due,
                 category=TaskCategory.objects.filter(code="supply").first(), source=Source.SYSTEM)
 
+@on("guest.complaint_task")
+def task_from_guest_complaint(payload: dict) -> None:
+    """Mehmon shikoyatidan vazifa: mas'ul hal qiladi, dalil bilan yopadi. Vazifa raqami payload'ga qaytariladi."""
+    from core.models import Branch, User
+
+    from .models import Priority, Source, TaskDepartment
+    from .services import create_task
+
+    class _Req:
+        auth = None
+        tenant = None
+
+    rating = int(payload.get("rating") or 0)
+    place = payload.get("place") or ""
+    who = " ".join(x for x in [payload.get("name") or "", payload.get("phone") or ""] if x)
+    desc = (f"Mehmon bahosi: {rating}/5." + (f" Joy: {place}." if place else "") + (f"\nMehmon yozdi: «{payload.get('comment')}»" if payload.get("comment") else "")
+            + (f"\nAloqa: {who}" if who else "") + "\nHal qilingach, «Mehmonlar fikri»da nima qilinganini yozing.")
+    t = create_task(_Req(), title=f"Mehmon shikoyati{': ' + place if place else ''}"[:160], description=desc,
+                    department=TaskDepartment.objects.filter(code="service").first(),
+                    branch=Branch.objects.filter(pk=payload.get("branch_id")).first() if payload.get("branch_id") else None,
+                    reporter=User.objects.filter(pk=payload.get("reporter_id")).first() if payload.get("reporter_id") else None,
+                    priority=Priority.URGENT if rating <= 2 else Priority.HIGH, source=Source.ISSUE,
+                    steps=["Mehmon bilan bog'lanish", "Sababini aniqlash", "Xodim bilan gaplashish", "Natijani yozish"])
+    payload["task_id"] = t.pk
+    payload["task_number"] = t.number
+
 
 @on("tasks.overdue")
 def notify_overdue(payload: dict) -> None:

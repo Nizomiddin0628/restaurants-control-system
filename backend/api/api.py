@@ -974,6 +974,7 @@ from modules.cms.api import router as cms_router  # noqa: E402
 from modules.crm.api import router as crm_router  # noqa: E402
 from modules.finance.api import router as finance_router  # noqa: E402
 from modules.forecast.api import router as forecast_router  # noqa: E402
+from modules.guest.api import router as guest_router  # noqa: E402
 from modules.hr.api import router as hr_router  # noqa: E402
 from modules.inventory.api import router as inventory_router  # noqa: E402
 from modules.kds.api import router as kds_router  # noqa: E402
@@ -1013,12 +1014,16 @@ api.add_router("/ops", ops_router)
 api.add_router("/procurement", procurement_router)
 api.add_router("/projects", projects_router)
 api.add_router("/assets", assets_router)
+api.add_router("/guest", guest_router)
 
 from api.access_api import router as access_router  # noqa: E402
 from api.platform_api import router as platform_router  # noqa: E402
 
 api.add_router("/platform", platform_router)
 api.add_router("/access", access_router)
+from api.sys_api import router as sys_router  # noqa: E402
+
+api.add_router("/sys", sys_router)
 
 
 @api.get("/health", tags=["system"])

@@ -9,6 +9,7 @@ urlpatterns = [
     path("tg/", views.miniapp, name="site_miniapp"),
     path("vacancies/", views.vacancies, name="site_vacancies"),
     path("vacancies/<int:vid>/", views.vacancy, name="site_vacancy"),
+    path("f/<uuid:token>/", views.feedback, name="site_feedback"),
     path("manifest.webmanifest", views.manifest, name="site_manifest"),
     re_path(r"^admin(?:/.*)?$", views.admin_spa, name="admin_spa"),
 ]

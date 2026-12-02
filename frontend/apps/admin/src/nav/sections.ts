@@ -18,8 +18,8 @@ export const SECTIONS: Section[] = [
     routes: ['/pos', '/kds', '/tables', '/reservations', '/delivery'] },
   { code: 'menu', title: 'Menyu', icon: 'book', emoji: '🍽️', color: '#EC4899', desc: 'Taomlar, narxlar, stop-list, eng ko\'p sotilganlar',
     routes: ['/catalog'] },
-  { code: 'clients', title: 'Mijozlar va marketing', icon: 'star', emoji: '❤️', color: '#F43F5E', desc: 'Mijozlar va bonus, Telegram bot, sayt',
-    routes: ['/crm', '/telegram', '/site'] },
+  { code: 'clients', title: 'Mijozlar va marketing', icon: 'star', emoji: '❤️', color: '#F43F5E', desc: 'Mijozlar va bonus, mehmonlar fikri, Telegram bot, sayt',
+    routes: ['/crm', '/guest', '/telegram', '/site'] },
   { code: 'stock', title: 'Ombor va xarid', icon: 'box', emoji: '📦', color: '#3B82F6', desc: 'Qoldiq va tannarx, zakup, bozorlik, bayram prognozi',
     routes: ['/inventory', '/procurement', '/market', '/forecast'] },
   { code: 'assets', title: 'Investitsiya va aktivlar', icon: 'archive', emoji: '🏗️', color: '#F59E0B', desc: "Filial investitsiyasi, jihozlar va QR yorliqlar, dalolatnomalar, ta'mir, yo'qotishlar",
@@ -34,8 +34,10 @@ export const SECTIONS: Section[] = [
     routes: ['/checklists', '/tasks', '/checks', '/projects'] },
   { code: 'finance', title: 'Moliya va hisobot', icon: 'chart', emoji: '📊', color: '#06B6D4', desc: 'Savdo, foyda-zarar, food cost, menyu tahlili',
     routes: ['/reports'] },
-  { code: 'settings', title: 'Sozlamalar', icon: 'sliders', emoji: '⚙️', color: '#64748B', desc: 'Filiallar, modullar, restoran sozlamalari, yordam',
-    routes: ['/branches', '/modules', '/settings', '/support', '/audit'] },
+  { code: 'settings', title: 'Sozlamalar', icon: 'sliders', emoji: '⚙️', color: '#64748B', desc: 'Filiallar, modullar, integratsiyalar, restoran sozlamalari, yordam',
+    routes: ['/branches', '/modules', '/integrations', '/settings', '/support'] },
+  { code: 'security', title: 'Xavfsizlik va audit', icon: 'shield', emoji: '🛡️', color: '#6366F1', desc: "Kirish tarixi, yangi qurilmalar, kim nimani o'zgartirgani",
+    routes: ['/security', '/audit'] },
   // AI Kotib — asosiy menyuning eng oxirida (rahbar/menejer; bitta sahifa — to'g'ridan-to'g'ri ochiladi)
   { code: 'ai', title: 'AI Kotib', icon: 'spark', emoji: '🤖', color: '#A855F7', desc: "Hisobot, savol-javob, Telegram'da ovozli buyruq",
     routes: ['/ai'] },
@@ -50,6 +52,7 @@ export const DESC: Record<string, string> = {
   '/delivery': 'Yetkazib berish buyurtmalari va kuryerlar',
   '/catalog': 'Taomlar, narxlar, qo\'shimchalar, stop-list',
   '/crm': 'Mijozlar bazasi, keshbek, promo-kodlar',
+  '/guest': 'Stoldagi QR kod orqali baho va fikr, shikoyatlarni hal qilish',
   '/telegram': 'Bot, Mini App, xabar tarqatish',
   '/site': 'Restoran sayti, logotip va ranglar',
   '/inventory': 'Qoldiq, kirim, tex-karta, tannarx, xarid rejasi',
@@ -76,14 +79,18 @@ export const DESC: Record<string, string> = {
   '/settings': 'Restoran va profil sozlamalari',
   '/support': 'Texnik yordam va platforma bilan aloqa',
   '/audit': "Kim, qachon, nimani o'zgartirgani",
+  '/security': 'Kim, qachon, qaysi qurilmadan kirdi; shubhali kirishlar',
+  '/integrations': "To'lov, Telegram, SMS, AI va boshqa ulangan xizmatlar holati",
 }
 
 const TAIL: NavItem[] = [
   { route: '/branches', label: { uz: 'Filiallar', ru: 'Филиалы', en: 'Branches' }, icon: 'store', order: 80, perm: 'core.branches.manage' },
   { route: '/users', label: { uz: 'Xodimlar va kirish', ru: 'Сотрудники и доступ', en: 'Staff & access' }, icon: 'users', order: 85, perm: 'core.users.manage' },
   { route: '/modules', label: { uz: 'Modullar', ru: 'Модули', en: 'Modules' }, icon: 'sliders', order: 95, perm: 'core.modules.manage' },
+  { route: '/integrations', label: { uz: 'Integratsiyalar', ru: 'Интеграции', en: 'Integrations' }, icon: 'globe', order: 95.5, perm: 'core.settings.view' },
   { route: '/settings', label: { uz: 'Sozlamalar', ru: 'Настройки', en: 'Settings' }, icon: 'bars', order: 96, perm: 'core.settings.view' },
   { route: '/support', label: { uz: 'Yordam', ru: 'Поддержка', en: 'Support' }, icon: 'headset', order: 97, perm: 'core.settings.view' },
+  { route: '/security', label: { uz: 'Kirish va xavfsizlik', ru: 'Входы и безопасность', en: 'Sign-ins & security' }, icon: 'shield', order: 97.5, perm: 'core.users.manage' },
   { route: '/audit', label: { uz: "O'zgarishlar tarixi", ru: 'Журнал изменений', en: 'Audit log' }, icon: 'clock', order: 98, perm: 'core.settings.view' },
 ]
 export const HOME: NavItem = { route: '/', label: { uz: 'Boshqaruv paneli', ru: 'Панель', en: 'Dashboard' }, icon: 'home', order: 0 }
@@ -101,7 +108,7 @@ export function useNav() {
       return { ...s, items: its.map(i => ({ ...i, desc: DESC[i.route] ?? '' })) }
     })
     const rest = items.value.filter(i => !used.has(i.route))
-    if (rest.length) out.splice(out.length - 2, 0, { code: 'other', title: 'Boshqa', icon: 'bars', emoji: '🧩', color: '#475569', desc: 'Qo\'shimcha modullar', routes: rest.map(r => r.route), items: rest.map(i => ({ ...i, desc: DESC[i.route] ?? '' })) })
+    if (rest.length) out.splice(out.length - 3, 0, { code: 'other', title: 'Boshqa', icon: 'bars', emoji: '🧩', color: '#475569', desc: 'Qo\'shimcha modullar', routes: rest.map(r => r.route), items: rest.map(i => ({ ...i, desc: DESC[i.route] ?? '' })) })
     return out.filter(s => s.items.length)
   })
   /** Joriy sahifa qaysi bo'limda: /s/<kod> yoki modul yo'li bo'yicha (ichki sahifalar ham, masalan /projects/5) */

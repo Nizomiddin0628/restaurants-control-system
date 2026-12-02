@@ -27,11 +27,14 @@ restopos/
 │   │   ├── finance/         P&L, kunlik/soatlik savdo, top taomlar, menyu muhandisligi, to'lov usullari, chiqimlar, Excel eksport, MB kurslari
 │   │   ├── training/        o'qitish: kurslar, video darslar, testlar, sertifikat, topshiriqlar; bilimlar bazasi (bo'lim → mavzu → standart)
 │   │   ├── tasks/ (davomi)  chek-listlar (kunlik ochilish/yopilish/tozalik, foto-dalil), audit va filiallar reytingi
+│   │   ├── guest/           mehmonlar fikri: stoldagi QR kod → baho va izoh (/f/<token>/), past baho → shikoyat (yangi → ishda → hal qilindi),
+│   │   │                    vazifaga aylantirish, filiallar reytingi, QR kartochkalarni chop etish
 │   │   ├── assets/          investitsiya va aktivlar: inventar raqami va QR, eskirish, direktorga topshirish / qayta qabul dalolatnomasi
 │   │   │                    (elektron imzo), ta'mir, yo'qotishlar, filial investitsiyasi, Excel import/eksport
 │   │   └── …                ai (AI Kotib), crm, forecast, kds, ops (tuzilma, lavozimlar), procurement (zakup, bozorlik),
-│   │                        projects, reservations, tables, telegram — jami 20 modul, ro'yxati: backend/modules/
+│   │                        projects, reservations, tables, telegram — jami 21 modul, ro'yxati: backend/modules/
 │   ├── api/                 /api/v1 (tenant) va public API (tariflar, presetlar, ro'yxatdan o'tish)
+│   │                        /api/v1/sys — «Xavfsizlik» (kirish tarixi, yangi qurilma) va «Integratsiyalar» (ulangan xizmatlar holati)
 │   ├── integrations/        sms (console | eskiz), telegram (Bot API: xabar, webhook, /vazifalar /keldim /ketdim), currency (cbu.uz)
 │   ├── website/             restoran sayti (Django shablon + HTMX), TV menyu-taxtasi, PWA manifest,
 │   │                        platforma landing + signup, /admin/ (Vue SPA build shu yerdan beriladi)

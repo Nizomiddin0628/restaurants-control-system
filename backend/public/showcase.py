@@ -258,7 +258,7 @@ def build(domain: str = "namuna.localhost", log=print):
         raise RuntimeError("Namuna restoran allaqachon bor. Qaytadan yaratish uchun: --reset")
     t = create_tenant(name=NAME, slug=SLUG, owner_phone=OWNER_PHONE, preset="restaurant", owner_name="Bahodir Qodirov",
                       plan_code="pro", domain=domain, branch_name="Chilonzor filiali", trial_days=30)
-    set_modules(t, [*t.enabled_modules, "training", "crm", "forecast", "ops", "procurement", "projects", "assets"])
+    set_modules(t, [*t.enabled_modules, "training", "crm", "forecast", "ops", "procurement", "projects", "assets", "guest"])
     log(f"Restoran yaratildi: {t.name} ({domain})")
     with schema_context(t.schema_name):
         connection.set_tenant(t)

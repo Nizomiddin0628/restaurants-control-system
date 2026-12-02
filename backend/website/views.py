@@ -182,3 +182,74 @@ def vacancy(request, vid: int):
     else:
         Vacancy.objects.filter(pk=v.pk).update(views=F("views") + 1)
     return render(request, "site/vacancy.html", ctx)
+
+
+# ------------------------------------------------------------------ mehmon fikri (stoldagi QR)
+FB_TEXT = {
+    "uz": {"title": "Fikringiz biz uchun muhim", "lead": "Bir daqiqa vaqtingizni ajrating — xizmatimizni yaxshilashga yordam berasiz.",
+           "overall": "Umumiy bahoyingiz", "detail": "Batafsil (ixtiyoriy)", "comment": "Nima yoqdi yoki nimani yaxshilashimiz kerak?",
+           "name": "Ismingiz", "phone": "Telefon", "contact": "Xohlasangiz, aloqa qoldiring — rahbar o'zi bog'lanadi",
+           "send": "Yuborish", "thanks": "Rahmat!", "thanks_good": "Bahoyingiz uchun rahmat. Sizni yana kutamiz.",
+           "thanks_low": "Fikringiz rahbarga yetkazildi. Kamchilikni albatta tuzatamiz.", "review": "Xaritada ham sharh qoldirish",
+           "home": "Taomnomani ko'rish", "gone": "Bu QR kod endi ishlamaydi", "gone_text": "Fikringizni xodimimizga aytishingiz mumkin.",
+           "need": "Avval yulduzcha bilan baho qo'ying.", "many": "Fikringiz allaqachon qabul qilingan. Rahmat!",
+           "aspects": {"food": "Taom", "service": "Xizmat", "clean": "Tozalik", "speed": "Tezlik"}},
+    "ru": {"title": "Нам важно ваше мнение", "lead": "Уделите минуту — это поможет нам стать лучше.",
+           "overall": "Общая оценка", "detail": "Подробнее (необязательно)", "comment": "Что понравилось или что нам улучшить?",
+           "name": "Ваше имя", "phone": "Телефон", "contact": "Оставьте контакт, если хотите — руководитель свяжется с вами",
+           "send": "Отправить", "thanks": "Спасибо!", "thanks_good": "Спасибо за оценку. Ждём вас снова.",
+           "thanks_low": "Ваш отзыв передан руководителю. Мы обязательно исправимся.", "review": "Оставить отзыв на карте",
+           "home": "Посмотреть меню", "gone": "Этот QR-код больше не работает", "gone_text": "Вы можете сказать своё мнение нашему сотруднику.",
+           "need": "Сначала поставьте оценку звёздами.", "many": "Ваш отзыв уже принят. Спасибо!",
+           "aspects": {"food": "Еда", "service": "Обслуживание", "clean": "Чистота", "speed": "Скорость"}},
+    "en": {"title": "Your opinion matters", "lead": "Take a minute — it helps us get better.",
+           "overall": "Overall rating", "detail": "Details (optional)", "comment": "What did you like, or what should we improve?",
+           "name": "Your name", "phone": "Phone", "contact": "Leave a contact if you wish — the manager will get back to you",
+           "send": "Send", "thanks": "Thank you!", "thanks_good": "Thanks for your rating. See you again.",
+           "thanks_low": "Your feedback has been passed to the manager. We will fix it.", "review": "Leave a review on the map",
+           "home": "See the menu", "gone": "This QR code no longer works", "gone_text": "You can tell your opinion to our staff.",
+           "need": "Please rate with stars first.", "many": "Your feedback has already been received. Thank you!",
+           "aspects": {"food": "Food", "service": "Service", "clean": "Cleanliness", "speed": "Speed"}},
+}
+FB_LIMIT = 6        # bir qurilmadan bir soatda
+
+
+def feedback(request, token):
+    """/f/<token>/ — stoldagi QR kod: mehmon baho va fikr qoldiradi (ro'yxatdan o'tmasdan)."""
+    if not request.tenant.module_enabled("guest"):
+        return render(request, "site/offline.html", status=404)
+    from django.core.cache import cache
+
+    from modules.guest import services as gs
+    from modules.guest.models import ASPECTS, QrPoint
+    ctx = _ctx(request)
+    T = FB_TEXT.get(ctx["lang"], FB_TEXT["uz"])
+    ctx.update({"T": T, "stars": [5, 4, 3, 2, 1]})
+    p = QrPoint.objects.select_related("branch").filter(token=token, is_active=True, branch__deleted_at__isnull=True).first()
+    if p is None:
+        ctx["gone"] = True
+        return render(request, "site/feedback.html", ctx, status=404)
+    ctx.update({"point": p, "aspects": [(c, T["aspects"][c]) for c, _ in ASPECTS]})
+    if request.method == "POST":
+        if request.POST.get("website"):                       # bot to'ldiradigan yashirin maydon (spam)
+            ctx["sent"] = True
+            return render(request, "site/feedback.html", ctx)
+        try:
+            rating = int(request.POST.get("rating") or 0)
+        except ValueError:
+            rating = 0
+        ctx["form"] = {k: request.POST.get(k, "") for k in ("comment", "name", "phone")}
+        if not 1 <= rating <= 5:
+            ctx["error"] = T["need"]
+            return render(request, "site/feedback.html", ctx)
+        ip = (request.META.get("HTTP_X_FORWARDED_FOR") or "").split(",")[0].strip() or request.META.get("REMOTE_ADDR") or "-"
+        key = f"guestfb:{request.tenant.schema_name}:{ip}"
+        n = cache.get(key, 0)
+        if n >= FB_LIMIT:
+            ctx.update({"sent": True, "many": True})
+            return render(request, "site/feedback.html", ctx)
+        cache.set(key, n + 1, 3600)
+        gs.submit(request.tenant, rating=rating, point=p, aspects={c: request.POST.get(f"a_{c}") for c, _ in ASPECTS},
+                  comment=request.POST.get("comment", ""), name=request.POST.get("name", ""), phone=request.POST.get("phone", ""))
+        ctx.update({"sent": True, "good": rating >= 4, "review_url": gs.conf(request.tenant).get("review_url", "") if rating >= 4 else ""})
+    return render(request, "site/feedback.html", ctx)

@@ -7,6 +7,8 @@ Har qadam bir marta bajariladi: tenant.settings["demo_fill"][<qadam>] = True. Ha
 
 Qadamlar:
   standards — standartlar qadamma-qadam matn bilan (10 ta), versiyalar, kim tanishgani (bir qismi hali tanishmagan)
+  logins    — xodimlarning kirish tarixi («Xavfsizlik» sahifasi uchun)
+  guest     — mehmonlar fikri: stollarga QR, 45 kunlik baho va fikrlar, hal qilingan va ochiq shikoyatlar
   assets    — investitsiya va aktivlar: 3 filial, ~40 xil aktiv, ochilish xarajatlari, topshirish/qayta qabul dalolatnomalari
   checklists — 7 ta tayyor chek-list shabloni va oxirgi 7 kunlik bajarilish (refresh_demo har safar yangilab turadi)
   audits    — standartlar bo'yicha auditlar: tayyor shablon, har filialda oldingi va oxirgi audit, bittasi jarayonda
@@ -434,7 +436,50 @@ def _assets(tenant) -> int:
         return seed_demo_assets(tenant)
 
 
-STEPS = ("standards", "audit", "support", "tasks", "site", "kb", "audits", "checklists", "assets")
+# ------------------------------------------------------------------ mehmonlar fikri
+def _guest(tenant) -> int:
+    """Modulni yoqadi; har filialda QR nuqtalar va 45 kunlik fikrlar (shikoyatlar bilan)."""
+    from public.services import set_modules
+    if "guest" not in (tenant.enabled_modules or []):
+        set_modules(tenant, [*tenant.enabled_modules, "guest"])
+    from django.db import transaction
+
+    from modules.guest.demo import seed_demo_guest
+    with transaction.atomic():
+        return seed_demo_guest(tenant)
+
+
+# ------------------------------------------------------------------ kirish tarixi (Xavfsizlik sahifasi)
+def _logins() -> int:
+    """Demo xodimlarning 3 haftalik kirish tarixi: odatiy qurilma, bittasi yangi telefondan, bittasi uzoq kirmagan."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from core.models import LoginEvent, User
+    rnd = random.Random(60)
+    now = timezone.now()
+    devs = ["Chrome · Windows", "Safari · iPhone", "Chrome · Android", "Chrome · Mac", "Yandex · Android"]
+    users = list(User.objects.filter(is_active=True, memberships__is_active=True).exclude(memberships__role__code="platform_support").distinct().order_by("created_at")[:14])
+    made = 0
+    for i, u in enumerate(users):
+        if LoginEvent.objects.filter(user=u).count() > 3:
+            continue
+        dev, ip = devs[i % len(devs)], f"84.54.{70 + i}.{rnd.randint(2, 250)}"
+        stale = i == len(users) - 1 and len(users) > 4            # oxirgisi — 40 kundan beri kirmagan
+        for ago in ([41, 44, 52] if stale else sorted(rnd.sample(range(0, 21), k=rnd.randint(3, 8)), reverse=True)):
+            at = now - timedelta(days=ago, hours=rnd.randint(1, 9), minutes=rnd.randint(0, 59))
+            e = LoginEvent.objects.create(user=u, method=rnd.choice(["telegram", "telegram", "telegram", "password"]), ip=ip, device=dev)
+            LoginEvent.objects.filter(pk=e.pk).update(at=at)
+            made += 1
+        if i == 2:                                                # bittasi kecha notanish telefondan parol bilan kirgan
+            e = LoginEvent.objects.create(user=u, method="password", ip="213.230.96.17", device="Chrome · Android")
+            LoginEvent.objects.filter(pk=e.pk).update(at=now - timedelta(hours=20))
+            made += 1
+    return made
+
+
+STEPS = ("standards", "audit", "support", "tasks", "site", "kb", "audits", "checklists", "assets", "guest", "logins")
 
 
 def fill(tenant, *, seed: int = 11, steps: tuple = STEPS) -> dict:
@@ -465,6 +510,10 @@ def fill(tenant, *, seed: int = 11, steps: tuple = STEPS) -> dict:
             out[step] = _checklists()
         elif step == "assets":
             out[step] = _assets(tenant)
+        elif step == "guest":
+            out[step] = _guest(tenant)
+        elif step == "logins":
+            out[step] = _logins()
         done[step] = True
         # har qadamdan keyin darhol belgilanadi — keyingi qadamda xato bo'lsa ham bajarilgani takrorlanmaydi
         settings = dict(tenant.settings or {})

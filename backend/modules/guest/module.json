@@ -1,0 +1,17 @@
+{
+  "code": "guest",
+  "name": {"uz": "Mehmonlar fikri", "ru": "Отзывы гостей", "en": "Guest feedback"},
+  "version": "1.0.0", "phase": 9, "implemented": true, "order": 56,
+  "depends": [],
+  "permissions": ["guest.view", "guest.manage", "guest.*"],
+  "nav": [
+    {"route": "/guest", "label": {"uz": "Mehmonlar fikri", "ru": "Отзывы гостей", "en": "Guest feedback"}, "icon": "star", "order": 56, "perm": "guest.view"}
+  ],
+  "settings_schema": {
+    "type": "object",
+    "properties": {
+      "notify_low": {"type": "boolean", "title": "Past baho (1–3) kelganda rahbarlarga Telegram xabar", "default": true},
+      "review_url": {"type": "string", "title": "Yuqori baho bergan mehmonga ko'rsatiladigan havola (xaritadagi sahifangiz)", "default": ""}
+    }
+  }
+}

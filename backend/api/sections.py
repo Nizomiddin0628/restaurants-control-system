@@ -129,6 +129,20 @@ def sections(request, branch_id: int | None = None, period: str = "today") -> di
         if "telegram" in on and can("telegram.view"):
             from modules.telegram.models import BotUser
             rows.append(_k("Telegram obunachilar", BotUser.objects.filter(is_blocked=False).count(), "botdagi mijozlar", "", "/telegram", "✈️"))
+        if "guest" in on and can("guest.view"):
+            from django.db.models import Avg
+
+            from modules.guest.models import LOW, Feedback
+            scope = u.branch_scope()
+            gq = Feedback.objects.filter(branch_id=branch_id) if branch_id else Feedback.objects.all()
+            gq = gq if scope is None else gq.filter(branch_id__in=scope)
+            g30 = gq.filter(created_at__date__gte=today - timedelta(days=29))
+            avg = g30.aggregate(a=Avg("rating"))["a"]
+            rows.append(_k("Mehmonlar bahosi", f"{avg:.1f}".replace(".", ",") if avg else "—", f"{g30.count()} ta fikr (30 kun)" if avg else "hali fikr yo'q",
+                           ("ok" if avg >= 4.5 else "warn" if avg < 4 else "") if avg else "", "/guest", "⭐"))
+            opened = gq.filter(rating__lte=LOW).exclude(status="done").count()
+            if opened:
+                rows.append(_k("Ochiq shikoyatlar", opened, "javob kutmoqda", "bad", "/guest?tab=complaints", "⚠️"))
         return rows
     block("clients", clients)
 
@@ -326,4 +340,28 @@ def sections(request, branch_id: int | None = None, period: str = "today") -> di
             rows.append(_k("Sinov muddati", f"{max(0, left.days)} kun", "qoldi", "warn" if left.days < 7 else "", "/support", "⏳"))
         return rows
     block("settings", settings_)
+
+    # ---------- Xavfsizlik va audit
+    def security():
+        if not can("core.users.manage"):
+            return []
+        from datetime import timedelta as td
+
+        from django.db.models import Min
+
+        from core.models import AuditLog, LoginEvent
+        now = timezone.now()
+        week = now - td(days=7)
+        rows = [_k("Kirishlar · 7 kun", LoginEvent.objects.filter(at__gte=week).count(), "kim, qachon, qaysi qurilmadan", "", "/security?tab=logins", "🔐")]
+        first = {}
+        fresh = 0
+        for r in LoginEvent.objects.values("user_id", "device").annotate(f=Min("at")).order_by("f"):
+            if r["user_id"] in first and r["f"] >= week:
+                fresh += 1
+            first.setdefault(r["user_id"], r["f"])
+        rows.append(_k("Yangi qurilmadan kirish", fresh, "7 kun ichida" if fresh else "yo'q", "warn" if fresh else "ok", "/security", "📱"))
+        if can("core.settings.view"):
+            rows.append(_k("O'zgarishlar · bugun", AuditLog.objects.filter(at__date=today).count(), "kim nimani o'zgartirdi", "", "/audit", "📝"))
+        return rows
+    block("security", security)
     return out
