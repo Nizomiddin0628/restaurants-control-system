@@ -41,6 +41,18 @@ class Command(BaseCommand):
                         self.stdout.write(f"{t.slug}: jonli demo — " + ", ".join(f"{k} {v}" for k, v in r.items() if v))
                 except Exception as e:
                     self.stderr.write(f"{t.slug}: jonli demo — {e}")
+        for t in qs:                              # smena: kechikayotgan xodim haqida rahbarga bir marta xabar
+            if not t.module_enabled("shift"):
+                continue
+            with schema_context(t.schema_name):
+                connection.set_tenant(t)
+                try:
+                    from modules.shift.services import late_alerts
+                    n = late_alerts(t)
+                    if n:
+                        self.stdout.write(f"{t.slug}: kechikish xabari {n}")
+                except Exception as e:
+                    self.stderr.write(f"{t.slug}: smena — {e}")
         for t in qs:                              # vazifalar va chek-listlar: har restoranda (AI yoqilmagan bo'lsa ham)
             if not t.module_enabled("tasks"):
                 continue

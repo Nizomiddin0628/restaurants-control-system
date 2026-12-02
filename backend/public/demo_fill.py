@@ -7,6 +7,7 @@ Har qadam bir marta bajariladi: tenant.settings["demo_fill"][<qadam>] = True. Ha
 
 Qadamlar:
   standards — standartlar qadamma-qadam matn bilan (10 ta), versiyalar, kim tanishgani (bir qismi hali tanishmagan)
+  shift     — smena boshqaruvi: har filialga smena tarkibi (smena menejeri, kassirlar, oshpazlar…), jadval, davomat, topshirish dalolatlari
   delivery  — yetkazib berish: kuryerlar, 30 kunlik tarix, hozirgi faol buyurtmalar (jonli demo yangilab turadi)
   logins    — xodimlarning kirish tarixi («Xavfsizlik» sahifasi uchun)
   guest     — mehmonlar fikri: stollarga QR, 45 kunlik baho va fikrlar, hal qilingan va ochiq shikoyatlar
@@ -493,7 +494,30 @@ def _delivery(tenant) -> int:
         return seed_demo_delivery(tenant)
 
 
-STEPS = ("standards", "audit", "support", "tasks", "site", "kb", "audits", "checklists", "assets", "guest", "logins", "delivery")
+# ------------------------------------------------------------------ smena boshqaruvi
+def _shift(tenant) -> int:
+    """Modulni yoqadi; har filialga to'liq smena tarkibi, ertalabki/kechki jadval, 30 kunlik davomat, tanaffuslar,
+    smena topshirish dalolatlari. Bugungi davomat yangi jadval bo'yicha qayta yoziladi (faqat demo restoranda)."""
+    from public.services import set_modules
+    if "shift" not in (tenant.enabled_modules or []):
+        set_modules(tenant, [*tenant.enabled_modules, "shift"])
+    from datetime import timedelta
+
+    from django.db import transaction
+    from django.utils import timezone
+
+    from modules.shift import demo
+    from public.live import _people
+    now = timezone.localtime()
+    with transaction.atomic():
+        n = demo.extra_staff()
+        n += demo.history(tenant)
+        _people(now.date(), now, random.Random(61))
+        demo.live_now(tenant, now - timedelta(days=14), now)
+    return n
+
+
+STEPS = ("standards", "audit", "support", "tasks", "site", "kb", "audits", "checklists", "assets", "guest", "logins", "delivery", "shift")
 
 
 def fill(tenant, *, seed: int = 11, steps: tuple = STEPS) -> dict:
@@ -530,6 +554,8 @@ def fill(tenant, *, seed: int = 11, steps: tuple = STEPS) -> dict:
             out[step] = _logins()
         elif step == "delivery":
             out[step] = _delivery(tenant)
+        elif step == "shift":
+            out[step] = _shift(tenant)
         done[step] = True
         # har qadamdan keyin darhol belgilanadi — keyingi qadamda xato bo'lsa ham bajarilgani takrorlanmaydi
         settings = dict(tenant.settings or {})

@@ -69,6 +69,7 @@ TENANT_APPS = [
     "modules.assets",
     "modules.guest",
     "modules.delivery",
+    "modules.shift",
     "modules.ai",
 ]
 

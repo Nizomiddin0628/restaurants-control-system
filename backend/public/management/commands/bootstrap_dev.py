@@ -64,7 +64,7 @@ class Command(BaseCommand):
                 from modules.projects.demo import seed_demo_projects
                 seed_demo_projects(t)       # loyihalar: filial ochish, menyu, ta'mir, aksiya
             from public.services import set_modules
-            set_modules(t, [*t.enabled_modules, "training", "crm", "forecast", "ops", "procurement", "projects", "assets", "guest", "delivery"])
+            set_modules(t, [*t.enabled_modules, "training", "crm", "forecast", "ops", "procurement", "projects", "assets", "guest", "delivery", "shift"])
             self.stdout.write(self.style.SUCCESS("Demo tenant: http://lazzat.localhost:8000  (egasi: +998901234567, OTP dev rejimida javobda qaytadi)"))
         call_command("seed_hq", "--demo", verbosity=0)   # RESTROOS HQ: http://localhost:8000/hq/ (+998901234567)
         self.stdout.write(self.style.SUCCESS("HQ: http://localhost:8000/hq/  (+998901234567)"))

@@ -80,6 +80,8 @@ const RULES: { route: string; sec: string; label: string; always?: 'info' }[] = 
   { route: '/tables', sec: 'sales', label: 'Band stollar', always: 'info' },
   { route: '/reservations', sec: 'sales', label: 'Bugungi bronlar', always: 'info' },
   { route: '/guest', sec: 'clients', label: 'Ochiq shikoyatlar' },
+  { route: '/shift', sec: 'team', label: 'Smenani qabul qiling' },
+  { route: '/shift', sec: 'team', label: 'Kechikmoqda' },
   { route: '/inventory', sec: 'stock', label: 'Kam qolgan' },
   { route: '/procurement', sec: 'stock', label: "Yo'ldagi zakup", always: 'info' },
   { route: '/assets', sec: 'assets', label: 'Imzo kutilmoqda' },

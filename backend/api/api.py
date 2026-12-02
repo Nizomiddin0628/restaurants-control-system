@@ -985,6 +985,7 @@ from modules.pos.api import router as pos_router  # noqa: E402
 from modules.procurement.api import router as procurement_router  # noqa: E402
 from modules.projects.api import router as projects_router  # noqa: E402
 from modules.reservations.api import router as reservations_router  # noqa: E402
+from modules.shift.api import router as shift_router  # noqa: E402
 from modules.tables.api import router as tables_router  # noqa: E402
 from modules.tasks.api import router as tasks_router  # noqa: E402
 from modules.tasks.audit_api import router as audits_router  # noqa: E402
@@ -1017,6 +1018,7 @@ api.add_router("/projects", projects_router)
 api.add_router("/assets", assets_router)
 api.add_router("/guest", guest_router)
 api.add_router("/delivery", delivery_router)
+api.add_router("/shift", shift_router)
 
 from api.access_api import router as access_router  # noqa: E402
 from api.platform_api import router as platform_router  # noqa: E402

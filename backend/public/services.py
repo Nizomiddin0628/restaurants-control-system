@@ -23,21 +23,24 @@ from .models import Domain, Plan, Tenant
 SYSTEM_ROLES = [
     ("owner", "Superadmin (egasi)", ["*"]),
     ("general_manager", "Bosh menejer", ["*"]),
-    ("manager", "Filial menejeri (admin)", ["core.users.manage", "core.dashboard.view", "catalog.*", "cms.view", "core.branches.manage", "core.settings.view", "finance.*", "pos.*", "kds.*", "inventory.*", "hr.*", "tasks.*", "tables.*", "reservations.*", "payments.view", "training.*", "telegram.*", "crm.*", "forecast.*", "ops.*", "procurement.*", "projects.*", "assets.view", "assets.count", "guest.*", "delivery.*"]),
+    ("manager", "Filial menejeri (admin)", ["core.users.manage", "core.dashboard.view", "catalog.*", "cms.view", "core.branches.manage", "core.settings.view", "finance.*", "pos.*", "kds.*", "inventory.*", "hr.*", "tasks.*", "tables.*", "reservations.*", "payments.view", "training.*", "telegram.*", "crm.*", "forecast.*", "ops.*", "procurement.*", "projects.*", "assets.view", "assets.count", "guest.*", "delivery.*", "shift.*"]),
+    ("shift_manager", "Smena menejeri", ["shift.*", "pos.*", "delivery.*", "kds.*", "tables.*", "reservations.*", "core.dashboard.view", "catalog.view",
+                                          "inventory.view", "crm.view", "guest.view", "tasks.view", "tasks.create", "tasks.edit", "hr.view"]),
     ("cashier", "Kassir", ["procurement.buy", "procurement.pay", "crm.view", "pos.sell", "pos.shift", "catalog.view", "tasks.view", "tasks.create", "hr.view", "tables.view", "tables.serve", "reservations.view", "reservations.manage", "delivery.view", "delivery.manage"]),
     ("waiter", "Ofitsiant", ["crm.view", "tables.view", "tables.serve", "reservations.view", "reservations.manage", "pos.sell", "catalog.view", "kds.view", "tasks.view", "tasks.create", "hr.view"]),
     ("cook", "Oshpaz", ["kds.view", "kds.cook", "catalog.view", "inventory.view", "forecast.view", "tasks.view", "tasks.create", "hr.view"]),
     ("courier", "Kuryer", ["delivery.courier", "tasks.view", "tasks.create", "hr.view"]),
-    ("accountant", "Buxgalter", ["core.dashboard.view", "finance.*", "inventory.*", "forecast.view", "ops.view", "procurement.*", "projects.view", "hr.payroll", "hr.view", "core.settings.view", "tasks.view", "tasks.create", "payments.view", "assets.view"]),
+    ("accountant", "Buxgalter", ["core.dashboard.view", "finance.*", "inventory.*", "forecast.view", "ops.view", "procurement.*", "projects.view", "hr.payroll", "hr.view", "core.settings.view", "tasks.view", "tasks.create", "payments.view", "assets.view", "shift.view"]),
     ("buyer", "Bozorchi (zakupshik)", ["procurement.buy", "procurement.view", "inventory.view", "tasks.view", "tasks.create", "hr.view"]),
     ("marketer", "Marketolog", ["projects.view", "crm.*", "cms.*", "catalog.view", "tasks.view", "tasks.create", "tasks.edit", "telegram.view", "telegram.broadcast", "guest.view"]),
 ]
 # Ierarxiya: kim kimga kirish bera oladi (faqat o'zidan pastga; Superadmin — hammaga)
-ROLE_LEVELS = {"owner": 100, "general_manager": 80, "manager": 60}
+ROLE_LEVELS = {"owner": 100, "general_manager": 80, "manager": 60, "shift_manager": 30}
 ROLE_DESC = {
     "owner": "Restoran egasi — hamma narsa, barcha filiallar",
     "general_manager": "Barcha filiallar va bo'limlarni ko'radi va boshqaradi",
     "manager": "O'z filialining admini: xodimlar, smena, savdo, ombor",
+    "shift_manager": "Smenani boshqaradi: kim keldi, kim qayerda, kassa, yetkazish; smenani topshiradi va qabul qiladi",
 }
 # O'qitish: har bir xodim o'z kurslari, topshiriqlari va standartlarini ko'radi
 for _code, _name, _perms in SYSTEM_ROLES:

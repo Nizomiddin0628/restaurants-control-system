@@ -218,6 +218,21 @@ def sections(request, branch_id: int | None = None, period: str = "today") -> di
             rows.append(_k("Xodimlar", emps.count(), f"{emps.values('position').distinct().count()} lavozimda", "", "/hr", "👥"))
             rows.append(_k("Bugun ishda", f"{att.values('employee').distinct().count()} / {planned}", "keldi / smenada", "", "/hr?tab=attendance", "🕘"))
             rows.append(_k("Kechikishlar", late, "bugun" if late else "bugun hamma o'z vaqtida", "warn" if late else "ok", "/hr?tab=attendance", "⏰"))
+            if "shift" in on and can("shift.view"):
+                from modules.shift import services as shs
+                now_ = timezone.now()
+                waiting = 0
+                cfg = shs.conf(t)
+                for sp in L(ShiftPlan.objects.filter(date=today, employee__is_active=True)).select_related("employee"):
+                    a0, b0 = shs.span(today, sp.start, sp.end)
+                    if a0 + timedelta(minutes=5) <= now_ < min(b0, a0 + timedelta(minutes=cfg["absent_after_min"])) and \
+                            not sp.employee.attendance.filter(check_in__gte=a0 - timedelta(hours=3)).exists():
+                        waiting += 1
+                rows.append(_k("Kechikmoqda", waiting, "smenasi boshlangan, hali kelmagan" if waiting else "hamma kelgan", "bad" if waiting else "ok", "/shift", "⏱️"))
+                from modules.shift.models import Handover
+                mine = Handover.objects.filter(status="sent", to_user=u).count()
+                if mine:
+                    rows.append(_k("Smenani qabul qiling", mine, "sizga topshirildi", "bad", "/shift?tab=handover", "🔄"))
             if can("hr.recruit"):
                 from modules.hr.models import Application, Vacancy
                 vac = L(Vacancy.objects.filter(status="open")).count()

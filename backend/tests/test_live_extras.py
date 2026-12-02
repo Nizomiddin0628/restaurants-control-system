@@ -15,7 +15,7 @@ def test_live_extras_fill_and_are_idempotent(tenant):
     from public import live
     from public.services import set_modules
     with schema_context("lazzat"):
-        set_modules(tenant, sorted({*tenant.enabled_modules, "guest", "delivery", "assets"}))
+        set_modules(tenant, sorted({*tenant.enabled_modules, "guest", "delivery", "assets", "hr", "shift"}))
         from core.models import Branch, LoginEvent
         from modules.guest.models import Feedback, QrPoint
         b = Branch.objects.filter(deleted_at__isnull=True).order_by("id").first()
@@ -30,8 +30,14 @@ def test_live_extras_fill_and_are_idempotent(tenant):
         m1 = live._logins(tenant, start, now, rnd)
         assert m1 >= 1 and LoginEvent.objects.filter(at__gt=now).count() == 0
         assert live._logins(tenant, start, now, rnd) == 0
-        for fn in (live._delivery, live._control, live._repairs):
+        for fn in (live._delivery, live._control, live._repairs, live._smena):
             assert fn(tenant, start, now, rnd) >= 0
+        # davomat: kelish/ketish vaqti hech qachon kelajakda yozilmaydi
+        from modules.hr.models import Attendance
+        real_now = timezone.localtime()
+        live._people(real_now.date(), real_now, rnd)
+        assert not Attendance.objects.filter(check_in__gt=real_now).exists()
+        assert not Attendance.objects.filter(check_out__gt=real_now).exists()
 
 
 @pytest.mark.django_db

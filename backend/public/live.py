@@ -11,7 +11,8 @@ Har 5 daqiqada (serverdagi `ai_tick` timer) oxirgi holatdan hozirgacha bo'lgan b
   • bron: bugun va keyingi kunlarga bronlar; moliya: oy boshida ijara/kommunal/soliq; oylik varaqlari;
   • loyihalar: muddati o'tgan vazifalarning ko'pi bajariladi;
   • yetkazib berish: taxtadagi buyurtmalar bosqichma-bosqich siljiydi, kuryerlar navbati; mehmonlar fikri: har kuni yangi baholar,
-    eski shikoyatlar yopiladi; kirish tarixi; chek-listlar (soatiga), haftalik audit; aktivlarda ta'mir arizalari.
+    eski shikoyatlar yopiladi; kirish tarixi; chek-listlar (soatiga), haftalik audit; aktivlarda ta'mir arizalari;
+  • smena: tanaffuslar, kelmaganlik sababi, har kuni 15:20 da smena almashuvi va 23:10 da kunni yopish dalolati.
 Faqat `tenant.settings["demo_live"] = True` bo'lgan restoranlarda ishlaydi (haqiqiy mijozlarga hech qachon tegmaydi).
 Yoqish: python manage.py demo_live --slug namuna --on   (deploy/install.sh har o'rnatishda namuna uchun yoqadi)
 """
@@ -96,7 +97,7 @@ def _run(t, now: datetime) -> dict:
         _payables(now)
         _daily_work(t, now, rnd)
         _learning(t, now, rnd)
-    for name, fn in (("delivery", _delivery), ("guest", _guest), ("logins", _logins), ("control", _control), ("repairs", _repairs)):
+    for name, fn in (("delivery", _delivery), ("guest", _guest), ("logins", _logins), ("control", _control), ("repairs", _repairs), ("shift", _smena)):
         try:                                             # har biri alohida: bittasi xato bersa, qolganlari va savdo saqlanadi
             with transaction.atomic():
                 r = fn(t, start, now, rnd)
@@ -466,32 +467,47 @@ def _table_close(t, o):
 
 # ------------------------------------------------------------------ xodimlar: smena va davomat
 def _people(d: date, now: datetime, rnd):
+    """Smena jadvali (1 hafta oldinga) va davomat: xodim reja vaqtida (ba'zan kechikib) keladi, smena oxirida ketadi.
+    Kelish vaqti hali kelmagan bo'lsa — kutiladi (kelajak vaqt bilan yozilmaydi), ketishi ham vaqti kelganda yoziladi."""
     from modules.hr.models import Attendance, Employee, ShiftPlan
-    today = now.date()
-    emps = list(Employee.objects.filter(is_active=True).select_related("position", "branch")) if hasattr(Employee, "is_active") else \
-        list(Employee.objects.select_related("position", "branch"))
+    try:
+        from modules.shift.demo import pattern
+    except Exception:                                    # smena moduli bo'lmasa — eski oddiy jadval
+        pattern = None
+    emps = list(Employee.objects.filter(is_active=True).select_related("position", "branch"))
     for e in emps:
         for k in range(0, 7):                            # 1 hafta oldinga smena jadvali
             day = d + timedelta(days=k)
-            if (e.pk + day.toordinal()) % 7 == 0:        # haftada 1 kun dam
+            if ShiftPlan.objects.filter(employee=e, date=day).exists():
                 continue
-            if not ShiftPlan.objects.filter(employee=e, date=day).exists():
+            if pattern is not None:
+                p = pattern(e, day)
+                if p:
+                    ShiftPlan.objects.create(employee=e, branch=e.branch, date=day, start=p[0], end=p[1])
+            elif (e.pk + day.toordinal()) % 7:           # haftada 1 kun dam
                 cashier = e.position and e.position.name == "Kassir"
                 ShiftPlan.objects.create(employee=e, branch=e.branch, date=day, start=time(9, 0), end=time(23, 0) if cashier else time(18, 0))
-        sp = ShiftPlan.objects.filter(employee=e, date=d).first()
-        if sp is None or Attendance.objects.filter(employee=e, check_in__date=d).exists():
+        sp = ShiftPlan.objects.filter(employee=e, date=d).order_by("start").first()
+        if sp is None:
             continue
         start = _at(d, sp.start.hour, sp.start.minute)
-        if d == today and now < start:
-            continue
-        r = random.Random(f"{e.pk}:{d}")
-        if r.random() < 0.04:                            # kelmadi
-            continue
-        late = r.choice([0] * 8 + [5, 12, 25])
-        cin = start + timedelta(minutes=late - r.randint(0, 6) if not late else late)
         end = _at(d, sp.end.hour, sp.end.minute)
-        cout = None if (d == today and now < end) else end + timedelta(minutes=r.randint(-5, 20))
-        Attendance.objects.create(employee=e, branch=sp.branch, check_in=cin, check_out=cout, late_minutes=late, source=r.choice(["panel", "telegram", "pos"]))
+        if end <= start:
+            end += timedelta(days=1)
+        r = random.Random(f"{e.pk}:{d}")
+        absent = r.random() < 0.04                       # kelmadi
+        late = r.choice([0] * 22 + [5, 9, 15])            # ~12% kechikadi
+        cin = start + timedelta(minutes=late if late else -r.randint(0, 6))
+        cout = end + timedelta(minutes=r.randint(-5, 20))
+        a = Attendance.objects.filter(employee=e, check_in__date=d).order_by("check_in").first()
+        if a is not None:
+            if a.check_out is None and now >= cout and cout > a.check_in:
+                Attendance.objects.filter(pk=a.pk).update(check_out=cout)
+            continue
+        if absent or cin > now:
+            continue
+        Attendance.objects.create(employee=e, branch=sp.branch or e.branch, check_in=cin, check_out=cout if now >= cout else None, late_minutes=late,
+                                  source=r.choice(["panel", "telegram", "pos"]))
 
 
 # ------------------------------------------------------------------ oylik: xarajat va oylik varaqlari
@@ -686,6 +702,14 @@ def _control(t, start: datetime, now: datetime, rnd) -> int:
     a.save(update_fields=["summary"])
     svc.finish(a)
     return n + 1
+
+
+def _smena(t, start: datetime, now: datetime, rnd) -> int:
+    """Smena boshqaruvi: tanaffuslar, kelmaganlik sababi, kunlik smena topshirish-qabul qilish dalolatlari."""
+    if "shift" not in (t.enabled_modules or []):
+        return 0
+    from modules.shift.demo import live_now
+    return live_now(t, start, now, rnd)
 
 
 REPAIRS = [("Sovutmayapti, kompressor shovqin qilyapti", "Texno Oshxona Servis"), ("Qizdirish elementi ishlamayapti", "Usta Baxtiyor"),

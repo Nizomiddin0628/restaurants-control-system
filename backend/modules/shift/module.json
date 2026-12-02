@@ -1,0 +1,17 @@
+{
+  "code": "shift",
+  "name": {"uz": "Smena boshqaruvi", "ru": "Управление сменой", "en": "Shift management"},
+  "version": "1.0.0", "phase": 10, "implemented": true, "order": 69,
+  "depends": ["hr"],
+  "permissions": ["shift.view", "shift.manage", "shift.*"],
+  "nav": [
+    {"route": "/shift", "label": {"uz": "Smena boshqaruvi", "ru": "Управление сменой", "en": "Shift"}, "icon": "clock", "order": 69, "perm": "shift.view"}
+  ],
+  "settings_schema": {
+    "type": "object",
+    "properties": {
+      "late_alert_min": {"type": "integer", "title": "Necha daqiqa kechiksa rahbarga Telegram xabar (0 — yubormaslik)", "default": 15},
+      "absent_after_min": {"type": "integer", "title": "Necha daqiqadan keyin «kelmadi» deb hisoblanadi", "default": 60}
+    }
+  }
+}

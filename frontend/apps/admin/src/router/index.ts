@@ -31,6 +31,7 @@ export const router = createRouter({
         { path: 'forecast', name: 'forecast', component: () => import('@/views/ForecastView.vue'), meta: { module: 'forecast', title: 'Bayram va ob-havo' } },
         { path: 'org', name: 'org', component: () => import('@/views/OrgView.vue'), meta: { module: 'ops', title: 'Tashkiliy tuzilma' } },
         { path: 'positions', name: 'positions', component: () => import('@/views/PositionsView.vue'), meta: { module: 'ops', title: 'Lavozimlar' } },
+        { path: 'shift', name: 'shift', component: () => import('@/views/ShiftView.vue'), meta: { module: 'shift', title: 'Smena boshqaruvi' } },
         { path: 'hr', name: 'hr', component: () => import('@/views/HrView.vue'), meta: { module: 'hr' } },
         { path: 'hr/employee/:id', name: 'hr-employee', component: () => import('@/views/EmployeeProfileView.vue'), meta: { module: 'hr', title: 'Xodim profili' } },
         { path: 'recruiting', name: 'recruiting', component: () => import('@/views/RecruitView.vue'), meta: { module: 'hr', title: 'Ishga olish' } },
