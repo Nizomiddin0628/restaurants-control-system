@@ -128,7 +128,7 @@ const fmtD = (s: string) => dmy(s)
       <button type="button" class="kpi kpi-click" :class="{ on: tab === 'employees' && !onlyShift }" @click="kpiGo('all')"><b>{{ meta.summary.employees }}</b><span>Xodim</span></button>
       <button type="button" class="kpi kpi-click" :class="{ on: tab === 'employees' && onlyShift }" @click="kpiGo('shift')"><b>{{ meta.summary.on_shift }}</b><span>Hozir smenada</span></button>
       <button type="button" class="kpi kpi-click" :class="{ on: tab === 'schedule' }" @click="kpiGo('plan')"><b>{{ meta.summary.today_planned }}</b><span>Bugun rejada</span></button>
-      <component :is="a.can('hr.payroll') ? 'button' : 'div'" type="button" class="kpi" :class="{ 'kpi-click': a.can('hr.payroll'), on: tab === 'payroll' }" @click="a.can('hr.payroll') && kpiGo('pay')"><b>{{ money(meta.summary.payroll_month) }}</b><span>Shu oy oylik fondi</span></component>
+      <component :is="a.can('hr.payroll') ? 'button' : 'div'" v-if="meta.summary.payroll_month != null" type="button" class="kpi" :class="{ 'kpi-click': a.can('hr.payroll'), on: tab === 'payroll' }" @click="a.can('hr.payroll') && kpiGo('pay')"><b>{{ money(meta.summary.payroll_month) }}</b><span>Shu oy oylik fondi</span></component>
     </div>
     <nav class="tabs">
       <button :class="{ on: tab === 'employees' }" @click="tab = 'employees'"><UiIcon name="users" :size="15" /> Xodimlar</button>
@@ -147,7 +147,7 @@ const fmtD = (s: string) => dmy(s)
             <UiAvatar :name="e.full_name" :src="e.avatar" :online="e.on_shift" />
             <span class="nm"><b>{{ e.full_name }}</b><small>{{ e.position_name ?? '—' }} · {{ e.branch_name ?? '' }}</small></span>
             <UiChip :tone="ROLE_TONE[e.role_code] ?? 'neutral'">{{ e.role_name }}</UiChip>
-            <span class="sal">{{ money(e.rate) }}<small>/{{ SAL[e.salary_type] }}</small></span>
+            <span class="sal"><template v-if="e.private_hidden">—</template><template v-else>{{ money(e.rate) }}<small>/{{ SAL[e.salary_type] }}</small></template></span>
             <span class="tk" :class="{ warn: e.tasks.overdue }"><UiIcon name="check" :size="12" /> {{ e.tasks.open ?? 0 }}<i v-if="e.tasks.overdue"> · {{ e.tasks.overdue }} kechikkan</i></span>
           </button>
           <UiEmpty v-if="!shown.length" title="Xodim yo'q" text="«Xodim» tugmasi bilan qo'shing — telefon raqami bilan kiradi." />
@@ -160,7 +160,7 @@ const fmtD = (s: string) => dmy(s)
           <UiButton v-if="canEdit" size="s" variant="secondary" @click="openForm(card.employee)"><UiIcon name="edit" :size="14" /></UiButton>
           <button class="x" @click="card = null"><UiIcon name="x" /></button></header>
         <div class="stats">
-          <div><span>Maosh</span><b>{{ money(card.employee.rate) }}<small>/{{ SAL[card.employee.salary_type] }}</small></b></div>
+          <div v-if="!card.employee.private_hidden"><span>Maosh</span><b>{{ money(card.employee.rate) }}<small>/{{ SAL[card.employee.salary_type] }}</small></b></div>
           <div><span>Shu oy davomat</span><b>{{ card.attendance_month.days }} kun · {{ card.attendance_month.hours }} s</b></div>
           <div><span>Kechikish</span><b :class="{ danger: card.attendance_month.late }">{{ card.attendance_month.late }} marta</b></div>
           <div><span>Ishga kirgan</span><b>{{ fmtD(card.employee.hire_date) }}</b></div>

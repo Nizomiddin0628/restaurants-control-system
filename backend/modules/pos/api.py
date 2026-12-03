@@ -17,7 +17,8 @@ from core.events import emit
 from core.models import Branch
 from modules.catalog.models import Category, Product
 
-from .models import CashShift, Order, OrderItem, OrderStatus, OrderType, PayMethod
+from . import control
+from .models import CashShift, EventKind, Order, OrderItem, OrderStatus, OrderType, PayMethod
 
 router = Router(tags=["pos"])
 
@@ -43,12 +44,14 @@ class OrderIn(Schema):
     customer_name: str = ""
     note: str = ""
     discount: int = 0
+    discount_reason: str = ""
     source: str = "pos"
 
 
 class PayIn(Schema):
     payment_method: str
     discount: Optional[int] = None
+    discount_reason: str = ""
 
 
 class CancelIn(Schema):
@@ -107,6 +110,8 @@ class OrderOut(Schema):
     cashier: Optional[str] = None
     branch_id: Optional[int] = None
     source: str
+    discount_reason: str = ""
+    cancel_reason: str = ""
     items: list[ItemOut] = []
 
     @staticmethod
@@ -314,6 +319,18 @@ def _build_items(order: Order, items: list[ItemIn]) -> None:
     order.save()
 
 
+def _manual_discount(request, o: Order, new: int, reason: str, *, at=None) -> None:
+    """Qo'lda chegirma oshirilsa: sabab (sozlama bo'yicha shart), kim berdi va nazorat yozuvi."""
+    new = max(0, int(new or 0))
+    delta = new - (o.discount or 0)
+    if delta <= 0:
+        return
+    reason = (reason or "").strip()
+    if not reason and control.conf(request.tenant)["discount_reason_required"]:
+        raise HttpError(400, "Chegirma sababini yozing (masalan: «doimiy mijoz», «kech qoldi», «taom sovuq»).")
+    o.discount_by, o.discount_reason = request.auth, reason[:160]
+
+
 @router.post("/orders", response=OrderOut, auth=auth)
 def create_order(request, data: OrderIn):
     with transaction.atomic():
@@ -324,10 +341,15 @@ def create_order(request, data: OrderIn):
             or CashShift.objects.filter(closed_at__isnull=True).first()
         branch_id = data.branch_id or (shift.branch_id if shift else None) \
             or Branch.objects.filter(deleted_at__isnull=True, is_active=True).values_list("id", flat=True).first()
-        o = Order.objects.create(branch_id=branch_id, shift=shift, type=data.type, table_no=data.table_no,
-                                 customer_phone=data.customer_phone, customer_name=data.customer_name, note=data.note,
-                                 discount=max(0, data.discount), cashier=request.auth, source=data.source)
+        o = Order(branch_id=branch_id, shift=shift, type=data.type, table_no=data.table_no,
+                  customer_phone=data.customer_phone, customer_name=data.customer_name, note=data.note,
+                  cashier=request.auth, source=data.source)
+        _manual_discount(request, o, data.discount, data.discount_reason)
+        o.discount = max(0, data.discount)
+        o.save()
         _build_items(o, data.items)
+        if o.discount:
+            control.log_event(o, EventKind.DISCOUNT, min(o.discount, o.subtotal), user=request.auth, note=o.discount_reason, tenant=request.tenant)
         emit("pos.order_created", {"order_id": o.pk, "number": o.number, "total": o.total,
                                    "_tenant": request.tenant}, tenant=request.tenant)
         return o
@@ -354,12 +376,20 @@ def get_order(request, oid: int):
 
 @router.put("/orders/{oid}", response=OrderOut, auth=auth)
 def update_order(request, oid: int, data: OrderIn):
+    """Ochiq chekni o'zgartirish. Oshxonaga ketgan taom kamaysa — nazoratga «o'chirildi» deb yoziladi."""
     with transaction.atomic():
         _guard(request, "pos.sell")
-        o = get_object_or_404(Order, pk=oid, status=OrderStatus.OPEN)
+        o = get_object_or_404(Order.objects.select_for_update(), pk=oid, status=OrderStatus.OPEN)
+        before, old_discount = control.items_snapshot(o), o.discount
+        _manual_discount(request, o, data.discount, data.discount_reason)
         o.type, o.table_no, o.note, o.discount = data.type, data.table_no, data.note, max(0, data.discount)
         o.customer_phone, o.customer_name = data.customer_phone, data.customer_name
         _build_items(o, data.items)
+        amount, cost, what = control.voided(before, control.items_snapshot(o))
+        if amount:
+            control.log_event(o, EventKind.VOID, amount, cost=cost, user=request.auth, note=what, tenant=request.tenant)
+        if o.discount > old_discount:
+            control.log_event(o, EventKind.DISCOUNT, o.discount - old_discount, user=request.auth, note=o.discount_reason, tenant=request.tenant)
         return o
 
 
@@ -372,8 +402,12 @@ def pay_order(request, oid: int, data: PayIn):
         if data.payment_method not in PayMethod.values:
             raise HttpError(400, "Noto'g'ri to'lov usuli.")
         if data.discount is not None:
+            old = o.discount
+            _manual_discount(request, o, data.discount, data.discount_reason)
             o.discount = max(0, data.discount)
             o.recalc()
+            if o.discount > old:
+                control.log_event(o, EventKind.DISCOUNT, o.discount - old, user=request.auth, note=o.discount_reason, tenant=request.tenant)
         o.status, o.payment_method, o.paid_at = OrderStatus.PAID, data.payment_method, timezone.now()
         o.save()
         record(request, "pay", o, after={"total": o.total, "method": o.payment_method})
@@ -386,16 +420,33 @@ def pay_order(request, oid: int, data: PayIn):
         return o
 
 
+def mark_cancelled(o: Order, reason: str, *, user=None, tenant=None) -> Order:
+    """Bekor qilish yagona joyda: kim, sabab, nazorat yozuvi (to'langan bo'lsa — pul qaytarildi)."""
+    was_paid = o.status == OrderStatus.PAID
+    o.status, o.cancelled_at, o.cancel_reason = OrderStatus.CANCELLED, timezone.now(), (reason or "").strip()[:200]
+    o.cancelled_by = user if getattr(user, "pk", None) else None
+    o.save()
+    if was_paid:
+        control.log_event(o, EventKind.REFUND, o.total, cost=o.cost_total, user=user, note=o.cancel_reason, tenant=tenant)
+    else:
+        control.log_event(o, EventKind.CANCEL, o.subtotal or o.total, cost=o.cost_total, user=user, note=o.cancel_reason, tenant=tenant)
+    return o
+
+
 @router.post("/orders/{oid}/cancel", response=OrderOut, auth=auth)
 def cancel_order(request, oid: int, data: CancelIn):
     _guard(request, "pos.sell")
     o = get_object_or_404(Order, pk=oid)
+    if o.status == OrderStatus.CANCELLED:
+        raise HttpError(400, "Chek allaqachon bekor qilingan.")
     if o.status == OrderStatus.PAID and not request.auth.has_perm_code("pos.refund"):
         raise HttpError(403, "To'langan buyurtmani bekor qilish uchun `pos.refund` ruxsati kerak.")
-    o.status, o.cancelled_at, o.cancel_reason = OrderStatus.CANCELLED, timezone.now(), data.reason
-    o.save()
-    record(request, "cancel", o, after={"reason": data.reason})
-    emit("pos.order_cancelled", {"order_id": o.pk, "number": o.number}, tenant=request.tenant)
+    if len((data.reason or "").strip()) < 3:
+        raise HttpError(400, "Bekor qilish sababini yozing.")
+    with transaction.atomic():
+        mark_cancelled(o, data.reason, user=request.auth, tenant=request.tenant)
+        record(request, "cancel", o, after={"reason": data.reason})
+        emit("pos.order_cancelled", {"order_id": o.pk, "number": o.number}, tenant=request.tenant)
     return o
 
 

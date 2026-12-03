@@ -237,7 +237,8 @@ def meta(request):
             "employees": Employee.objects.filter(is_active=True).count(),
             "on_shift": Attendance.objects.filter(check_out__isnull=True).count(),
             "today_planned": ShiftPlan.objects.filter(date=timezone.localdate()).count(),
-            "payroll_month": int(Payslip.objects.filter(period=month_start(timezone.localdate())).aggregate(s=Sum("total"))["s"] or 0),
+            # oylik fondi — faqat maoshni ko'ra oladigan rahbarga (v63)
+            "payroll_month": int(Payslip.objects.filter(period=month_start(timezone.localdate())).aggregate(s=Sum("total"))["s"] or 0) if can_private(request) else None,
         },
     }
 
@@ -271,7 +272,24 @@ def _employee_qs():
     return Employee.objects.select_related("user", "branch", "position").prefetch_related("user__memberships__role")
 
 
-@router.get("/employees", response=list[EmployeeOut], auth=auth)
+PRIVATE = {"rate": 0, "salary_type": "", "pinfl": "", "passport": "", "card_number": "", "emergency_phone": "", "note": ""}
+
+
+def can_private(request, e=None) -> bool:
+    """Maosh, pasport, karta, JSHSHIR — faqat xodimlar bilan ishlaydigan rahbar (hr.edit / hr.payroll) yoki xodimning o'zi ko'radi."""
+    u = request.auth
+    return u.has_perm_code("hr.edit") or u.has_perm_code("hr.payroll") or (e is not None and e.user_id == u.pk)
+
+
+def emp_out(request, e) -> dict:
+    d = EmployeeOut.from_orm(e).dict()
+    if not can_private(request, e):
+        d.update(PRIVATE)
+        d["private_hidden"] = True
+    return d
+
+
+@router.get("/employees", auth=auth)
 def list_employees(request, active: Optional[bool] = True, branch_id: Optional[int] = None, q: Optional[str] = None):
     _guard(request, "hr.view")
     qs = _employee_qs()
@@ -281,7 +299,7 @@ def list_employees(request, active: Optional[bool] = True, branch_id: Optional[i
         qs = qs.filter(branch_id=branch_id)
     if q:
         qs = qs.filter(user__full_name__icontains=q) | qs.filter(user__phone__icontains=q)
-    return qs
+    return [emp_out(request, e) for e in qs]
 
 
 @router.post("/employees", response=EmployeeOut, auth=auth)
@@ -345,10 +363,10 @@ def update_employee(request, eid: int, data: EmployeeIn):
         return _employee_qs().get(pk=e.pk)
 
 
-@router.get("/employees/{eid}", response=EmployeeOut, auth=auth)
+@router.get("/employees/{eid}", auth=auth)
 def get_employee(request, eid: int):
     _guard(request, "hr.view")
-    return get_object_or_404(_employee_qs(), pk=eid)
+    return emp_out(request, get_object_or_404(_employee_qs(), pk=eid))
 
 
 @router.get("/employees/{eid}/card", auth=auth)
@@ -366,12 +384,13 @@ def employee_card(request, eid: int):
         pass
     month = month_start(timezone.localdate())
     att = Attendance.objects.filter(employee=e, check_in__date__gte=month)
+    private = can_private(request, e)
     return {
-        "employee": EmployeeOut.from_orm(e).dict(),
+        "employee": emp_out(request, e),
         "tasks": tasks,
         "attendance_month": {"days": att.count(), "hours": round(sum(a.hours for a in att), 1),
                              "late": att.filter(late_minutes__gt=0).count()},
-        "payslips": [PayslipOut.from_orm(p).dict() for p in Payslip.objects.filter(employee=e)[:6]],
+        "payslips": [PayslipOut.from_orm(p).dict() for p in Payslip.objects.filter(employee=e)[:6]] if private else [],
         "shifts_week": [ShiftOut.from_orm(s).dict() for s in ShiftPlan.objects.filter(
             employee=e, date__gte=timezone.localdate(), date__lt=timezone.localdate() + timedelta(days=7))],
     }

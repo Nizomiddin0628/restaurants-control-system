@@ -348,6 +348,19 @@ def sections(request, branch_id: int | None = None, period: str = "today") -> di
             rows.append(_k("Food cost", f"{fc}%", "me'yor 28–35%", "ok" if 0 < fc <= 35 else "warn", "/reports?tab=menu", "🥘"))
             rows.append(_k(f"Xarajatlar · {mlabel.lower()}", _m(exp), "ijara, kommunal, soliq…", "", "/reports?tab=expenses", "💸"))
             rows.append(_k("Yalpi foyda", _m(rev - cost - exp), "savdo − tannarx − xarajat", "ok" if rev - cost - exp > 0 else "bad", "/reports?tab=pnl", "💵"))
+            # yo'qotishlar nazorati (v63): bugungi shubhali harakatlar — menyu nishonchasi; oxirgi 30 kun yo'qotishi — 5 daqiqa keshda
+            from django.core.cache import cache
+
+            from modules.finance import control
+            ts = control.today_summary(branch_id)
+            rows.append(_k("Shubhali harakatlar", ts["events"], "bugun: chegirma, qaytarish, o'chirilgan taom", "warn" if ts["refunds"] else "", "/losses?tab=feed", "🛡️"))
+            key = f"losses30:{t.schema_name}:{branch_id or 0}:{today}"
+            rep = cache.get(key)
+            if rep is None:
+                r = control.report(today - timedelta(days=29), today, branch_id, tenant=t)
+                rep = {"total": r["total"], "percent": r["percent"]}
+                cache.set(key, rep, 300)
+            rows.append(_k("Yo'qotishlar · 30 kun", _m(rep["total"]), f"savdoning {rep['percent']}%", "warn" if rep["percent"] >= 2 else "", "/losses", "🧮"))
         return rows
     block("finance", finance)
 

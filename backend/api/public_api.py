@@ -53,6 +53,10 @@ def signup(request, data: SignupIn):
         raise HttpError(400, "Manzil faqat lotin harf, raqam va '-' dan iborat bo'lsin (3–31 belgi)")
     if Tenant.objects.filter(slug=slug).exists():
         raise HttpError(409, "Bu manzil band")
+    from core.ratelimit import client_ip, hit
+    # har ro'yxatdan o'tish yangi baza sxemasini yaratadi — bitta manzildan soatiga 5 tagacha
+    if not hit(f"signup:ip:{client_ip(request)}", 5, 3600):
+        raise HttpError(429, "Juda ko'p urinish — bir soatdan keyin qayta urinib ko'ring yoki bizga qo'ng'iroq qiling.")
     try:
         host = request.get_host().split(":")[0]   # localhost / restopos.uz — tenant subdomeni shu asosda
         from public.models import SiteOffer

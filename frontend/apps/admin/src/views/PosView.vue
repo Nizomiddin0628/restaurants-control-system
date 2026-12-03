@@ -20,6 +20,7 @@ const orderType = ref('takeaway')
 const tableNo = ref('')
 const phone = ref('')
 const discount = ref(0)
+const discountReason = ref('')
 const shift = ref<any>(null)
 const summary = ref<any>(null)
 const orders = ref<any[]>([])
@@ -75,7 +76,7 @@ async function pay(method: string) {
   paying.value = true
   try {
     const o = await api.post('/pos/orders', { items: cart.value.map(i => ({ product_id: i.product.id, qty: i.qty })), type: orderType.value,
-      table_no: tableNo.value, customer_phone: phone.value, discount: Number(discount.value || 0) })
+      table_no: tableNo.value, customer_phone: phone.value, discount: Number(discount.value || 0), discount_reason: discountReason.value })
     if (quote.value) {
       await api.post(`/crm/orders/${o.id}/attach`, { phone: phone.value, promo_code: promoCode.value, manual_discount: Number(discount.value || 0),
         use_bonus: useBonus.value ? quote.value.bonus : 0 })
@@ -87,7 +88,7 @@ async function pay(method: string) {
     }
     const paid = await api.post(`/pos/orders/${o.id}/pay`, { payment_method: method })
     lastPaid.value = paid
-    cart.value = []; discount.value = 0; tableNo.value = ''; phone.value = ''; promoCode.value = ''; useBonus.value = false; quote.value = null; payDrawer.value = false
+    cart.value = []; discount.value = 0; discountReason.value = ''; tableNo.value = ''; phone.value = ''; promoCode.value = ''; useBonus.value = false; quote.value = null; payDrawer.value = false
     summary.value = await api.get('/pos/summary')
     toast(`Buyurtma #${paid.number} — ${money(paid.total)} ✓`)
   } catch (e: any) { toast(e.detail ?? 'To\'lov o\'tmadi', 'danger') } finally { paying.value = false }
@@ -95,7 +96,8 @@ async function pay(method: string) {
 
 async function openOrders() { orders.value = await api.get('/pos/orders', { today: true }); ordersDrawer.value = true }
 async function cancelOrder(o: any) {
-  const reason = prompt('Bekor qilish sababi:'); if (reason === null) return
+  const reason = prompt('Bekor qilish sababi (majburiy):'); if (reason === null) return
+  if (reason.trim().length < 3) { toast('Bekor qilish sababini yozing', 'danger'); return }
   try { await api.post(`/pos/orders/${o.id}/cancel`, { reason }); await openOrders(); summary.value = await api.get('/pos/summary') }
   catch (e: any) { toast(e.detail ?? 'Xato', 'danger') }
 }
@@ -175,6 +177,7 @@ function printReceipt(o: any) {
         </div>
         <div class="tot">
           <div class="disc"><span>Chegirma</span><input v-model="discount" type="number" min="0" step="1000" /><span>so'm</span></div>
+          <div v-if="Number(discount) > 0" class="disc"><span>Sababi</span><input v-model="discountReason" class="why" placeholder="doimiy mijoz, taom kech chiqdi…" aria-label="Chegirma sababi" /></div>
           <template v-if="crmOn">
             <div class="disc"><span>Promokod</span><input v-model="promoCode" class="code" placeholder="—" /></div>
             <div v-if="quote?.promo" class="crmline ok"><span>🏷 {{ quote.promo.name }}</span><b>−{{ money(quote.promo.discount) }}</b></div>

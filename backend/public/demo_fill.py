@@ -517,7 +517,20 @@ def _shift(tenant) -> int:
     return n
 
 
-STEPS = ("standards", "audit", "support", "tasks", "site", "kb", "audits", "checklists", "assets", "guest", "logins", "delivery", "shift")
+# ------------------------------------------------------------------ yo'qotishlar nazorati
+def _losses(tenant) -> int:
+    """Kassalar filial kassirlariga taqsimlanadi; 45 kunlik chegirma, o'chirilgan taom, qaytarish, bekor qilish,
+    inventarizatsiya kamomadi, chiqindi va narx o'zgarishlari (faqat demo restoranda)."""
+    if "pos" not in (tenant.enabled_modules or []):
+        return 0
+    from django.db import transaction
+
+    from modules.pos import demo_control
+    with transaction.atomic():
+        return demo_control.backfill(tenant)
+
+
+STEPS = ("standards", "audit", "support", "tasks", "site", "kb", "audits", "checklists", "assets", "guest", "logins", "delivery", "shift", "losses")
 
 
 def fill(tenant, *, seed: int = 11, steps: tuple = STEPS) -> dict:
@@ -556,6 +569,8 @@ def fill(tenant, *, seed: int = 11, steps: tuple = STEPS) -> dict:
             out[step] = _delivery(tenant)
         elif step == "shift":
             out[step] = _shift(tenant)
+        elif step == "losses":
+            out[step] = _losses(tenant)
         done[step] = True
         # har qadamdan keyin darhol belgilanadi — keyingi qadamda xato bo'lsa ham bajarilgani takrorlanmaydi
         settings = dict(tenant.settings or {})

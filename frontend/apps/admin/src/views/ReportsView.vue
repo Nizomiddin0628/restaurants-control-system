@@ -8,6 +8,9 @@
  */
 import { num } from '@/utils/dt'
 import AreaChart from '@/hq/charts/AreaChart.vue'
+import BalanceTab from '@/components/finance/BalanceTab.vue'
+import BranchesTab from '@/components/finance/BranchesTab.vue'
+import CashFlowTab from '@/components/finance/CashFlowTab.vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { api, auth as apiAuth } from '@restopos/api'
 import { UiButton, UiCard, UiChip, UiDrawer, UiEmpty, UiIcon, UiInput, UiSelect, money, toast } from '@restopos/ui'
@@ -15,8 +18,9 @@ import { useAuth } from '@/stores/auth'
 import { useRoute, useRouter } from 'vue-router'
 
 const a = useAuth(), router = useRouter(), route = useRoute()
-type Tab = 'pnl' | 'sales' | 'menu' | 'expenses' | 'payments'
-const tab = ref<Tab>((['pnl', 'sales', 'menu', 'expenses', 'payments'] as Tab[]).includes(route.query.tab as Tab) ? route.query.tab as Tab : 'pnl')
+type Tab = 'pnl' | 'sales' | 'menu' | 'cash' | 'balance' | 'branches' | 'expenses' | 'payments'
+const TABS_ALL: Tab[] = ['pnl', 'sales', 'menu', 'cash', 'balance', 'branches', 'expenses', 'payments']
+const tab = ref<Tab>(TABS_ALL.includes(route.query.tab as Tab) ? route.query.tab as Tab : 'pnl')
 const tabsEl = ref<HTMLElement | null>(null)
 /** KPI kartasi → tegishli tab (daromad → savdo, food cost → menyu tahlili, sof foyda → chiqimlar) */
 function kpiGo(t: Tab) { tab.value = t; requestAnimationFrame(() => tabsEl.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })) }
@@ -43,7 +47,8 @@ async function load() {
 onMounted(() => { load(); loadExpenses(); loadPay(); addEventListener('resize', movePill, { passive: true }) })
 onBeforeUnmount(() => removeEventListener('resize', movePill))
 watch(range, () => { load(); loadExpenses() }, { deep: true })
-watch(() => route.query.tab, (q) => { if (q && (['pnl', 'sales', 'menu', 'expenses', 'payments'] as string[]).includes(q as string)) tab.value = q as Tab })
+watch(() => route.query.tab, (q) => { if (q && (TABS_ALL as string[]).includes(q as string)) tab.value = q as Tab })
+watch(tab, (v) => router.replace({ query: { ...route.query, tab: v === 'pnl' ? undefined : v } }))
 
 const p = computed(() => d.value?.pnl)
 const daily = computed(() => d.value?.daily ?? [])
@@ -303,6 +308,9 @@ const hourPts = computed(() => hourly.value.map((h: any) => ({ label: `${String(
       <button :class="{ on: tab === 'pnl' }" @click="tab = 'pnl'">Foyda-zarar (P&L)</button>
       <button :class="{ on: tab === 'sales' }" @click="tab = 'sales'">Savdo</button>
       <button :class="{ on: tab === 'menu' }" @click="tab = 'menu'">Menyu tahlili</button>
+      <button :class="{ on: tab === 'cash' }" @click="tab = 'cash'">Pul oqimi</button>
+      <button :class="{ on: tab === 'balance' }" @click="tab = 'balance'">Balans va qarzlar</button>
+      <button v-if="branches.length > 1" :class="{ on: tab === 'branches' }" @click="tab = 'branches'">Filiallar</button>
       <button :class="{ on: tab === 'expenses' }" @click="tab = 'expenses'">Chiqimlar</button>
       <button v-if="pay" :class="{ on: tab === 'payments' }" @click="tab = 'payments'">To'lov API (Payme/Click)</button>
     </nav>
@@ -363,6 +371,11 @@ const hourPts = computed(() => hourly.value.map((h: any) => ({ label: `${String(
         <tbody><tr v-for="t in d.menu_engineering" :key="t.product_id"><td><b>{{ t.name }}</b></td><td><UiChip :tone="ME[t.class].tone">{{ ME[t.class].l }}</UiChip></td><td>{{ t.qty }}</td><td>{{ money(t.unit_margin) }}</td><td>{{ money(t.revenue) }}</td><td class="mut">{{ ME[t.class].tip }}</td></tr></tbody></table></div>
       <UiEmpty v-if="!d.menu_engineering.length" title="Savdo yo'q" text="Kassa savdosi bo'lgach tahlil paydo bo'ladi." />
     </UiCard>
+
+    <!-- PUL OQIMI / BALANS / FILIALLAR (v63) -->
+    <CashFlowTab v-else-if="tab === 'cash'" :start="range.start" :end="range.end" :branch-id="range.branch_id" />
+    <BalanceTab v-else-if="tab === 'balance'" :branch-id="range.branch_id" />
+    <BranchesTab v-else-if="tab === 'branches'" :start="range.start" :end="range.end" />
 
     <!-- CHIQIMLAR -->
     <UiCard v-else-if="tab === 'expenses'" title="Chiqimlar" subtitle="Ijara, kommunal, marketing… — P&L'ga tushadi" :padded="false">

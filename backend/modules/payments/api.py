@@ -201,8 +201,8 @@ def _payme_dispatch(request, method: str, params: dict) -> dict:
         elif p.state == PaymeState.PERFORMED:
             p.state = PaymeState.CANCELLED_AFTER_PERFORM
             o = p.order
-            o.status, o.cancelled_at, o.cancel_reason = OrderStatus.CANCELLED, timezone.now(), f"Payme qaytarish ({reason})"
-            o.save(update_fields=["status", "cancelled_at", "cancel_reason", "updated_at"])
+            from modules.pos.api import mark_cancelled
+            mark_cancelled(o, f"Payme qaytarish ({reason})", tenant=request.tenant)
             emit("pos.order_cancelled", {"order_id": o.pk, "number": o.number}, tenant=request.tenant)
         if not p.cancel_time:
             p.cancel_time, p.reason = _now_ms(), reason

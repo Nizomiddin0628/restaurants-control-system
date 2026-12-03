@@ -100,6 +100,10 @@ def otp(request, data: OtpIn):
     import os
     if not (settings.OTP_DEV_ECHO or os.environ.get("SMS_PROVIDER") == "eskiz"):
         raise HttpError(400, "Kod yuborish xizmati ulanmagan — parol bilan kiring.")
+    if not settings.OTP_DEV_ECHO:
+        from core.ratelimit import client_ip, hit
+        if not hit(f"hqotp:phone:{phone}", 5, 900) or not hit(f"hqotp:ip:{client_ip(request)}", 20, 3600):
+            raise HttpError(429, "Juda ko'p kod so'raldi — 15 daqiqadan keyin urinib ko'ring.")
     code = OtpCode.issue(phone, purpose="hq")
     send_otp(phone, code.code)
     out = {"ok": True}

@@ -101,6 +101,18 @@ def employee_profile(request, eid: int, month: Optional[str] = None):
     app = Application.objects.filter(employee=e).select_related("vacancy").first()
     fb = list(ShiftFeedback.objects.filter(employee=e)[:12])
     tenure = (today - e.hire_date).days if e.hire_date else 0
+    from .api import can_private, emp_out
+    out = _profile_out(request, e, m, app, fb, today, tenure)
+    if not can_private(request, e):
+        # shaxsiy ma'lumot va hujjatlar — faqat rahbar yoki xodimning o'zi
+        for k in ("birth_date", "age", "address", "emergency_name", "emergency_phone", "medical_book_until"):
+            out["profile"][k] = None
+        out["documents"], out["application"] = [], None
+    out["employee"] = emp_out(request, e)
+    return out
+
+
+def _profile_out(request, e, m, app, fb, today, tenure) -> dict:
     return {
         "employee": EmployeeOut.from_orm(e).dict(),
         "profile": {"birth_date": _d(e.birth_date), "age": (today.year - e.birth_date.year - ((today.month, today.day) < (e.birth_date.month, e.birth_date.day))) if e.birth_date else None,

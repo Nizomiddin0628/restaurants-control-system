@@ -5,7 +5,8 @@
   "depends": ["pos"],
   "permissions": ["finance.view", "finance.edit", "finance.*"],
   "nav": [
-    {"route": "/reports", "label": {"uz": "Hisobotlar", "ru": "Отчёты", "en": "Reports"}, "icon": "chart", "order": 90, "perm": "finance.view"}
+    {"route": "/reports", "label": {"uz": "Hisobotlar", "ru": "Отчёты", "en": "Reports"}, "icon": "chart", "order": 90, "perm": "finance.view"},
+    {"route": "/losses", "label": {"uz": "Yo'qotishlar nazorati", "ru": "Контроль потерь", "en": "Loss control"}, "icon": "shield", "order": 91, "perm": "finance.view"}
   ],
   "settings_schema": {
     "type": "object",

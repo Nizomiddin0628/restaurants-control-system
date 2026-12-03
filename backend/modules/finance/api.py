@@ -15,7 +15,7 @@ from ninja.files import UploadedFile
 from core.audit import record
 from core.auth import auth, require_module, require_perm
 
-from . import reports
+from . import control, money, reports
 from .models import Expense, ExpenseCategory, ensure_categories
 
 router = Router(tags=["finance"])
@@ -115,6 +115,71 @@ def dashboard(request, start: Optional[date] = None, end: Optional[date] = None,
         "by_branch": reports.by_branch(s, e),
         "menu_engineering": reports.menu_engineering(s, e, branch_id),
     }
+
+
+@router.get("/losses", auth=auth)
+def losses(request, start: Optional[date] = None, end: Optional[date] = None, branch_id: Optional[int] = None):
+    """Yo'qotishlar nazorati: chegirma, qaytarish, o'chirilgan taom, bekor chek, kassa/ombor/bozorlik kamomadi, aktiv yo'qotishi."""
+    _guard(request, "finance.view")
+    s, e = _period(start, end)
+    return control.report(s, e, branch_id, tenant=request.tenant)
+
+
+class ControlSettingsIn(Schema):
+    discount_reason_required: bool = True
+    alert_discount_percent: int = 20
+    alert_refund: bool = True
+    alert_void_amount: int = 50000
+
+
+@router.get("/losses/settings", auth=auth)
+def losses_settings(request):
+    """Kassa nazorati sozlamalari (kassa modulida saqlanadi): chegirma sababi, Telegram ogohlantirish chegaralari."""
+    _guard(request, "finance.view")
+    from modules.pos.control import conf
+    return {**conf(request.tenant), "can_edit": request.auth.has_perm_code("finance.edit") or request.auth.has_perm_code("core.settings.edit")}
+
+
+@router.put("/losses/settings", auth=auth)
+def save_losses_settings(request, data: ControlSettingsIn):
+    _guard(request, "finance.view")
+    if not (request.auth.has_perm_code("finance.edit") or request.auth.has_perm_code("core.settings.edit")):
+        raise HttpError(403, "Sozlamalarni faqat rahbar o'zgartiradi.")
+    from modules.pos.control import conf
+    t = request.tenant
+    st = dict(t.settings or {})
+    mods = dict(st.get("modules") or {})
+    mods["pos"] = {**(mods.get("pos") or {}), "discount_reason_required": data.discount_reason_required,
+                   "alert_discount_percent": max(0, min(100, data.alert_discount_percent)), "alert_refund": data.alert_refund,
+                   "alert_void_amount": max(0, min(10_000_000, data.alert_void_amount))}
+    st["modules"] = mods
+    t.settings = st
+    t.save(update_fields=["settings"])
+    record(request, "update", model="Tenant", after={"pos_control": mods["pos"]})
+    return conf(t)
+
+
+@router.get("/cashflow", auth=auth)
+def cashflow(request, start: Optional[date] = None, end: Optional[date] = None, branch_id: Optional[int] = None):
+    """Pul oqimi: davrda qancha pul kirdi (to'lov usullari) va qayerga chiqdi (xarajat, ta'minotchi, bozorlik, oylik, investitsiya)."""
+    _guard(request, "finance.view")
+    s, e = _period(start, end)
+    return money.cashflow(s, e, branch_id, tenant=request.tenant)
+
+
+@router.get("/balance", auth=auth)
+def balance(request, branch_id: Optional[int] = None):
+    """Boshqaruv balansi (bugun): nimamiz bor, qancha qarzimiz bor; kim kimga qarzdor."""
+    _guard(request, "finance.view")
+    return money.balance(branch_id, tenant=request.tenant)
+
+
+@router.get("/branches", auth=auth)
+def branches(request, start: Optional[date] = None, end: Optional[date] = None):
+    """Filiallar foydasi: savdo − tannarx − mehnat − xarajat (umumiy xarajat savdoga mutanosib bo'linadi)."""
+    _guard(request, "finance.view")
+    s, e = _period(start, end)
+    return money.branches(s, e, tenant=request.tenant)
 
 
 @router.get("/export.xlsx", auth=auth)

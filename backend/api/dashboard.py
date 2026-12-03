@@ -134,14 +134,21 @@ def _sales(out, period, start, end, pstart, pend, today, now, branch_id):
     avg, prev_avg = (rev // n if n else 0), (prev_rev // prev_n if prev_n else 0)
     fc = round(100 * cogs / rev, 1) if rev else 0.0
     pfc = round(100 * prev_cogs / prev_rev, 1) if prev_rev else None
-    # mehnat va sof foyda — kamida oylik kesimda ma'noli (bir kunlik oylik ulushi noto'g'ri tuyuladi)
-    ms = start if period in ("month", "year") else today.replace(day=1)
-    m = pnl(ms, end, branch_id)
-    if period == "year":
-        pm = pnl(pstart, pend, branch_id)
+    # mehnat va sof foyda — kamida oylik kesimda ma'noli (bir kunlik oylik ulushi noto'g'ri tuyuladi).
+    # Bugun / kecha / 7 kun uchun — oxirgi 30 kun: oy boshida ijara va oylik bir necha kunlik savdoga
+    # bo'linib, «katta zarar» ko'rinmasin (v63).
+    if period in ("month", "year"):
+        m = pnl(start, end, branch_id)
+        if period == "year":
+            pm = pnl(pstart, pend, branch_id)
+        else:
+            _, _, mps, mpe = _range("month", end)
+            pm = pnl(mps, mpe, branch_id)
+        span = "oy" if period == "month" else "yil"
     else:
-        _, _, mps, mpe = _range("month", end)
-        pm = pnl(mps, mpe, branch_id)
+        m = pnl(end - timedelta(days=29), end, branch_id)
+        pm = pnl(end - timedelta(days=59), end - timedelta(days=30), branch_id)
+        span = "30 kun"
 
     # 7 nuqtali sparkline (kunlik) — oxirgi nuqta = joriy kun
     spark_s = end - timedelta(days=6)
@@ -160,9 +167,9 @@ def _sales(out, period, start, end, pstart, pend, today, now, branch_id):
         {"key": "food_cost", "label": "Food cost", "value": fc, "percent": True, "delta": round(fc - pfc, 1) if pfc is not None else None,
          "lower_is_better": True, "norm": "Me'yor: 28–35%", "ok": 0 < fc <= 35, "spark": sp_fc, "icon": "box", "route": "/reports?tab=menu"},
         {"key": "labor", "label": "Mehnat xarajati", "value": m["labor_percent"], "percent": True, "delta": round(m["labor_percent"] - pm["labor_percent"], 1) if pm["revenue"] and pm["labor"] else None,
-         "lower_is_better": True, "norm": "Me'yor: ≤ 25% · " + ("oy" if period not in ("year",) else "yil"), "ok": m["labor_percent"] <= 25, "icon": "users", "route": "/hr?tab=payroll"},
+         "lower_is_better": True, "norm": "Me'yor: ≤ 25% · " + span, "ok": m["labor_percent"] <= 25, "icon": "users", "route": "/hr?tab=payroll"},
         {"key": "net", "label": "Sof foyda", "value": m["net_profit"], "money": True, "delta": _delta(m["net_profit"], pm["net_profit"]) if pm["net_profit"] > 0 and pm["labor"] else None,
-         "norm": f"Marja: {m['net_margin_percent']}% · " + ("oy" if period != "year" else "yil"), "ok": m["net_margin_percent"] >= 10, "icon": "chart", "route": "/reports?tab=pnl"},
+         "norm": f"Marja: {m['net_margin_percent']}% · " + span, "ok": m["net_margin_percent"] >= 10, "icon": "chart", "route": "/reports?tab=pnl"},
     ]
 
     # savdo dinamikasi: kun ichida — soatlar, hafta/oy — kunlar, yil — oylar

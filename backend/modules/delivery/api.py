@@ -288,8 +288,8 @@ def cancel(request, did: int, data: CancelIn):
         svc.cancel(d, data.reason, request.tenant)
         o = d.order
         if o.status == OrderStatus.OPEN:
-            o.status, o.cancelled_at, o.cancel_reason = OrderStatus.CANCELLED, timezone.now(), data.reason.strip()[:200]
-            o.save()
+            from modules.pos.api import mark_cancelled
+            mark_cancelled(o, data.reason, user=request.auth, tenant=request.tenant)
             emit("pos.order_cancelled", {"order_id": o.pk, "number": o.number, "_tenant": request.tenant}, tenant=request.tenant)
         record(request, "cancel", d, after={"reason": data.reason})
     return _out(did)

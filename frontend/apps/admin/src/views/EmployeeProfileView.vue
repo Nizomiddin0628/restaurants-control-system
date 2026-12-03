@@ -140,10 +140,10 @@ const crit = (k: string) => P.value?.criteria.find((c: any) => c.key === k)?.lab
       <div class="col">
         <UiCard title="Ish sharoiti">
           <dl class="dl">
-            <dt>Maosh</dt><dd><b>{{ money(P.employee.rate) }}</b> / {{ ({ monthly: 'oy', hourly: 'soat', shift: 'smena', percent: '% savdo' } as any)[P.employee.salary_type] }}</dd>
+            <template v-if="!P.employee.private_hidden"><dt>Maosh</dt><dd><b>{{ money(P.employee.rate) }}</b> / {{ ({ monthly: 'oy', hourly: 'soat', shift: 'smena', percent: '% savdo' } as any)[P.employee.salary_type] }}</dd></template>
             <dt>Ishga kirgan</dt><dd>{{ dmy(P.employee.hire_date) }}</dd>
             <dt>Qayerdan kelgan</dt><dd>{{ P.application ? `Vakansiya: ${P.application.vacancy} (${P.application.source})` : (P.profile.source || '—') }}</dd>
-            <dt>Karta</dt><dd>{{ P.employee.card_number || '—' }}</dd>
+            <template v-if="!P.employee.private_hidden"><dt>Karta</dt><dd>{{ P.employee.card_number || '—' }}</dd></template>
           </dl>
           <UiButton v-if="canEdit && P.employee.is_active" size="s" variant="ghost" @click="fire">Ishdan bo'shatish…</UiButton>
         </UiCard>

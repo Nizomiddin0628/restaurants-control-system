@@ -121,6 +121,10 @@ class Order(TimeStamped):
     cancel_reason = models.CharField(max_length=200, blank=True)
     cashier = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="orders")
     source = models.CharField(max_length=12, default="pos", help_text="pos | site | telegram | app")
+    # nazorat (v63): kim bekor qildi, kim qo'lda chegirma berdi va nima uchun
+    cancelled_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    discount_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    discount_reason = models.CharField(max_length=160, blank=True)
 
     class Meta:
         ordering = ["-created_at"]
@@ -159,3 +163,29 @@ class OrderItem(models.Model):
     def line_total(self) -> int:
         extra = sum(int(m.get("price", 0)) for m in self.modifiers or [])
         return (self.price + extra) * self.qty
+
+
+class EventKind(models.TextChoices):
+    DISCOUNT = "discount", "Qo'lda chegirma"
+    VOID = "void", "Taom o'chirildi"
+    CANCEL = "cancel", "Chek bekor qilindi"
+    REFUND = "refund", "Pul qaytarildi"
+
+
+class OrderEvent(models.Model):
+    """Pulga ta'sir qiladigan harakat: kim, qachon, qaysi chekda, qancha. Yo'qotishlar nazorati shundan o'qiydi.
+
+    amount — savdo narxida (mehmon to'lamaydigan summa), cost — tannarx (oshxonaga ketgan mahsulot).
+    """
+
+    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="events")
+    branch = models.ForeignKey(Branch, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    kind = models.CharField(max_length=10, choices=EventKind.choices, db_index=True)
+    amount = models.BigIntegerField(default=0)
+    cost = models.BigIntegerField(default=0)
+    note = models.CharField(max_length=200, blank=True)
+    user = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    at = models.DateTimeField(default=timezone.now, db_index=True)
+
+    class Meta:
+        ordering = ["-at", "-id"]

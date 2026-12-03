@@ -132,6 +132,11 @@ def join_request(request, data: JoinIn):
 @api.post("/auth/otp", tags=["auth"])
 def request_otp(request, data: OtpRequest):
     phone = User.objects.normalize_phone(data.phone)
+    if not settings.OTP_DEV_ECHO:
+        from core.ratelimit import client_ip, hit
+        # bitta raqamga 15 daqiqada 5 ta kod, bitta manzildan soatiga 30 ta so'rov (SMS pulini va spamni himoya qiladi)
+        if not hit(f"otp:phone:{phone}", 5, 900) or not hit(f"otp:ip:{client_ip(request)}", 30, 3600):
+            raise HttpError(429, "Juda ko'p kod so'raldi — 15 daqiqadan keyin urinib ko'ring yoki parol bilan kiring.")
     if not User.objects.filter(phone=phone, is_active=True).exists():
         raise HttpError(404, "Bu raqam ushbu restoranda ro'yxatdan o'tmagan")
     user = User.objects.filter(phone=phone, is_active=True).first()

@@ -97,7 +97,8 @@ def _run(t, now: datetime) -> dict:
         _payables(now)
         _daily_work(t, now, rnd)
         _learning(t, now, rnd)
-    for name, fn in (("delivery", _delivery), ("guest", _guest), ("logins", _logins), ("control", _control), ("repairs", _repairs), ("shift", _smena)):
+    for name, fn in (("delivery", _delivery), ("guest", _guest), ("logins", _logins), ("control", _control), ("repairs", _repairs), ("shift", _smena),
+                     ("losses", _losses)):
         try:                                             # har biri alohida: bittasi xato bersa, qolganlari va savdo saqlanadi
             with transaction.atomic():
                 r = fn(t, start, now, rnd)
@@ -161,7 +162,9 @@ def _shift(branch_id, d: date):
     s = CashShift.objects.filter(branch_id=branch_id, opened_at__date=d).first()
     if s is None:
         from core.models import User
-        cashier = User.objects.filter(memberships__role__code="cashier", is_active=True).first()
+        from modules.pos.demo_control import cashier_for
+        # o'sha filialning navbatdagi kassiri (v63); topilmasa — birinchi kassir
+        cashier = cashier_for(branch_id, d) or User.objects.filter(memberships__role__code="cashier", is_active=True).first()
         s = CashShift.objects.create(branch_id=branch_id, opened_by=cashier, opened_at=_at(d, 9, 0), cash_start=200_000)
     return s
 
@@ -674,6 +677,15 @@ def _logins(t, start: datetime, now: datetime, rnd) -> int:
                 made += 1
         day += timedelta(days=1)
     return made
+
+
+def _losses(t, start: datetime, now: datetime, rnd) -> int:
+    """Yo'qotishlar nazorati (v63): yangi cheklarga chegirma / o'chirish / qaytarish yozuvlari, kunlik chiqindi.
+    Nomi `_shift` (kassa smenasi) va `_control` (chek-listlar) bilan to'qnashmasin."""
+    if "pos" not in (t.enabled_modules or []):
+        return 0
+    from modules.pos import demo_control
+    return demo_control.live_now(t, start, now)
 
 
 def _control(t, start: datetime, now: datetime, rnd) -> int:
