@@ -6,7 +6,9 @@
   "permissions": ["training.view", "training.manage", "training.review", "training.*"],
   "nav": [
     {"route": "/training", "label": {"uz": "O'qitish", "ru": "Обучение", "en": "Training"}, "icon": "book", "order": 75, "perm": "training.view"},
-    {"route": "/kb", "label": {"uz": "Bilimlar bazasi", "ru": "База знаний", "en": "Knowledge base"}, "icon": "doc", "order": 76, "perm": "training.view"}
+    {"route": "/kb", "label": {"uz": "Standartlar bazasi", "ru": "База стандартов", "en": "Standards base"}, "icon": "doc", "order": 76, "perm": "training.view"},
+    {"route": "/values", "label": {"uz": "Kompaniya qadriyatlari", "ru": "Ценности компании", "en": "Company values"}, "icon": "flag", "order": 74, "perm": "training.view"},
+    {"route": "/marketing", "label": {"uz": "Marketing bazasi", "ru": "База маркетинга", "en": "Marketing base"}, "icon": "megaphone", "order": 77, "perm": "training.view"}
   ],
   "settings_schema": {
     "type": "object",

@@ -53,6 +53,18 @@ class Command(BaseCommand):
                         self.stdout.write(f"{t.slug}: kechikish xabari {n}")
                 except Exception as e:
                     self.stderr.write(f"{t.slug}: smena — {e}")
+        for t in qs:                              # v64: rahbar hisobotlari Telegram'ga (kunlik, kuryerlar, tushum, ko'rsatkichlar, tug'ilgan kun)
+            if not t.module_enabled("telegram"):
+                continue
+            with schema_context(t.schema_name):
+                connection.set_tenant(t)
+                try:
+                    from modules.telegram.alerts import tick as alerts_tick
+                    n = alerts_tick(t)
+                    if n:
+                        self.stdout.write(f"{t.slug}: hisobotlar {n}")
+                except Exception as e:
+                    self.stderr.write(f"{t.slug}: hisobotlar — {e}")
         for t in qs:                              # vazifalar va chek-listlar: har restoranda (AI yoqilmagan bo'lsa ham)
             if not t.module_enabled("tasks"):
                 continue

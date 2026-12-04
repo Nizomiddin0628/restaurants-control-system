@@ -125,6 +125,9 @@ def _staff_help(tenant, user) -> str:
         lines += ["🤖 <b>AI Kotib</b> — ovozli yoki yozma buyruq bering: «kecha savdo qancha?», «7 kunlik savdoni diagrammada ko'rsat», «Rustamga vazifa ber»…",
                   "🌐 <b>Global qidiruv</b> — restoran ma'lumoti + internet: «go'sht narxi qancha, bizga qanday ta'sir qiladi?», «bayramga qanday aksiya qilsak bo'ladi?»",
                   "📊 <b>Bugungi hisobot</b> — kecha, bugun va nimadan boshlash kerak (har kuni ertalab o'zi ham keladi)"]
+    if tenant.module_enabled("telegram") and user.has_perm_code("core.dashboard.view"):
+        lines.append("📈 <b>/hisobotlar</b> — kunlik hisobot, tushum, bekor qilingan cheklar, stop-list, shikoyatlar shu chatga yoki "
+                     "guruhga kelsin; /tushum va /metrika — hozirgi holat")
     if tenant.module_enabled("tasks"):
         lines.append("📋 <b>Vazifalarim</b> — ochiq vazifalaringiz")
     if tenant.module_enabled("hr"):

@@ -351,3 +351,100 @@ def miniapp_order(request, data: MiniOrderIn):
     services.notify_staff(t, f"🆕 <b>Telegram buyurtma #{o.number}</b> · {type_uz}\n{o.customer_name} · {phone}\n{lines}\n"
                              f"<b>{services.money(o.total)} so'm</b>" + (f"\n{o.note}" if o.note else ""))
     return {"ok": True, "number": o.number, "total": o.total}
+
+
+# ================================================================== v64: rahbar hisobotlari (AIDA uslubida)
+class AlertPatch(Schema):
+    enabled: bool
+
+
+def _alert_out(s) -> dict:
+    from . import alerts
+    k = alerts.KIND.get(s.kind, {})
+    return {"id": s.pk, "chat_id": s.chat_id, "chat_title": s.chat_title or str(s.chat_id),
+            "group": s.chat_id < 0 and not (s.user_id and s.chat_title == s.user.full_name), "kind": s.kind,
+            "title": k.get("title", s.kind), "icon": k.get("icon", ""), "when": k.get("when", ""), "branches": alerts._scope_text(s.branch_ids),
+            "enabled": s.enabled, "user": s.user.full_name if s.user_id else "", "last_sent_at": s.last_sent_at.isoformat() if s.last_sent_at else None}
+
+
+@router.get("/alerts", auth=auth)
+def alerts_list(request):
+    """Rahbar hisobotlari: turlari, kim qaysi chatga ulagan, botni qanday ulash."""
+    _guard(request, "telegram.view")
+    from core.models import Branch
+
+    from . import alerts
+    from .models import AlertSub
+    subs = AlertSub.objects.select_related("user").order_by("chat_title", "kind")
+    username = ""
+    try:
+        me = call("getMe", {})
+        username = ((me or {}).get("result") or {}).get("username") or ""
+    except Exception:  # bot ulanmagan bo'lsa ham sahifa ochiladi
+        pass
+    return {"kinds": [{k: v for k, v in x.items() if k != "slots"} for x in alerts.KINDS], "subs": [_alert_out(s) for s in subs],
+            "branches": [{"id": b.pk, "name": b.name} for b in Branch.objects.filter(deleted_at__isnull=True).order_by("id")],
+            "bot_username": username, "can_manage": request.auth.has_perm_code("telegram.manage")}
+
+
+@router.get("/alerts/preview", auth=auth)
+def alerts_preview(request, kind: str, branch_id: Optional[int] = None):
+    """Hisobot hozir qanday ko'rinadi (Telegram xabari matni) — panelda namuna."""
+    _guard(request, "telegram.view")
+    from . import alerts
+    if kind not in alerts.KIND:
+        raise HttpError(404, "Bunday hisobot yo'q.")
+    sc = request.auth.branch_scope()
+    if branch_id and sc is not None and branch_id not in sc:
+        raise HttpError(403, "Bu filial sizga ochiq emas.")
+    ids = [branch_id] if branch_id else (sorted(sc) if sc is not None else None)
+    samples = {
+        "cancel": "↩️ <b>Pul qaytarildi</b> · #1042\nChilonzor filiali · 14:32\nTo'y oshi ×2, Choy ×1\nSumma: <b>104 000</b> so'm\n"
+                  "Kim: Feruza Qodirova · sabab: «Mijoz norozi — osh sovuq»",
+        "stop": "⛔ <b>Stop-listga qo'yildi:</b> Qazili osh\n13:05 · Malika Yusupova",
+        "complaint": "⚠️ <b>Mehmon shikoyati</b> · ★★☆☆☆ (2/5)\nYunusobod filiali · Stol 7 · 04.12 13:40\n«Taom 40 daqiqa kechikdi»\n"
+                     "Panel → Mehmonlar fikri → Shikoyatlar",
+        "stock": "📉 <b>Kam qoldi:</b> Mayonez — 1 kg (minimum 2)\nOmbor → Xarid rejasi",
+    }
+    text = samples.get(kind) or alerts.build(kind, ids)
+    if not text and kind == "birthday":
+        text = "🎂 Bugun tug'ilgan kuni bo'lgan xodim yo'q — bo'lsa, ertalab 09:00 da shunday keladi:\n\n" \
+               "🎂 <b>Bugun tug'ilgan kun</b>\n• <b>Dilshod Ergashev</b> — Oshpaz, Chilonzor filiali · 27 yosh"
+    if not text and kind == "anniversary":
+        text = "🏅 Yaqin 2 hafta ichida ish yilligi yo'q. Bo'lsa — 2 hafta va 1 kun oldin xabar keladi."
+    return {"kind": kind, "text": text or "Hozircha ma'lumot yo'q — kun davomida to'lib boradi.", "live": kind not in samples}
+
+
+@router.patch("/alerts/{int:sid}", auth=auth)
+def alerts_patch(request, sid: int, data: AlertPatch):
+    _guard(request, "telegram.manage")
+    from .models import AlertSub
+    s = get_object_or_404(AlertSub, pk=sid)
+    s.enabled = data.enabled
+    s.save(update_fields=["enabled", "updated_at"])
+    record(request, "update", s, after={"enabled": s.enabled})
+    return _alert_out(s)
+
+
+@router.delete("/alerts/{int:sid}", auth=auth)
+def alerts_delete(request, sid: int):
+    _guard(request, "telegram.manage")
+    from .models import AlertSub
+    s = get_object_or_404(AlertSub, pk=sid)
+    record(request, "delete", s)
+    s.delete()
+    return {"ok": True}
+
+
+@router.post("/alerts/test", auth=auth)
+def alerts_test(request, kind: str):
+    """Namunani o'zimning Telegram'imga yuborish (hech narsa ulanmaydi)."""
+    _guard(request, "telegram.view")
+    if not request.auth.telegram_id:
+        raise HttpError(400, "Avval botda telefon raqamingizni ulang — keyin namuna shu yerga keladi.")
+    from integrations.telegram import send_message
+    text = alerts_preview(request, kind)["text"]
+    ok = send_message(request.auth.telegram_id, "<i>Namuna:</i>\n\n" + text)
+    if not ok:
+        raise HttpError(400, "Telegram'ga yuborib bo'lmadi — bot sozlamalarini tekshiring.")
+    return {"ok": True}

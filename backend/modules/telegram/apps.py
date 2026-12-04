@@ -7,4 +7,4 @@ class TelegramBotConfig(AppConfig):
     verbose_name = "Telegram bot va Mini App"
 
     def ready(self):
-        from . import listeners  # noqa: F401
+        from . import alerts, listeners  # noqa: F401

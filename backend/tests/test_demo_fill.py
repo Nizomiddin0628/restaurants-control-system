@@ -29,7 +29,7 @@ def test_demo_fill_is_idempotent(tenant, api):
         assert len(Standard.objects.get(title="Yong'in xavfsizligi").body.splitlines()) == 4     # qadamlar
         # bilimlar bazasi: 9 bo'lim, hech biri bo'sh emas, standartlar bo'lim va mavzuga joylangan, 2 tasi qoralama
         from modules.training.models import KbSpace
-        assert r["kb"] == KbSpace.objects.count() >= 9
+        assert r["kb"] == KbSpace.objects.filter(kind="standards").count() >= 10
         assert all(sp.articles.filter(is_active=True).exists() for sp in KbSpace.objects.all())
         hand = Standard.objects.get(title="Qo'l yuvish qoidasi")
         assert hand.space.name == "Xavfsizlik va gigiyena" and hand.category == "Gigiyena"

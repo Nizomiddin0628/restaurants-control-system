@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /**
- * Bilimlar bazasi — kompaniya standartlari: bo'limlar → mavzular → standartlar.
+ * Baza ko'rinishi (v64 dan uch joyda: Standartlar bazasi /kb, Marketing bazasi /marketing, Ichki qoidalar — /values ichida):
+ * bo'limlar → mavzular → hujjatlar. So'zlar `components/kb/kinds.ts` da.
  * Chapda bo'limlar va mavzular, o'rtada qidiruv va so'nggi yangilanishlar, o'ngda tanlangan standart
  * (tor ekranda standart alohida oynada ochiladi).
  * Xodim o'ziga tegishli standartlarni o'qiydi va «Tanishdim» deb tasdiqlaydi.
@@ -15,6 +16,10 @@ import KbArticleForm from '@/components/kb/KbArticleForm.vue'
 import KbSpaceForm from '@/components/kb/KbSpaceForm.vue'
 import { fmtDate } from '@/components/training/upload'
 import { catColor } from '@/components/training/steps'
+import { KINDS, type KbKind } from '@/components/kb/kinds'
+
+const props = withDefaults(defineProps<{ kind?: KbKind; embedded?: boolean }>(), { kind: 'standards', embedded: false })
+const W = computed(() => KINDS[props.kind])
 
 type SpaceKey = number | 'all'        // 0 — bo'limsiz standartlar
 const route = useRoute(), router = useRouter()
@@ -32,7 +37,7 @@ const narrow = ref(mq.matches)
 const onMq = () => { narrow.value = mq.matches }
 
 async function load() {
-  D.value = await api.get('/training/kb')
+  D.value = await api.get('/training/kb', { kind: props.kind })
   if (D.value.can_manage && !meta.value) meta.value = await api.get('/training/meta')
 }
 
@@ -83,14 +88,14 @@ const cur = computed(() => arts.value.find(a => a.id === curId.value) ?? null)
 
 const head = computed(() => {
   if (sp.value) return { icon: sp.value.icon || '📘', title: sp.value.name, desc: sp.value.description }
-  if (space.value === 0) return { icon: '🗂️', title: "Bo'limsiz", desc: "Hali bo'limga joylanmagan standartlar" }
+  if (space.value === 0) return { icon: '🗂️', title: "Bo'limsiz", desc: `Hali bo'limga joylanmagan ${W.value.many}` }
   const pub = arts.value.filter(a => !a.is_draft)
   if (can.value) {
     const aud = pub.reduce((t, a) => t + a.audience, 0), ok = pub.reduce((t, a) => t + a.acked, 0)
-    return { icon: '📚', title: 'Bilimlar bazasi', desc: `${pub.length} ta standart · ${aud ? Math.round((100 * ok) / aud) : 0}% tanishilgan${aud - ok > 0 ? ` · ${aud - ok} ta tanishish kutilmoqda` : ''}` }
+    return { icon: W.value.icon, title: W.value.title, desc: `${pub.length} ta ${W.value.one} · ${aud ? Math.round((100 * ok) / aud) : 0}% tanishilgan${aud - ok > 0 ? ` · ${aud - ok} ta tanishish kutilmoqda` : ''}` }
   }
   const n = pub.filter(needsMe).length
-  return { icon: '📚', title: 'Bilimlar bazasi', desc: n ? `${n} ta standart bilan hali tanishmagansiz` : 'Kompaniya standartlari — hammasi bilan tanishgansiz' }
+  return { icon: W.value.icon, title: W.value.title, desc: n ? `${n} ta ${W.value.one} bilan hali tanishmagansiz` : `${W.value.intro} — hammasi bilan tanishgansiz` }
 })
 const audText = (s: any) => {
   if (!meta.value) return ''
@@ -108,6 +113,7 @@ watch(space, () => { picked.value = []; tq.value = ''; if (flt.value === 'draft'
 watch([space, picked, q, flt, narrow], autoOpen)
 watch([space, curId], () => {
   const query: Record<string, string> = {}
+  if (typeof route.query.tab === 'string') query.tab = route.query.tab
   if (space.value !== 'all') query.space = String(space.value)
   if (curId.value) query.a = String(curId.value)
   router.replace({ query })
@@ -126,7 +132,8 @@ onBeforeUnmount(() => mq.removeEventListener('change', onMq))
 // ---------- standart: yozish / tahrirlash
 const artForm = ref<any>(null)
 function newArticle() {
-  artForm.value = { space_id: typeof space.value === 'number' && space.value ? space.value : '', category: picked.value.length === 1 ? picked.value[0] : '', everyone: true }
+  const sid = typeof space.value === 'number' && space.value ? space.value : (W.value.orphan ? '' : spaces.value[0]?.id ?? '')
+  artForm.value = { space_id: sid, category: picked.value.length === 1 ? picked.value[0] : '', everyone: true }
 }
 async function onArtSaved(id: number) {
   artForm.value = null
@@ -170,17 +177,16 @@ async function addPresets() {
   adding.value = true
   try {
     const r = await api.post<{ spaces: number; articles: number }>('/training/kb/presets', { codes: chosen.value, samples: withSamples.value })
-    toast(r.articles ? `${r.spaces} ta bo'lim va ${r.articles} ta namunaviy standart (qoralama) qo'shildi` : `${r.spaces} ta bo'lim qo'shildi`)
+    toast(r.articles ? `${r.spaces} ta bo'lim va ${r.articles} ta namunaviy ${W.value.one} (qoralama) qo'shildi` : `${r.spaces} ta bo'lim qo'shildi`)
     presetOpen.value = false; await load(); autoOpen()
   } catch (e: any) { toast(e.detail ?? 'Xato', 'danger') } finally { adding.value = false }
 }
 </script>
 
 <template>
-  <div v-if="D" class="kbw">
+  <div v-if="D" class="kbw" :class="{ emb: embedded }">
     <!-- hali hech narsa yo'q -->
-    <UiEmpty v-if="!spaces.length && !arts.length" title="Bilimlar bazasi hali bo'sh"
-      :text="can ? 'Kompaniya standartlarini bo\'limlarga bo\'lib yozing: jamoa, oshxona, xizmat, xavfsizlik… Tayyor bo\'limlardan boshlash eng tez yo\'l — namunaviy standartlarni o\'zingizga moslab olasiz.' : 'Rahbar standart qo\'shsa, shu yerda chiqadi va Telegram\'ga xabar keladi.'">
+    <UiEmpty v-if="!spaces.length && !arts.length" :title="`${W.title} hali bo'sh`" :text="can ? W.emptyText : W.staffEmpty">
       <template v-if="can">
         <UiButton variant="brand" @click="openPresets()"><UiIcon name="spark" :size="15" /> Tayyor bo'limlardan boshlash</UiButton>
         <UiButton variant="ghost" @click="spaceForm = {}"><UiIcon name="plus" :size="15" /> O'zim yarataman</UiButton>
@@ -195,7 +201,7 @@ async function addPresets() {
           <button type="button" class="spc" :class="{ on: space === 'all' }" @click="space = 'all'"><span class="si">📚</span><b>Hammasi</b><i v-if="todo('all')" class="dot">{{ todo('all') }}</i><small v-else>{{ arts.length }}</small></button>
           <button v-for="s in sideSpaces" :key="s.id" type="button" class="spc" :class="{ on: space === s.id }" @click="space = s.id">
             <span class="si">{{ s.icon || '📘' }}</span><b>{{ s.name }}</b><i v-if="todo(s.id)" class="dot" :title="`${todo(s.id)} tasi bilan tanishmagansiz`">{{ todo(s.id) }}</i><small v-else>{{ inKey(s.id).length }}</small></button>
-          <button v-if="orphan" type="button" class="spc" :class="{ on: space === 0 }" @click="space = 0"><span class="si">🗂️</span><b>Bo'limsiz</b><small>{{ orphan }}</small></button>
+          <button v-if="orphan && W.orphan" type="button" class="spc" :class="{ on: space === 0 }" @click="space = 0"><span class="si">🗂️</span><b>Bo'limsiz</b><small>{{ orphan }}</small></button>
         </div>
         <button v-if="can && freePresets.length" type="button" class="tpl" @click="openPresets()"><UiIcon name="spark" :size="14" /> Tayyor bo'limlar</button>
 
@@ -218,14 +224,14 @@ async function addPresets() {
           <div class="mt"><h1>{{ head.title }}</h1><p v-if="head.desc">{{ head.desc }}</p></div>
           <div class="ma">
             <UiButton v-if="can && sp" size="s" variant="ghost" @click="spaceForm = { ...sp }"><UiIcon name="edit" :size="14" /> Bo'lim</UiButton>
-            <UiButton v-if="can" size="s" variant="brand" @click="newArticle()"><UiIcon name="plus" :size="14" /> Standart</UiButton>
+            <UiButton v-if="can" size="s" variant="brand" @click="newArticle()"><UiIcon name="plus" :size="14" /> {{ W.One }}</UiButton>
           </div>
         </header>
 
         <form class="find" role="search" @submit.prevent>
-          <UiIcon name="search" :size="18" /><input v-model="q" type="search" placeholder="Nimani qidiryapsiz?" aria-label="Standartlarni qidirish" />
+          <UiIcon name="search" :size="18" /><input v-model="q" type="search" placeholder="Nimani qidiryapsiz?" :aria-label="`${W.title}dan qidirish`" />
         </form>
-        <p class="fh">Qidiruv {{ space === 'all' ? 'hamma bo\'limlar' : 'shu bo\'limdagi hamma standartlar' }} bo'yicha — tanlangan mavzudan qat'i nazar.</p>
+        <p class="fh">Qidiruv {{ space === 'all' ? 'hamma bo\'limlar' : `shu bo'limdagi hamma ${W.many}` }} bo'yicha — tanlangan mavzudan qat'i nazar.</p>
 
         <div class="bar">
           <b>{{ q.trim() ? 'Qidiruv natijasi' : "So'nggi yangilanishlar" }}</b><span class="cnt">{{ shown.length }} ta</span>
@@ -254,28 +260,28 @@ async function addPresets() {
             </div>
           </article>
         </div>
-        <UiEmpty v-if="!shown.length && !inSpace.length" :title="can ? 'Bu bo\'limda hali standart yo\'q' : 'Bu bo\'limda sizga tegishli standart yo\'q'" :text="can ? 'Birinchi standartni yozing: qadamma-qadam, qisqa va aniq.' : ''">
-          <UiButton v-if="can" variant="brand" @click="newArticle()"><UiIcon name="plus" :size="15" /> Standart yozish</UiButton></UiEmpty>
+        <UiEmpty v-if="!shown.length && !inSpace.length" :title="can ? `Bu bo'limda hali ${W.one} yo'q` : `Bu bo'limda sizga tegishli ${W.one} yo'q`" :text="can ? `Birinchi ${W.one}ni yozing: qisqa va aniq.` : ''">
+          <UiButton v-if="can" variant="brand" @click="newArticle()"><UiIcon name="plus" :size="15" /> {{ W.One }} yozish</UiButton></UiEmpty>
         <UiEmpty v-else-if="!shown.length" title="Topilmadi" text="Boshqa so'z bilan qidiring yoki mavzu tanlovini tozalang." />
       </section>
 
       <!-- tanlangan standart -->
       <section v-if="!narrow" class="pane">
-        <KbArticle v-if="cur" v-model:tab="vtab" :a="cur" :space="spaceOf(cur)" :can="can" :aud-text="audText(cur)" @edit="artForm = { ...cur }" @changed="reload" />
-        <UiEmpty v-else title="Standart tanlang" text="Chapdagi ro'yxatdan standartni bosing — matni shu yerda ochiladi." />
+        <KbArticle v-if="cur" v-model:tab="vtab" :a="cur" :space="spaceOf(cur)" :can="can" :aud-text="audText(cur)" :kind="kind" @edit="artForm = { ...cur }" @changed="reload" />
+        <UiEmpty v-else :title="`${W.One} tanlang`" :text="`Chapdagi ro'yxatdan ${W.one}ni bosing — matni shu yerda ochiladi.`" />
       </section>
-      <UiDrawer v-else :open="!!cur" :title="cur ? (spaceOf(cur)?.name ?? 'Standart') : ''" width="720px" no-guard @close="curId = null">
-        <KbArticle v-if="cur" v-model:tab="vtab" :a="cur" :space="spaceOf(cur)" :can="can" :aud-text="audText(cur)" @edit="artForm = { ...cur }" @changed="reload" />
+      <UiDrawer v-else :open="!!cur" :title="cur ? (spaceOf(cur)?.name ?? W.One) : ''" width="720px" no-guard @close="curId = null">
+        <KbArticle v-if="cur" v-model:tab="vtab" :a="cur" :space="spaceOf(cur)" :can="can" :aud-text="audText(cur)" :kind="kind" @edit="artForm = { ...cur }" @changed="reload" />
       </UiDrawer>
     </div>
 
-    <KbArticleForm v-if="can && meta" :value="artForm" :meta="meta" :spaces="spaces" @close="artForm = null" @saved="onArtSaved" @removed="onArtRemoved" />
-    <KbSpaceForm v-if="can" :value="spaceForm" :counts="spaceCounts" :total="spaceForm?.id ? inKey(spaceForm.id).length : 0"
+    <KbArticleForm v-if="can && meta" :value="artForm" :meta="meta" :spaces="spaces" :kind="kind" @close="artForm = null" @saved="onArtSaved" @removed="onArtRemoved" />
+    <KbSpaceForm v-if="can" :kind="kind" :value="spaceForm" :counts="spaceCounts" :total="spaceForm?.id ? inKey(spaceForm.id).length : 0"
       :can-up="spaceIdx > 0" :can-down="spaceIdx >= 0 && spaceIdx < spaces.length - 1" @close="spaceForm = null" @saved="onSpaceSaved" @removed="onSpaceRemoved" @move="moveSpace" />
 
     <!-- TAYYOR BO'LIMLAR -->
     <UiDrawer :open="presetOpen" title="Tayyor bo'limlar" width="620px" no-guard @close="presetOpen = false">
-      <p class="pi">Restoranlarda eng ko'p kerak bo'ladigan bo'limlar. Keraklisini tanlang — nomi, mavzulari va standartlarini keyin o'zingizga moslab o'zgartirasiz.</p>
+      <p class="pi">{{ W.presetIntro }}</p>
       <div class="pl">
         <button v-for="p in presets" :key="p.code" type="button" class="pp" :class="{ on: chosen.includes(p.code), was: p.added }" :disabled="p.added" :aria-pressed="chosen.includes(p.code)" @click="pick(p.code)">
           <span class="pic">{{ p.icon }}</span>
@@ -283,7 +289,7 @@ async function addPresets() {
           <span class="pc">{{ p.added ? "Qo'shilgan" : chosen.includes(p.code) ? '✓' : '' }}</span>
         </button>
       </div>
-      <div class="ps"><UiToggle v-model="withSamples" label="Namunaviy standartlar bilan" /><small>Namunalar qoralama bo'lib qo'shiladi: xodimlar ko'rmaydi. Tahrirlab, «E'lon qilish»ni bosganingizdan keyin ko'rinadi.</small></div>
+      <div class="ps"><UiToggle v-model="withSamples" :label="`Namunaviy ${W.many} bilan`" /><small>Namunalar qoralama bo'lib qo'shiladi: xodimlar ko'rmaydi. Tahrirlab, «E'lon qilish»ni bosganingizdan keyin ko'rinadi.</small></div>
       <template #footer>
         <span style="flex: 1"></span><UiButton variant="ghost" @click="presetOpen = false">Bekor</UiButton>
         <UiButton variant="brand" :loading="adding" :disabled="!chosen.length" @click="addPresets">{{ chosen.length ? `${chosen.length} ta bo'limni qo'shish` : "Bo'lim tanlang" }}</UiButton>

@@ -14,7 +14,9 @@ Qadamlar:
   assets    — investitsiya va aktivlar: 3 filial, ~40 xil aktiv, ochilish xarajatlari, topshirish/qayta qabul dalolatnomalari
   checklists — 7 ta tayyor chek-list shabloni va oxirgi 7 kunlik bajarilish (refresh_demo har safar yangilab turadi)
   audits    — standartlar bo'yicha auditlar: tayyor shablon, har filialda oldingi va oxirgi audit, bittasi jarayonda
-  kb        — bilimlar bazasi: 9 ta bo'lim, standartlar bo'lim va mavzularga joylangan, har bo'limda namuna (2 tasi qoralama)
+  kb        — standartlar bazasi: 10 ta bo'lim, standartlar bo'lim va mavzularga joylangan, har bo'limda namuna (2 tasi qoralama)
+  values    — v64: kompaniya qadriyatlari (missiya, vizyon, qadriyatlar), ichki qoidalar, marketing bazasi, lavozim standartlari
+  alerts    — v64: rahbar hisobotlari Telegram'da (soxta chatlar — hech narsa yuborilmaydi)
   audit     — so'nggi 7 kunlik o'zgarishlar tarixi (narx, xodim, kassa, ombor, bron …) — tushunarli tavsiflar bilan
   support   — platforma yordamiga murojaatlar (yopilgan, jarayonda, javob kutilmoqda) va yozishmalar
   tasks     — rahbar kuzatadigan vazifalar («Mening vazifalarim») va eski bajarilganlar arxivi
@@ -311,7 +313,86 @@ def _kb() -> int:
                     a, _ = StandardAck.objects.get_or_create(standard=s, user=u, version=s.version)
                     StandardAck.objects.filter(pk=a.pk).update(acked_at=now - timedelta(days=rnd.randint(0, 12), hours=rnd.randint(0, 9)))
         Standard.objects.filter(pk=s.pk).update(updated_at=now - timedelta(days=k * 2 + rnd.randint(0, 2), hours=rnd.randint(1, 9)))
-    return KbSpace.objects.filter(is_active=True).count()
+    return KbSpace.objects.filter(is_active=True, kind=KbSpace.STANDARDS).count()
+
+
+# ------------------------------------------------------------------ v64: kompaniya qadriyatlari, marketing bazasi, lavozim standartlari
+NAVRUZ_CULTURE = {
+    "slogan": "Milliy ta'm — samimiy xizmat",
+    "mission": "Har bir mehmonga o'zbek milliy taomlarini uydagidek mazali, toza va tez taqdim etish.",
+    "vision": "Toshkentdagi eng sevimli oilaviy milliy taomlar restorani bo'lish va 2028 yilgacha 5 ta filialga yetish.",
+}
+
+
+def _values() -> int:
+    """Kompaniya qadriyatlari (missiya, vizyon, 6 qadriyat), ichki qoidalar (5 bo'lim), marketing bazasi (7 bo'lim) va
+    «Lavozim standartlari» — hammasi e'lon qilingan, xodimlarning bir qismi tanishgan. Serverda mavjudlarini qayta yaratmaydi."""
+    from core.models import User
+    from modules.training import kb, services
+    from modules.training.culture import DEMO_MARKETING, TEMPLATE
+    from modules.training.models import CompanyCulture, KbSpace, Standard, StandardAck
+    rnd = random.Random(64)
+    manager = User.objects.filter(memberships__role__code="manager", memberships__is_active=True).first()
+    owner = User.objects.filter(memberships__role__code="owner", memberships__is_active=True).first() or manager
+    now = timezone.now()
+    before = set(Standard.objects.values_list("pk", flat=True))
+    # lavozim standartlari — standartlar bazasining oxiriga
+    if not KbSpace.objects.filter(kind=KbSpace.STANDARDS, name=kb.PRESET_BY_CODE["roles"]["name"]).exists():
+        last = KbSpace.objects.filter(kind=KbSpace.STANDARDS).count()
+        sp, _ = kb.add_preset("roles", with_samples=True, responsible=manager, draft=False)
+        KbSpace.objects.filter(pk=sp.pk).update(sort_order=last)
+    else:
+        kb.add_preset("roles", with_samples=True, responsible=manager, draft=False)
+    spaces = {}
+    for group in (kb.MARKETING_PRESETS, kb.VALUES_PRESETS):
+        for i, p in enumerate(group):
+            sp, _ = kb.add_preset(p["code"], with_samples=True, responsible=owner, draft=False)
+            KbSpace.objects.filter(pk=sp.pk).update(sort_order=i)
+            spaces[p["code"]] = sp
+    have = set(Standard.objects.filter(is_active=True).values_list("title", flat=True))
+    for code, topic, title, steps, everyone, roles in DEMO_MARKETING:
+        if title not in have:
+            Standard.objects.create(title=title, space=spaces[code], category=topic, body="\n".join(steps), everyone=everyone, roles=roles,
+                                    responsible=owner, sort_order=Standard.objects.count())
+    c = CompanyCulture.objects.first()
+    if c is None or not (c.mission or c.values):
+        c = c or CompanyCulture()
+        for k, v in {**TEMPLATE, **NAVRUZ_CULTURE}.items():
+            setattr(c, k, v)
+        c.updated_by = owner
+        c.save()
+        CompanyCulture.objects.filter(pk=c.pk).update(updated_at=now - timedelta(days=9))
+    staff = services.staff_index()
+    new = list(Standard.objects.exclude(pk__in=before).order_by("pk"))
+    for k, s in enumerate(new):
+        for u, roles, pos in staff:
+            if services.matches(s, u, roles, pos) and rnd.random() < 0.7:
+                a, _ = StandardAck.objects.get_or_create(standard=s, user=u, version=s.version)
+                StandardAck.objects.filter(pk=a.pk).update(acked_at=now - timedelta(days=rnd.randint(0, 8), hours=rnd.randint(0, 9)))
+        Standard.objects.filter(pk=s.pk).update(updated_at=now - timedelta(days=9 + k % 20, hours=rnd.randint(1, 9)))
+    return len(new)
+
+
+def _alerts(tenant) -> int:
+    """Rahbar hisobotlari (v64): namuna rahbarlar guruhi va egasining chati — panelda ro'yxat bo'sh turmasin.
+    Chat id'lari soxta (alerts.DEMO_CHAT dan kichik) — Telegram'ga hech narsa yuborilmaydi."""
+    if "telegram" not in (tenant.enabled_modules or []):
+        return 0
+    from core.models import Branch, User
+    from modules.telegram.alerts import DEMO_CHAT
+    from modules.telegram.models import AlertSub
+    owner = User.objects.filter(memberships__role__code="owner", memberships__is_active=True).first()
+    chil = Branch.objects.filter(deleted_at__isnull=True).order_by("id").first()
+    now = timezone.now()
+    rows = [(DEMO_CHAT - 1, "Rahbarlar guruhi", k, []) for k in ("cancel", "complaint", "revenue", "daily", "birthday")]
+    rows += [(DEMO_CHAT - 2, owner.full_name if owner else "Egasi", k, []) for k in ("metrics", "stop", "stock")]
+    rows += [(DEMO_CHAT - 3, "Chilonzor — kuryerlar", "couriers", [chil.pk] if chil else [])]
+    n = 0
+    for i, (chat, title, kind, ids) in enumerate(rows):
+        _, made = AlertSub.objects.get_or_create(chat_id=chat, kind=kind, defaults={
+            "chat_title": title, "branch_ids": ids, "user": owner, "last_sent_at": now - timedelta(hours=1 + i * 3)})
+        n += made
+    return n
 
 
 # ------------------------------------------------------------------ auditlar (standartlar bo'yicha tekshiruv)
@@ -530,7 +611,8 @@ def _losses(tenant) -> int:
         return demo_control.backfill(tenant)
 
 
-STEPS = ("standards", "audit", "support", "tasks", "site", "kb", "audits", "checklists", "assets", "guest", "logins", "delivery", "shift", "losses")
+STEPS = ("standards", "audit", "support", "tasks", "site", "kb", "audits", "checklists", "assets", "guest", "logins", "delivery", "shift", "losses",
+         "values", "alerts")
 
 
 def fill(tenant, *, seed: int = 11, steps: tuple = STEPS) -> dict:
@@ -571,6 +653,10 @@ def fill(tenant, *, seed: int = 11, steps: tuple = STEPS) -> dict:
             out[step] = _shift(tenant)
         elif step == "losses":
             out[step] = _losses(tenant)
+        elif step == "values":
+            out[step] = _values()
+        elif step == "alerts":
+            out[step] = _alerts(tenant)
         done[step] = True
         # har qadamdan keyin darhol belgilanadi — keyingi qadamda xato bo'lsa ham bajarilgani takrorlanmaydi
         settings = dict(tenant.settings or {})

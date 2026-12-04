@@ -256,6 +256,11 @@ class KbSpace(TimeStamped):
     """Bilimlar bazasi bo'limi: «Jamoa (HR)», «Oshxona», «Xizmat va mijozlar»… Har restoran o'zi yaratadi.
     Ichidagi mavzular (topics) — tartiblangan ro'yxat; standartning mavzusi Standard.category da saqlanadi."""
 
+    STANDARDS, MARKETING, VALUES = "standards", "marketing", "values"
+    KINDS = [(STANDARDS, "Standartlar bazasi"), (MARKETING, "Marketing bazasi"), (VALUES, "Kompaniya qadriyatlari — ichki qoidalar")]
+
+    kind = models.CharField(max_length=10, choices=KINDS, default=STANDARDS, db_index=True,
+                            help_text="qaysi bazaga tegishli: standartlar, marketing yoki kompaniya ichki qoidalari")
     name = models.CharField(max_length=80)
     icon = models.CharField(max_length=16, blank=True, help_text="emoji")
     description = models.CharField(max_length=200, blank=True)
@@ -268,6 +273,22 @@ class KbSpace(TimeStamped):
 
     def __str__(self) -> str:
         return self.name
+
+
+class CompanyCulture(TimeStamped):
+    """Kompaniya qadriyatlari (har restoranda bitta yozuv): missiya, vizyon, qadriyatlar, madaniyat.
+    Ichki qoidalar (korporativ kodeks, ichki mehnat tartibi …) — KbSpace(kind="values") ichidagi hujjatlar."""
+
+    slogan = models.CharField(max_length=160, blank=True)
+    mission = models.TextField(blank=True)
+    vision = models.TextField(blank=True)
+    culture = models.TextField(blank=True, help_text="madaniyat: qanday ishlaymiz — har qator alohida band")
+    values = models.JSONField(default=list, blank=True,
+                              help_text="[{icon, title, text, do: [..], dont: [..]}] — qadriyat va amalda qanday ko'rinishi")
+    updated_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+
+    def __str__(self) -> str:
+        return self.slogan or "Kompaniya qadriyatlari"
 
 
 # ------------------------------------------------------------------ standartlar (komplayens)

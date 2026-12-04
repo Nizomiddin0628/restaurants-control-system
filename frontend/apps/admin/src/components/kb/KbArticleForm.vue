@@ -4,6 +4,7 @@
  * Matn bazada oddiy matn bo'lib saqlanadi: har qator — qadam, «# » bilan boshlansa — sarlavha.
  */
 import { computed, ref, watch } from 'vue'
+import { KINDS, type KbKind } from '@/components/kb/kinds'
 import { api } from '@restopos/api'
 import { UiButton, UiDrawer, UiDropzone, UiIcon, UiInput, UiSelect, UiToggle, toast } from '@restopos/ui'
 import AudiencePicker from '@/components/training/AudiencePicker.vue'
@@ -12,7 +13,8 @@ import { isUrl, uploadWithProgress } from '@/components/training/upload'
 import { catColor, fromRows, toBlocks, toRows, type Row } from '@/components/training/steps'
 
 /** value: null — yopiq; { id? … } — tahrirlanayotgan standart (id yo'q bo'lsa yangi) */
-const props = defineProps<{ value: any | null; meta: any; spaces: any[] }>()
+const props = withDefaults(defineProps<{ value: any | null; meta: any; spaces: any[]; kind?: KbKind }>(), { kind: 'standards' })
+const W = computed(() => KINDS[props.kind])
 const emit = defineEmits<{ (e: 'close'): void; (e: 'saved', id: number): void; (e: 'removed'): void }>()
 
 const f = ref<any>(null)
@@ -29,7 +31,7 @@ watch(() => props.value, (v) => {
 }, { immediate: true })
 
 const aud = computed({ get: () => f.value, set: (v) => Object.assign(f.value, v) })
-const spaceOpts = computed(() => [{ value: '', label: "— Bo'limsiz —" }, ...props.spaces.map(s => ({ value: s.id, label: `${s.icon ? s.icon + ' ' : ''}${s.name}` }))])
+const spaceOpts = computed(() => [...(W.value.orphan ? [{ value: '', label: "— Bo'limsiz —" }] : []), ...props.spaces.map(s => ({ value: s.id, label: `${s.icon ? s.icon + ' ' : ''}${s.name}` }))])
 const userOpts = computed(() => [{ value: '', label: '— tanlanmagan —' }, ...(props.meta?.users ?? []).map((u: any) => ({ value: u.id, label: u.full_name }))])
 const topics = computed<string[]>(() => props.spaces.find(s => s.id === Number(f.value?.space_id))?.topics ?? [])
 const stepNo = (k: number) => f.value.rows.slice(0, k + 1).reduce((n: number, r: Row) => (r.h ? 0 : n + 1), 0)
@@ -64,7 +66,8 @@ async function importFile(e: Event) {
 
 async function save() {
   const v = f.value
-  if (!v.title.trim()) { toast('Standart nomini yozing', 'danger'); return }
+  if (!v.title.trim()) { toast(`${W.value.One} nomini yozing`, 'danger'); return }
+  if (!W.value.orphan && !v.space_id) { toast("Bo'limni tanlang", 'danger'); return }
   const body = fromRows(v.rows)
   if (!body.replace(/^# .*$/gm, '').trim()) { toast('Kamida bitta qadam yozing', 'danger'); return }
   if (v.file_url && !isUrl(v.file_url)) { toast('Havola https:// bilan boshlanishi kerak', 'danger'); return }
@@ -74,7 +77,7 @@ async function save() {
   try {
     const r = v.id ? await api.put<any>(`/training/standards/${v.id}`, data) : await api.post<any>('/training/standards', data)
     if (pending.value) { upPct.value = 0; await uploadWithProgress(`/training/standards/${r.id}/file`, pending.value, p => (upPct.value = p)) }
-    toast(v.id ? 'Saqlandi' : v.is_draft ? 'Qoralama saqlandi' : "Standart qo'shildi — xodimlar ko'radi")
+    toast(v.id ? 'Saqlandi' : v.is_draft ? 'Qoralama saqlandi' : `${W.value.One} qo'shildi — xodimlar ko'radi`)
     emit('saved', r.id)
   } catch (e: any) { toast(e.detail ?? 'Xato', 'danger') } finally { upPct.value = null; saving.value = false }
 }
@@ -85,9 +88,9 @@ async function remove() {
 </script>
 
 <template>
-  <UiDrawer :open="!!f" :title="f?.id ? 'Standartni tahrirlash' : 'Yangi standart'" width="680px" @close="emit('close')">
+  <UiDrawer :open="!!f" :title="f?.id ? `${W.One}ni tahrirlash` : `Yangi ${W.one}`" width="680px" @close="emit('close')">
     <template v-if="f">
-      <UiInput v-model="f.title" label="Nomi" placeholder="Masalan: Qo'l yuvish qoidasi" />
+      <UiInput v-model="f.title" label="Nomi" :placeholder="W.ph" />
       <div class="g2">
         <UiSelect :model-value="f.space_id" label="Bo'lim" :options="spaceOpts" @update:model-value="(v) => (f.space_id = v)" />
         <label class="fld"><span>Mavzu</span><input v-model="f.category" list="kb-topics" maxlength="60" placeholder="Gigiyena, Intizom, Smena…" /><datalist id="kb-topics"><option v-for="c in topics" :key="c" :value="c" /></datalist></label>
@@ -95,7 +98,7 @@ async function remove() {
       <div v-if="topics.length" class="cq"><button v-for="c in topics" :key="c" type="button" :class="{ on: f.category === c }" :style="{ '--cc': catColor(c) }" @click="f.category = c"><i></i>{{ c }}</button></div>
       <UiSelect :model-value="f.responsible_id ?? ''" label="Mas'ul" :options="userOpts" @update:model-value="(v) => (f.responsible_id = v || null)" />
 
-      <div class="sh"><b>Matn</b><small>Har qadam — bitta aniq harakat. Uzun standartni sarlavhalar bilan qismlarga bo'ling. Ko'p qatorli matnni qo'ysangiz, o'zi qadamlarga bo'linadi.</small></div>
+      <div class="sh"><b>Matn</b><small>{{ W.stepsHint }}</small></div>
       <ol class="ed">
         <li v-for="(r, k) in f.rows" :key="k" :class="{ h: r.h }">
           <button type="button" class="n" :title="r.h ? 'Qadamga aylantirish' : 'Sarlavhaga aylantirish'" :aria-label="r.h ? 'Qadamga aylantirish' : 'Sarlavhaga aylantirish'" @click="r.h = !r.h">{{ r.h ? 'H' : stepNo(k) }}</button>

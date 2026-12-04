@@ -52,7 +52,9 @@ export const router = createRouter({
         { path: 'assets/a/:inv', name: 'asset', component: () => import('@/views/AssetCardView.vue'), meta: { module: 'assets', title: 'Aktiv kartasi' } },
         // dalolatnoma tomoni (direktor) bo'lim menyusisiz ham o'z dalolatnomasini ochadi — ruxsatni server tekshiradi
         { path: 'assets/count/:id', name: 'asset-count', component: () => import('@/views/AssetCountView.vue'), meta: { title: 'Dalolatnoma' } },
-        { path: 'kb', name: 'kb', component: () => import('@/views/KbView.vue'), meta: { module: 'training', title: 'Bilimlar bazasi' } },
+        { path: 'kb', name: 'kb', component: () => import('@/views/KbView.vue'), props: { kind: 'standards' }, meta: { module: 'training', title: 'Standartlar bazasi' } },
+        { path: 'marketing', name: 'marketing', component: () => import('@/views/KbView.vue'), props: { kind: 'marketing' }, meta: { module: 'training', title: 'Marketing bazasi' } },
+        { path: 'values', name: 'values', component: () => import('@/views/ValuesView.vue'), meta: { module: 'training', title: 'Kompaniya qadriyatlari' } },
         { path: 'guest', name: 'guest', component: () => import('@/views/GuestView.vue'), meta: { module: 'guest', title: 'Mehmonlar fikri' } },
         { path: 'crm', name: 'crm', component: () => import('@/views/CrmView.vue'), meta: { module: 'crm', title: 'Mijozlar va bonus' } },
         { path: 'telegram', name: 'telegram', component: () => import('@/views/TelegramView.vue'), meta: { module: 'telegram' } },

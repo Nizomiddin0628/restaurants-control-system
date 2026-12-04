@@ -114,6 +114,16 @@ def process_update(tenant, upd: dict, base_url: str | None = None) -> None:
         except Exception:
             log.exception("AI parol")
 
+    # v64: rahbar hisobotlari va ogohlantirishlar (AIDA uslubida): /hisobotlar, /tushum, /metrika va «al:» tugmalari —
+    # shaxsiy chatda ham, guruhda ham
+    if tenant.module_enabled("telegram"):
+        try:
+            from modules.telegram.alerts import maybe_handle as alerts_handle
+            if alerts_handle(tenant, upd):
+                return
+        except Exception:
+            log.exception("hisobotlar xato")
+
     # AI Kotib (rahbar/menejer): «🤖 AI Kotib», «📊 Bugungi hisobot», ovozli buyruq va tasdiq tugmalari
     try:
         from modules.ai.tg import maybe_handle

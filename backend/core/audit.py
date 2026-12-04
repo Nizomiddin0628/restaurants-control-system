@@ -44,7 +44,7 @@ MODEL_UZ = {
     "Shift": "Kassa smenasi", "CashShift": "Kassa smenasi", "Supplier": "Ta'minotchi", "PurchaseOrder": "Zakup", "Trip": "Bozorlik", "MarketTrip": "Bozorlik",
     "Customer": "Mijoz", "Promo": "Promo-kod", "Broadcast": "Ommaviy xabar", "Vacancy": "Vakansiya", "Application": "Nomzod", "Project": "Loyiha",
     "Position": "Lavozim", "Payroll": "Oylik", "Training": "O'qitish", "MenuSnapshot": "Menyu", "SiteSection": "Sayt bo'limi", "SiteSettings": "Sayt",
-    "Holiday": "Bayram", "Market": "Bozor", "Zone": "Zal", "KbSpace": "Bilimlar bazasi bo'limi", "Audit": "Audit", "AuditForm": "Audit shabloni", "ChecklistTemplate": "Chek-list shabloni", "Asset": "Aktiv", "Duty": "Smena o'rni", "Handover": "Smena topshirish", "Station": "Ish joyi", "Attendance": "Davomat", "Delivery": "Yetkazish", "Courier": "Kuryer", "Feedback": "Mehmon fikri", "QrPoint": "QR kod (fikr uchun)", "Count": "Dalolatnoma", "Loss": "Yo'qotish",
+    "Holiday": "Bayram", "Market": "Bozor", "Zone": "Zal", "KbSpace": "Baza bo'limi (standart, marketing, ichki qoida)", "CompanyCulture": "Kompaniya qadriyatlari", "AlertSub": "Telegram hisobot ulanishi", "Audit": "Audit", "AuditForm": "Audit shabloni", "ChecklistTemplate": "Chek-list shabloni", "Asset": "Aktiv", "Duty": "Smena o'rni", "Handover": "Smena topshirish", "Station": "Ish joyi", "Attendance": "Davomat", "Delivery": "Yetkazish", "Courier": "Kuryer", "Feedback": "Mehmon fikri", "QrPoint": "QR kod (fikr uchun)", "Count": "Dalolatnoma", "Loss": "Yo'qotish",
 }
 ACTION_UZ = {
     "check_in": "keldi deb belgiladi", "absent": "kelmadi deb belgiladi", "replace": "o'rniga odam chaqirdi", "accept": "qabul qildi",

@@ -263,22 +263,42 @@ def sections(request, branch_id: int | None = None, period: str = "today") -> di
             rows.append(_k("Kechikkan o'qish", late, "muddati o'tgan kurslar" if late else "kechikkan yo'q", "bad" if late else "ok", "/training?tab=report&f=overdue", "⏳"))
             chk = Submission.objects.filter(status="submitted").count()
             rows.append(_k("Tekshirish kerak", chk, "topshiriq dalillari", "warn" if chk else "", "/training?tab=assignments", "📸"))
-            stds = Standard.objects.count()
+            from modules.training.models import KbSpace
+            other = [KbSpace.MARKETING, KbSpace.VALUES]
+            base = {"std": Standard.objects.filter(is_active=True).exclude(space__kind__in=other),
+                    "values": Standard.objects.filter(is_active=True, space__kind=KbSpace.VALUES),
+                    "mkt": Standard.objects.filter(is_active=True, space__kind=KbSpace.MARKETING)}
+            stds = base["std"].count()
             if stds:
-                rows.append(_k("Standartlar", stds, f"{StandardAck.objects.count()} ta imzo", "", "/kb", "🛡️"))
-            # bilimlar bazasi: rahbarga — jamoada nechta tanishish kutilmoqda, xodimga — o'zida nechta
+                rows.append(_k("Standartlar", stds, f"{StandardAck.objects.filter(standard__in=base['std']).count()} ta imzo", "", "/kb", "🛡️"))
+            # tanishish kutilmoqda: rahbarga — jamoada nechta, xodimga — o'zida nechta (har baza alohida)
             from modules.training import services as tr
-            if can("training.manage"):
-                staff = tr.staff_index()
-                done = set(StandardAck.objects.values_list("standard_id", "user_id", "version"))
-                wait = sum(1 for s in Standard.objects.filter(is_active=True, is_draft=False) for usr, roles, pos in staff
-                           if tr.matches(s, usr, roles, pos) and (s.pk, usr.pk, s.version) not in done)
-                hint = "xodimlar hali tanishmagan standartlar" if wait else "hamma tanishgan"
-            else:
-                wait = sum(1 for s in tr.my_standards(u) if not tr.standard_acked(s, u))
-                hint = "siz hali tanishmagan standartlar" if wait else "hammasi bilan tanishgansiz"
+            manage = can("training.manage")
+            staff = tr.staff_index() if manage else []
+            done = set(StandardAck.objects.values_list("standard_id", "user_id", "version")) if manage else set()
+            mine = tr.my_standards(u) if not manage else []
+
+            def waiting(qs) -> int:
+                if manage:
+                    return sum(1 for s in qs.filter(is_draft=False) for usr, roles, pos in staff
+                               if tr.matches(s, usr, roles, pos) and (s.pk, usr.pk, s.version) not in done)
+                ids = set(qs.values_list("pk", flat=True))
+                return sum(1 for s in mine if s.pk in ids and not tr.standard_acked(s, u))
+            who = "xodimlar hali tanishmagan" if manage else "siz hali tanishmagan"
             if stds:
-                rows.append(_k("Tanishish kutilmoqda", wait, hint, "warn" if wait else "ok", "/kb?f=wait", "📚"))
+                wait = waiting(base["std"])
+                rows.append(_k("Tanishish kutilmoqda", wait, f"{who} standartlar" if wait else "hamma tanishgan", "warn" if wait else "ok", "/kb?f=wait", "📚"))
+            if base["values"].filter(is_draft=False).exists():
+                # ichki qoidalar — shaxsiy: menyudagi raqam har kimning o'zi tanishmaganlari; rahbarga jamoa soni izohda
+                ids = set(base["values"].values_list("pk", flat=True))
+                own = sum(1 for s in tr.my_standards(u) if s.pk in ids and not tr.standard_acked(s, u))
+                team = waiting(base["values"]) if manage else 0
+                hint = (f"jamoada {team} ta tanishish kutilmoqda" if manage else ("siz hali tanishmagan qoidalar" if own else "hammasi bilan tanishgansiz"))
+                rows.append(_k("Ichki qoidalar", own, hint, "warn" if own else "ok", "/values?tab=rules", "🧭"))
+            nm = base["mkt"].filter(is_draft=False).count()
+            if nm:
+                wait = waiting(base["mkt"])
+                rows.append(_k("Marketing materiallari", nm, f"{wait} ta tanishish kutilmoqda" if wait else "hamma tanishgan", "", "/marketing", "📣"))
         return rows
     block("training", training)
 

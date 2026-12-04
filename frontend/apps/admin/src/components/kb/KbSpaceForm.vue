@@ -4,11 +4,13 @@
  * Mavzu nomi o'zgartirilsa — shu mavzudagi standartlarda ham almashadi. Ichida standart bor mavzu o'chirilmaydi.
  */
 import { computed, ref, watch } from 'vue'
+import { KINDS, type KbKind } from '@/components/kb/kinds'
 import { api } from '@restopos/api'
 import { UiButton, UiDrawer, UiIcon, UiInput, toast } from '@restopos/ui'
 
 /** value: null — yopiq; {} — yangi; { id … } — tahrirlash. counts: mavzu → standartlar soni */
-const props = defineProps<{ value: any | null; counts: Record<string, number>; total: number; canUp: boolean; canDown: boolean }>()
+const props = withDefaults(defineProps<{ value: any | null; counts: Record<string, number>; total: number; canUp: boolean; canDown: boolean; kind?: KbKind }>(), { kind: 'standards' })
+const W = computed(() => KINDS[props.kind])
 const emit = defineEmits<{ (e: 'close'): void; (e: 'saved', id: number): void; (e: 'removed'): void; (e: 'move', d: number): void }>()
 
 const ICONS = ['👥', '🍳', '🤝', '🛡️', '💳', '🛵', '📣', '⭐', '🧭', '📘', '🧼', '🔥', '📦', '🧾', '☕', '🍽️', '🧑‍🍳', '🚪']
@@ -31,17 +33,18 @@ async function save() {
   if (dupe.value) { toast(`«${dupe.value}» mavzusi ikki marta yozilgan`, 'danger'); return }
   const rename: Record<string, string> = {}
   for (const t of v.topics) if (t.orig && t.text.trim() && t.text.trim() !== t.orig) rename[t.orig] = t.text.trim()
-  const data = { name: v.name.trim(), icon: v.icon, description: v.description.trim(), topics: v.topics.map((t: any) => t.text.trim()).filter(Boolean), rename }
+  const data = { name: v.name.trim(), icon: v.icon, description: v.description.trim(), topics: v.topics.map((t: any) => t.text.trim()).filter(Boolean), rename, kind: props.kind }
   saving.value = true
   try {
     const r = v.id ? await api.put<any>(`/training/kb/spaces/${v.id}`, data) : await api.post<any>('/training/kb/spaces', data)
-    toast(v.id ? 'Saqlandi' : "Bo'lim qo'shildi — endi unga standart yozing")
+    toast(v.id ? 'Saqlandi' : `Bo'lim qo'shildi — endi unga ${W.value.one} yozing`)
     emit('saved', r.id)
   } catch (e: any) { toast(e.detail ?? 'Xato', 'danger') } finally { saving.value = false }
 }
 async function remove() {
   const n = props.total
-  if (!confirm(n ? `«${f.value.name}» bo'limi o'chirilsinmi? Ichidagi ${n} ta standart yo'qolmaydi — «Bo'limsiz»ga o'tadi.` : `«${f.value.name}» bo'limi o'chirilsinmi?`)) return
+  if (n && !W.value.orphan) { toast(`Bo'limda ${n} ta ${W.value.one} bor — avval ularni boshqa bo'limga o'tkazing`, 'danger'); return }
+  if (!confirm(n ? `«${f.value.name}» bo'limi o'chirilsinmi? Ichidagi ${n} ta ${W.value.one} yo'qolmaydi — «Bo'limsiz»ga o'tadi.` : `«${f.value.name}» bo'limi o'chirilsinmi?`)) return
   try { await api.del(`/training/kb/spaces/${f.value.id}`); toast("Bo'lim o'chirildi"); emit('removed') } catch (e: any) { toast(e.detail ?? 'Xato', 'danger') }
 }
 </script>
@@ -55,11 +58,11 @@ async function remove() {
       </div>
       <UiInput v-model="f.description" label="Qisqa tavsif" placeholder="Bu bo'limda nimalar bo'ladi" />
 
-      <div class="grp"><span class="lb">Mavzular</span><small>Bo'lim ichidagi standartlar shu mavzular bo'yicha saralanadi.</small>
+      <div class="grp"><span class="lb">Mavzular</span><small>Bo'lim ichidagi {{ W.many }} shu mavzular bo'yicha saralanadi.</small>
         <div v-for="(t, k) in f.topics" :key="k" class="tr">
           <input v-model="t.text" maxlength="60" :placeholder="k === 0 ? 'Masalan: Gigiyena' : 'Mavzu nomi'" :aria-label="`Mavzu ${k + 1}`" @keydown.enter.prevent="f.topics.splice(k + 1, 0, { orig: null, text: '' })" />
           <em v-if="used(t)">{{ used(t) }} ta</em>
-          <button type="button" :disabled="!!used(t)" :title="used(t) ? 'Ichida standart bor — avval ularni boshqa mavzuga o\'tkazing' : 'O\'chirish'" aria-label="Mavzuni o'chirish" @click="f.topics.splice(k, 1)"><UiIcon name="x" :size="14" /></button>
+          <button type="button" :disabled="!!used(t)" :title="used(t) ? `Ichida ${W.one} bor — avval ularni boshqa mavzuga o'tkazing` : 'O\'chirish'" aria-label="Mavzuni o'chirish" @click="f.topics.splice(k, 1)"><UiIcon name="x" :size="14" /></button>
         </div>
         <UiButton variant="ghost" size="s" @click="f.topics.push({ orig: null, text: '' })"><UiIcon name="plus" :size="14" /> Mavzu qo'shish</UiButton>
       </div>

@@ -9,6 +9,7 @@ namunaviy standartlari (SAMPLES): qoralama bo'lib qo'shiladi, rahbar o'ziga mosl
 """
 from __future__ import annotations
 
+from .culture import MARKETING_SAMPLES, ROLE_SAMPLES, VALUES_SAMPLES
 from .models import KbSpace, Standard
 
 # kod, nomi, belgi, tavsif, mavzular
@@ -31,8 +32,54 @@ PRESETS: list[dict] = [
      "topics": ["Tekshiruvlar"]},
     {"code": "management", "name": "Boshqaruv standartlari", "icon": "🧭", "description": "Smenani ochish-yopish, menejer ishi",
      "topics": ["Smena"]},
+    # v64 (sherik videosi, Dodo «Yevroosiyoda boshqaruv standartlari» kabi): har lavozimning o'z papkasi —
+    # nima qiladi va ishni qanday to'g'ri bajaradi
+    {"code": "roles", "name": "Lavozim standartlari", "icon": "🗂️", "description": "Har lavozimning o'z papkasi: vazifalari va ishni to'g'ri bajarish tartibi",
+     "topics": ["Filial direktori", "Smena menejeri", "Kassir", "Ofitsiant", "Oshpaz", "Kuryer"]},
 ]
-PRESET_BY_CODE = {p["code"]: p for p in PRESETS}
+for _p in PRESETS:
+    _p["kind"] = "standards"
+
+# Marketing bazasi (Dodo'dagi «Маркетинг и Меню» kabi): aksiyalar, kampaniyalar, keyslar, ijtimoiy tarmoqlar …
+MARKETING_PRESETS: list[dict] = [
+    {"code": "m_promo", "name": "Aksiyalar", "icon": "🎁", "description": "Joriy aksiyalar, mexanikasi va shartlari, o'tgan aksiyalar",
+     "topics": ["Joriy aksiyalar", "Mexanika va shartlar", "Arxiv"]},
+    {"code": "m_campaigns", "name": "Reklama kampaniyalari", "icon": "📣", "description": "Kampaniya rejasi, maketlar va natijalar",
+     "topics": ["Reja", "Maketlar", "Natijalar"]},
+    {"code": "m_cases", "name": "Keyslar", "icon": "💡", "description": "Nima ishladi, nima ishlamadi — filiallar tajribasi",
+     "topics": ["Muvaffaqiyatli", "Saboqlar"]},
+    {"code": "m_social", "name": "Ijtimoiy tarmoqlar", "icon": "📱", "description": "Kontent-reja, Instagram, Telegram kanal",
+     "topics": ["Kontent-reja", "Instagram", "Telegram"]},
+    {"code": "m_trade", "name": "Trade-marketing", "icon": "🪧", "description": "Zal va kassadagi reklama materiallari, TV menyu, qadoq",
+     "topics": ["Zal materiallari", "Menyu-board va TV", "Qadoq"]},
+    {"code": "m_brand", "name": "Brend", "icon": "🎨", "description": "Logotip, ranglar, suratlar va mehmon bilan gaplashish ohangi",
+     "topics": ["Logotip va ranglar", "Ovoz ohangi", "Suratlar"]},
+    {"code": "m_events", "name": "Tadbirlar", "icon": "🎉", "description": "Bayramlar, bolalar tadbirlari, korporativ buyurtmalar",
+     "topics": ["Bayramlar", "Bolalar", "Korporativlar"]},
+]
+# Kompaniya qadriyatlari → ichki qoidalar («hujjatlar arxitekturasi»: falsafa → kodeks → mehnat tartibi → rag'bat va javobgarlik)
+VALUES_PRESETS: list[dict] = [
+    {"code": "v_philosophy", "name": "Kompaniya falsafasi", "icon": "🧭", "description": "Missiya, vizyon, qadriyatlar va madaniyat — nima uchun ishlaymiz",
+     "topics": ["Missiya va vizyon", "Qadriyatlar", "Madaniyat"]},
+    {"code": "v_code", "name": "Korporativ kodeks", "icon": "⚖️", "description": "Xulq-atvor tamoyillari va odob qoidalari",
+     "topics": ["Xulq-atvor", "Hamkasblar bilan", "Maxfiylik", "Manfaatlar to'qnashuvi"]},
+    {"code": "v_labor", "name": "Ichki mehnat tartibi", "icon": "🕘", "description": "Ish vaqti, kelish-ketish, tashqi ko'rinish, telefon, tanaffus",
+     "topics": ["Ish vaqti", "Kelish va ketish", "Tashqi ko'rinish", "Telefon", "Tanaffus va dam olish"]},
+    {"code": "v_reward", "name": "Rag'batlantirish va javobgarlik", "icon": "🏆", "description": "Bonuslar, mukofotlar va intizomiy choralar",
+     "topics": ["Bonuslar", "Mukofotlar", "Intizomiy choralar"]},
+    {"code": "v_structure", "name": "Tuzilma va vakolatlar", "icon": "🏛️", "description": "Kim kimga bo'ysunadi, kim qanday qaror qabul qiladi",
+     "topics": ["Bo'ysunish", "Vakolatlar"]},
+]
+for _p in MARKETING_PRESETS:
+    _p["kind"] = "marketing"
+for _p in VALUES_PRESETS:
+    _p["kind"] = "values"
+ALL_PRESETS = [*PRESETS, *MARKETING_PRESETS, *VALUES_PRESETS]
+PRESET_BY_CODE = {p["code"]: p for p in ALL_PRESETS}
+
+
+def presets_for(kind: str) -> list[dict]:
+    return [p for p in ALL_PRESETS if p["kind"] == kind]
 
 # Mavjud (v54 gacha yozilgan) standartlar bo'limi: eski «bo'lim» nomi → tayyor bo'lim kodi
 LEGACY_CATEGORY = {"Gigiyena": "safety", "Xavfsizlik": "safety", "Oshxona": "kitchen", "Xizmat": "service", "Kassa": "cash",
@@ -140,7 +187,7 @@ def samples(code: str) -> list[dict]:
         place = PLACE.get(title)
         if place and place[0] == code:
             out.append({"title": title, "topic": place[1], "body": "\n".join(steps), "everyone": everyone, "roles": roles})
-    for c, topic, title, steps, everyone, roles in EXTRA:
+    for c, topic, title, steps, everyone, roles in [*EXTRA, *ROLE_SAMPLES, *MARKETING_SAMPLES, *VALUES_SAMPLES]:
         if c == code:
             out.append({"title": title, "topic": topic, "body": "\n".join(steps), "everyone": everyone, "roles": roles})
     return out
@@ -159,10 +206,10 @@ def clean_topics(topics) -> list[str]:
 def add_preset(code: str, with_samples: bool = True, responsible=None, draft: bool = True) -> tuple[KbSpace, int]:
     """Tayyor bo'limni qo'shadi (shu nomli bo'lim bo'lsa — o'shani ishlatadi). Qaytaradi: (bo'lim, qo'shilgan standartlar soni)."""
     p = PRESET_BY_CODE[code]
-    sp = KbSpace.objects.filter(name=p["name"]).first()
+    sp = KbSpace.objects.filter(name=p["name"], kind=p["kind"]).first()
     if sp is None:
         sp = KbSpace.objects.create(name=p["name"], icon=p["icon"], description=p["description"], topics=list(p["topics"]),
-                                    sort_order=KbSpace.objects.count())
+                                    kind=p["kind"], sort_order=KbSpace.objects.filter(kind=p["kind"]).count())
     else:
         sp.is_active = True
         sp.topics = clean_topics([*(sp.topics or []), *p["topics"]])

@@ -98,7 +98,7 @@ def _run(t, now: datetime) -> dict:
         _daily_work(t, now, rnd)
         _learning(t, now, rnd)
     for name, fn in (("delivery", _delivery), ("guest", _guest), ("logins", _logins), ("control", _control), ("repairs", _repairs), ("shift", _smena),
-                     ("losses", _losses)):
+                     ("losses", _losses), ("acks", _acks)):
         try:                                             # har biri alohida: bittasi xato bersa, qolganlari va savdo saqlanadi
             with transaction.atomic():
                 r = fn(t, start, now, rnd)
@@ -773,3 +773,37 @@ def _learning(t, now: datetime, rnd):
                     ok = max(1, round(n * rnd.uniform(0.75, 1)))
                     QuizAttempt.objects.create(quiz=q, user=u, finished_at=now, total=n, correct_count=ok, score=round(100 * ok / n), passed=True)
         tr.recompute(c, u)
+
+
+def _acks(t, start: datetime, now: datetime, rnd) -> int:
+    """v64: xodimlar standartlar, ichki qoidalar va marketing materiallari bilan asta-sekin tanishadi («Tanishdim»).
+    Ish vaqtida (09–22), har juftlik (hujjat, xodim) uchun bir necha kunda; har 5-juftlik ataylab tanishmay qoladi —
+    «Kutilmoqda» va eslatma tugmasi bo'sh qolmasin."""
+    import zlib
+
+    from modules.training import services
+    from modules.training.models import Standard, StandardAck
+    if "training" not in (t.enabled_modules or []):
+        return 0
+    hours = max(0.0, (now - start).total_seconds() / 3600)
+    if hours <= 0 or not (9 <= now.hour < 22):
+        return 0
+    p = min(1.0, hours / 60)                       # ~2,5 kunda deyarli hamma (5-dan 4 tasi) tanishadi
+    staff = services.staff_index()
+    done = set(StandardAck.objects.values_list("standard_id", "user_id", "version"))
+    n = 0
+    for s in Standard.objects.filter(is_active=True, is_draft=False).order_by("pk"):
+        for u, roles, pos in staff:
+            if (s.pk, u.pk, s.version) in done or zlib.crc32(f"{s.pk}:{u.pk}".encode()) % 5 == 0:
+                continue
+            if not services.matches(s, u, roles, pos) or rnd.random() >= p:
+                continue
+            lo = max(start, timezone.localtime(s.updated_at))
+            at = lo + (now - lo) * rnd.random() if now > lo else now
+            a, made = StandardAck.objects.get_or_create(standard=s, user=u, version=s.version)
+            if made:
+                StandardAck.objects.filter(pk=a.pk).update(acked_at=at)
+                n += 1
+            if n >= 25:
+                return n
+    return n

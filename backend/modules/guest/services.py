@@ -48,6 +48,9 @@ def submit(tenant, *, rating: int, point: QrPoint | None = None, branch=None, as
         source=source, status=Status.NEW if rating <= LOW else Status.DONE, created_by=user)
     if fb.is_complaint and conf(tenant).get("notify_low", True) is not False:
         notify(tenant, fb)
+    if fb.is_complaint:
+        from core.events import emit
+        emit("guest.complaint", {"feedback_id": fb.pk, "rating": fb.rating, "branch_id": fb.branch_id}, tenant=tenant)
     return fb
 
 

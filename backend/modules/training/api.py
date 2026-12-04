@@ -27,6 +27,7 @@ from core.models import Role, User
 from . import kb, media, services
 from .models import (
     Assignment,
+    CompanyCulture,
     Course,
     Enrollment,
     EnrollmentStatus,
@@ -59,6 +60,29 @@ def _guard(request, perm: str):
 
 def _can(request, code: str) -> bool:
     return request.auth.has_perm_code(code)
+
+
+KINDS = {KbSpace.STANDARDS, KbSpace.MARKETING, KbSpace.VALUES}
+
+
+def _kind(k: str | None) -> str:
+    return k if k in KINDS else KbSpace.STANDARDS
+
+
+def _kb_can(request, kind: str) -> bool:
+    """Bazani boshqarish: standartlar va ichki qoidalar — training.manage; marketing bazasi — marketolog ham (crm.manage)."""
+    return _can(request, "training.manage") or (kind == KbSpace.MARKETING and _can(request, "crm.manage"))
+
+
+def _kb_guard(request, kind: str):
+    require_module(request, "training")
+    if not _kb_can(request, kind):
+        require_perm(request, "training.manage")
+
+
+def _std_kind(s: Standard | None = None, space_id: int | None = None) -> str:
+    sp = s.space if s is not None else (KbSpace.objects.filter(pk=space_id).first() if space_id else None)
+    return sp.kind if sp is not None else KbSpace.STANDARDS
 
 
 def _ext(f: UploadedFile) -> str:
@@ -194,6 +218,7 @@ class StandardIn(AudienceIn):
 
 class SpaceIn(Schema):
     name: str
+    kind: str = "standards"            # standards | marketing | values
     icon: str = ""
     description: str = ""
     topics: list[str] = []
@@ -203,6 +228,22 @@ class SpaceIn(Schema):
 class PresetIn(Schema):
     codes: list[str]
     samples: bool = True
+
+
+class ValueCardIn(Schema):
+    icon: str = ""
+    title: str
+    text: str = ""
+    do: list[str] = []
+    dont: list[str] = []
+
+
+class CultureIn(Schema):
+    slogan: str = ""
+    mission: str = ""
+    vision: str = ""
+    culture: str = ""
+    values: list[ValueCardIn] = []
 
 
 def _user_or_none(uid: Optional[str]) -> Optional[User]:
@@ -940,7 +981,7 @@ def list_standards(request):
 
 @router.post("/standards", auth=auth)
 def create_standard(request, data: StandardIn):
-    _guard(request, "training.manage")
+    _kb_guard(request, _std_kind(space_id=data.space_id))
     s = Standard(sort_order=Standard.objects.count())
     _std_apply(s, data)
     s.save()
@@ -950,8 +991,10 @@ def create_standard(request, data: StandardIn):
 
 @router.put("/standards/{int:sid}", auth=auth)
 def update_standard(request, sid: int, data: StandardIn):
-    _guard(request, "training.manage")
     s = get_object_or_404(Standard, pk=sid)
+    _kb_guard(request, _std_kind(s))
+    if data.space_id and data.space_id != s.space_id:
+        _kb_guard(request, _std_kind(space_id=data.space_id))
     sent = data.dict(exclude_unset=True)     # eski mijoz bo'lim/qoralamani yubormasa — o'zgarmaydi
     _std_apply(s, data, skip=tuple(k for k in ("space_id", "is_draft") if k not in sent))
     s.save()
@@ -961,20 +1004,20 @@ def update_standard(request, sid: int, data: StandardIn):
 @router.post("/standards/{int:sid}/new-version", auth=auth)
 def standard_new_version(request, sid: int):
     """Qoida o'zgardi — hamma qaytadan tanishib chiqishi kerak."""
-    _guard(request, "training.manage")
     s = get_object_or_404(Standard, pk=sid)
+    _kb_guard(request, _std_kind(s))
     s.version += 1
     s.save(update_fields=["version", "updated_at"])
     for u in services.audience_users(s):
-        services.notify(request.tenant, u, f"📋 Standart yangilandi: <b>{s.title}</b> (v{s.version}). Tanishib chiqing.")
+        services.notify(request.tenant, u, f"📋 {_noun(s)} yangilandi: <b>{s.title}</b> (v{s.version}). Tanishib chiqing.")
     record(request, "new_version", s)
     return _standard_out(s)
 
 
 @router.delete("/standards/{int:sid}", auth=auth)
 def delete_standard(request, sid: int):
-    _guard(request, "training.manage")
     s = get_object_or_404(Standard, pk=sid)
+    _kb_guard(request, _std_kind(s))
     s.is_active = False
     s.save(update_fields=["is_active", "updated_at"])
     return {"ok": True}
@@ -982,8 +1025,8 @@ def delete_standard(request, sid: int):
 
 @router.post("/standards/{int:sid}/file", auth=auth)
 def upload_standard_file(request, sid: int, file: UploadedFile = File(...)):
-    _guard(request, "training.manage")
     s = get_object_or_404(Standard, pk=sid)
+    _kb_guard(request, _std_kind(s))
     _check_file(file, IMAGE_EXT | VIDEO_EXT | {"pdf", "doc", "docx"}, MAX_VIDEO_MB if _ext(file) in VIDEO_EXT else MAX_FILE_MB)
     s.file = file
     s.save()
@@ -993,7 +1036,9 @@ def upload_standard_file(request, sid: int, file: UploadedFile = File(...)):
 @router.post("/standards/parse-file", auth=auth)
 def parse_standard_file(request, file: UploadedFile = File(...)):
     """Tayyor hujjatdan (Word .docx yoki .txt) standart matnini olish — muharrirga tayyor qadamlar bo'lib tushadi. Hech narsa saqlanmaydi."""
-    _guard(request, "training.manage")
+    require_module(request, "training")
+    if not (_can(request, "training.manage") or _can(request, "crm.manage")):
+        require_perm(request, "training.manage")
     ext = _ext(file)
     if ext not in ("docx", "txt"):
         raise HttpError(400, "Word (.docx) yoki matn (.txt) fayl yuklang. Eski .doc bo'lsa — Word'da «.docx» qilib saqlang.")
@@ -1013,8 +1058,8 @@ def parse_standard_file(request, file: UploadedFile = File(...)):
 
 @router.get("/standards/{int:sid}/acks", auth=auth)
 def standard_acks(request, sid: int):
-    _guard(request, "training.manage")
     s = get_object_or_404(Standard, pk=sid)
+    _kb_guard(request, _std_kind(s))
     acks = {a.user_id: a for a in StandardAck.objects.filter(standard=s, version=s.version)}
     rows = [{"user": _who(u), "acked_at": _dt(acks[u.pk].acked_at) if u.pk in acks else None} for u in services.audience_users(s)]
     rows.sort(key=lambda r: (r["acked_at"] is not None, r["user"]["full_name"]))     # tanishmaganlar — tepada
@@ -1024,34 +1069,45 @@ def standard_acks(request, sid: int):
 @router.post("/standards/{int:sid}/remind", auth=auth)
 def standard_remind(request, sid: int):
     """«Eslatma yuborish» — joriy versiya bilan hali tanishmaganlarga Telegram xabari."""
-    _guard(request, "training.manage")
     s = get_object_or_404(Standard, pk=sid, is_active=True)
+    _kb_guard(request, _std_kind(s))
     if s.is_draft:
-        raise HttpError(400, "Bu standart hali qoralama — avval e'lon qiling, keyin eslatma yuboriladi.")
+        raise HttpError(400, "Bu hujjat hali qoralama — avval e'lon qiling, keyin eslatma yuboriladi.")
     acked = set(StandardAck.objects.filter(standard=s, version=s.version).values_list("user_id", flat=True))
     pending = [u for u in services.audience_users(s) if u.pk not in acked]
     sent = 0
     for u in pending:
         if u.telegram_id:
-            services.notify(request.tenant, u, f"📋 Standart bilan tanishing: <b>{s.title}</b> (v{s.version}). Panel → Bilimlar bazasi.")
+            services.notify(request.tenant, u, f"📋 {_noun(s)} bilan tanishing: <b>{s.title}</b> (v{s.version}). Panel → {_base_name(s)}.")
             sent += 1
     record(request, "standard_remind", s, after={"pending": len(pending), "sent": sent})
     return {"pending": len(pending), "sent": sent}
 
 
-# ================================================================== bilimlar bazasi
+# ================================================================== bilimlar bazalari: standartlar, marketing, ichki qoidalar
+BASE_NAME = {KbSpace.STANDARDS: "Standartlar bazasi", KbSpace.MARKETING: "Marketing bazasi", KbSpace.VALUES: "Kompaniya qadriyatlari"}
+NOUN = {KbSpace.STANDARDS: "Standart", KbSpace.MARKETING: "Material", KbSpace.VALUES: "Ichki qoida"}
+
+
+def _noun(s: Standard) -> str:
+    return NOUN[_std_kind(s)]
+
+
+def _base_name(s: Standard) -> str:
+    return BASE_NAME[_std_kind(s)]
+
+
 def _space_out(sp: KbSpace, used: list[str] | None = None) -> dict:
-    return {"id": sp.pk, "name": sp.name, "icon": sp.icon, "description": sp.description,
+    return {"id": sp.pk, "name": sp.name, "icon": sp.icon, "description": sp.description, "kind": sp.kind,
             "topics": kb.space_topics(sp, used or []), "sort_order": sp.sort_order}
 
 
-@router.get("/kb", auth=auth)
-def kb_home(request):
-    """Bitta so'rovda butun baza: bo'limlar, mavzular va standartlar.
-    Xodim — faqat o'ziga tegishli e'lon qilingan standartlar; rahbar — hammasi, qoralamalar va kim tanishgani bilan."""
-    _guard(request, "training.view")
-    me, manage = request.auth, _can(request, "training.manage")
-    qs = Standard.objects.filter(is_active=True).select_related("responsible").order_by("-updated_at")
+def kb_payload(request, kind: str) -> dict:
+    """Bitta bazaning hammasi: bo'limlar, mavzular va hujjatlar.
+    Xodim — faqat o'ziga tegishli e'lon qilinganlar; boshqaruvchi — hammasi, qoralamalar va kim tanishgani bilan."""
+    me, manage = request.auth, _kb_can(request, kind)
+    qs = Standard.objects.filter(is_active=True).select_related("responsible", "space").order_by("-updated_at")
+    qs = qs.filter(space__kind=kind) if kind != KbSpace.STANDARDS else qs.exclude(space__kind__in=[KbSpace.MARKETING, KbSpace.VALUES])
     if not manage:
         qs = qs.filter(is_draft=False)
     my_roles, my_pos = services.user_roles(me), services.user_position_id(me)
@@ -1079,37 +1135,44 @@ def kb_home(request):
         arts.append(a)
         if s.space_id and s.category:
             used.setdefault(s.space_id, []).append(s.category)
-    spaces = [_space_out(sp, used.get(sp.pk)) for sp in KbSpace.objects.filter(is_active=True)]
-    out = {"can_manage": manage, "spaces": spaces, "articles": arts}
+    spaces = [_space_out(sp, used.get(sp.pk)) for sp in KbSpace.objects.filter(is_active=True, kind=kind)]
+    out = {"kind": kind, "can_manage": manage, "spaces": spaces, "articles": arts}
     if manage:
         have = {sp["name"] for sp in spaces}
         out["presets"] = [{"code": p["code"], "name": p["name"], "icon": p["icon"], "description": p["description"],
-                           "topics": p["topics"], "samples": len(kb.samples(p["code"])), "added": p["name"] in have} for p in kb.PRESETS]
+                           "topics": p["topics"], "samples": len(kb.samples(p["code"])), "added": p["name"] in have} for p in kb.presets_for(kind)]
     return out
+
+
+@router.get("/kb", auth=auth)
+def kb_home(request, kind: str = KbSpace.STANDARDS):
+    _guard(request, "training.view")
+    return kb_payload(request, _kind(kind))
 
 
 @router.post("/kb/spaces", auth=auth)
 def kb_space_create(request, data: SpaceIn):
-    _guard(request, "training.manage")
+    kind = _kind(data.kind)
+    _kb_guard(request, kind)
     name = data.name.strip()[:80]
     if not name:
         raise HttpError(400, "Bo'lim nomini yozing.")
-    if KbSpace.objects.filter(name__iexact=name, is_active=True).exists():
+    if KbSpace.objects.filter(name__iexact=name, kind=kind, is_active=True).exists():
         raise HttpError(400, f"«{name}» bo'limi allaqachon bor.")
-    sp = KbSpace.objects.create(name=name, icon=data.icon.strip()[:16], description=data.description.strip()[:200],
-                                topics=kb.clean_topics(data.topics), sort_order=KbSpace.objects.count())
+    sp = KbSpace.objects.create(name=name, icon=data.icon.strip()[:16], description=data.description.strip()[:200], kind=kind,
+                                topics=kb.clean_topics(data.topics), sort_order=KbSpace.objects.filter(kind=kind).count())
     record(request, "create", sp)
     return _space_out(sp)
 
 
 @router.put("/kb/spaces/{int:pid}", auth=auth)
 def kb_space_update(request, pid: int, data: SpaceIn):
-    _guard(request, "training.manage")
     sp = get_object_or_404(KbSpace, pk=pid, is_active=True)
+    _kb_guard(request, sp.kind)
     name = data.name.strip()[:80]
     if not name:
         raise HttpError(400, "Bo'lim nomini yozing.")
-    if KbSpace.objects.filter(name__iexact=name, is_active=True).exclude(pk=sp.pk).exists():
+    if KbSpace.objects.filter(name__iexact=name, kind=sp.kind, is_active=True).exclude(pk=sp.pk).exists():
         raise HttpError(400, f"«{name}» bo'limi allaqachon bor.")
     with transaction.atomic():
         for old, new in data.rename.items():
@@ -1125,10 +1188,13 @@ def kb_space_update(request, pid: int, data: SpaceIn):
 
 @router.delete("/kb/spaces/{int:pid}", auth=auth)
 def kb_space_delete(request, pid: int):
-    """Bo'lim o'chadi, ichidagi standartlar yo'qolmaydi — «Bo'limsiz»ga o'tadi."""
-    _guard(request, "training.manage")
+    """Bo'lim o'chadi, ichidagi hujjatlar yo'qolmaydi. Standartlar «Bo'limsiz»ga o'tadi; marketing va ichki qoidalar bazasida —
+    ichida hujjat bo'lsa, bo'limni o'chirib bo'lmaydi (bo'limsiz hujjat u bazada ko'rinmay qoladi)."""
     sp = get_object_or_404(KbSpace, pk=pid, is_active=True)
+    _kb_guard(request, sp.kind)
     moved = Standard.objects.filter(space=sp, is_active=True).count()
+    if moved and sp.kind != KbSpace.STANDARDS:
+        raise HttpError(400, f"Bo'limda {moved} ta hujjat bor — avval ularni boshqa bo'limga o'tkazing yoki o'chiring.")
     Standard.objects.filter(space=sp).update(space=None)
     sp.is_active = False
     sp.save(update_fields=["is_active", "updated_at"])
@@ -1138,19 +1204,25 @@ def kb_space_delete(request, pid: int):
 
 @router.post("/kb/spaces/order", auth=auth)
 def kb_space_order(request, data: OrderIn):
-    _guard(request, "training.manage")
+    require_module(request, "training")
     for i, pid in enumerate(data.ids):
+        sp = KbSpace.objects.filter(pk=pid).first()
+        if sp is None:
+            continue
+        _kb_guard(request, sp.kind)
         KbSpace.objects.filter(pk=pid).update(sort_order=i)
     return {"ok": True}
 
 
 @router.post("/kb/presets", auth=auth)
 def kb_presets(request, data: PresetIn):
-    """Tayyor bo'limlarni qo'shish. Namunaviy standartlar qoralama bo'lib tushadi — rahbar tahrirlab, e'lon qiladi."""
-    _guard(request, "training.manage")
+    """Tayyor bo'limlarni qo'shish. Namunaviy hujjatlar qoralama bo'lib tushadi — boshqaruvchi tahrirlab, e'lon qiladi."""
+    require_module(request, "training")
     codes = [c for c in data.codes if c in kb.PRESET_BY_CODE]
     if not codes:
         raise HttpError(400, "Kamida bitta bo'limni tanlang.")
+    for c in codes:
+        _kb_guard(request, kb.PRESET_BY_CODE[c]["kind"])
     spaces = articles = 0
     with transaction.atomic():
         for c in codes:
@@ -1158,6 +1230,64 @@ def kb_presets(request, data: PresetIn):
             spaces += 1
             articles += n
     return {"spaces": spaces, "articles": articles}
+
+
+# ================================================================== kompaniya qadriyatlari
+def _culture_out(c: CompanyCulture | None) -> dict:
+    if c is None:
+        return {"slogan": "", "mission": "", "vision": "", "culture": "", "values": [], "updated_at": None, "updated_by": None, "filled": False}
+    return {"slogan": c.slogan, "mission": c.mission, "vision": c.vision, "culture": c.culture, "values": c.values or [],
+            "updated_at": _dt(c.updated_at), "updated_by": c.updated_by.full_name if c.updated_by_id else None,
+            "filled": bool(c.mission or c.vision or c.values)}
+
+
+@router.get("/values", auth=auth)
+def values_home(request):
+    """«Kompaniya qadriyatlari» sahifasi: missiya, vizyon, qadriyatlar, madaniyat + ichki qoidalar (bazasi) + hujjatlar xaritasi."""
+    _guard(request, "training.view")
+    from . import culture_map
+    rules = kb_payload(request, KbSpace.VALUES)
+    return {"culture": _culture_out(CompanyCulture.objects.select_related("updated_by").first()), "can_manage": rules["can_manage"],
+            "rules": rules, "map": culture_map.build(rules) if rules["can_manage"] else []}
+
+
+@router.put("/values", auth=auth)
+def values_save(request, data: CultureIn):
+    _guard(request, "training.manage")
+    vals = []
+    for v in data.values[:12]:
+        title = v.title.strip()[:60]
+        if not title:
+            continue
+        vals.append({"icon": v.icon.strip()[:16], "title": title, "text": v.text.strip()[:400],
+                     "do": [x.strip()[:160] for x in v.do if x.strip()][:6], "dont": [x.strip()[:160] for x in v.dont if x.strip()][:6]})
+    c = CompanyCulture.objects.first() or CompanyCulture()
+    before = _culture_out(c) if c.pk else None
+    c.slogan, c.mission, c.vision = data.slogan.strip()[:160], data.mission.strip()[:1200], data.vision.strip()[:1200]
+    c.culture, c.values, c.updated_by = data.culture.strip()[:3000], vals, request.auth
+    c.save()
+    record(request, "update" if before else "create", c)
+    return _culture_out(c)
+
+
+@router.post("/values/template", auth=auth)
+def values_template(request):
+    """«Namuna bilan boshlash»: bo'sh bo'lsa — tayyor missiya, vizyon va 6 ta qadriyat; ichki qoidalarning tayyor bo'limlari (qoralama)."""
+    _guard(request, "training.manage")
+    from .culture import TEMPLATE
+    with transaction.atomic():
+        c = CompanyCulture.objects.first()
+        if c is None or not (c.mission or c.vision or c.values):
+            c = c or CompanyCulture()
+            for k, v in TEMPLATE.items():
+                setattr(c, k, v)
+            c.updated_by = request.auth
+            c.save()
+        n = 0
+        for p in kb.VALUES_PRESETS:
+            _, k = kb.add_preset(p["code"], with_samples=True, responsible=request.auth)
+            n += k
+    return {"culture": _culture_out(c), "articles": n}
 
 
 # ================================================================== hisobot

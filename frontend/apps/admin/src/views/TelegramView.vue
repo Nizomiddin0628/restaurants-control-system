@@ -9,8 +9,9 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { api } from '@restopos/api'
 import { UiButton, UiCard, UiChip, UiEmpty, UiIcon, UiInput, UiSelect, UiToggle, money, toast } from '@restopos/ui'
 import { useAuth } from '@/stores/auth'
+import TgAlerts from '@/components/telegram/TgAlerts.vue'
 
-type Tab = 'setup' | 'users' | 'broadcast'
+type Tab = 'setup' | 'users' | 'broadcast' | 'alerts'
 const a = useAuth(), route = useRoute(), router = useRouter()
 const tab = ref<Tab>((route.query.tab as Tab) || 'setup')
 watch(tab, (v) => router.replace({ query: { tab: v } }))
@@ -84,6 +85,7 @@ const when = (v?: string | null) => (v ? dmHm(v) : '—')
       <button :class="{ on: tab === 'setup' }" @click="tab = 'setup'"><UiIcon name="sliders" :size="15" /> Ulash va sozlash</button>
       <button :class="{ on: tab === 'users' }" @click="tab = 'users'"><UiIcon name="users" :size="15" /> Mijozlar</button>
       <button :class="{ on: tab === 'broadcast' }" @click="tab = 'broadcast'"><UiIcon name="megaphone" :size="15" /> Ommaviy xabar</button>
+      <button :class="{ on: tab === 'alerts' }" @click="tab = 'alerts'"><UiIcon name="chart" :size="15" /> Rahbar hisobotlari</button>
     </nav>
 
     <!-- ULASH -->
@@ -159,6 +161,7 @@ const when = (v?: string | null) => (v ? dmHm(v) : '—')
     </UiCard>
 
     <!-- OMMAVIY XABAR -->
+    <TgAlerts v-else-if="tab === 'alerts'" />
     <div v-else class="two">
       <UiCard v-if="canSend" title="Yangi xabar" subtitle="Aksiya, yangi taom, bayram tabrigi — bir bosishda hammaga">
         <label class="fld"><span>Matn</span><textarea v-model="b.text" rows="6" placeholder="🔥 Bugun barcha burgerlarga −20%! Faqat 18:00 gacha."></textarea></label>

@@ -4,7 +4,8 @@
  *   • Bo'limlar (Savdo, Ombor, Xodimlar, …) — ochilib-yopiladigan guruhlar; ichida modullar, «Umumiy ko'rinish» (bo'lim paneli)
  *     va katta guruhlarda ichki sarlavhalar. Joriy sahifa guruhi doim ochiq; qolganlari eslab qolinadi.
  *   • Nishonchalar — e'tibor kerak bo'lgan sonlar (oshxonada buyurtma, ochiq vazifa, kam qolgan xomashyo …), 90 soniyada yangilanadi.
- *   • Qidiruv: «/» tugmasi yoki maydonni bosib — modul nomi bo'yicha.
+ *   • Qidiruv: «/» tugmasi yoki maydonni bosib. v64: aqlli qidiruv (nav/search.ts) — sahifa, tab va sozlamalar, ruscha va
+ *     kirill yozuvi, harf xatolari bilan; eng ehtimoli «Taxminan shuni qidiryapsiz» bo'lib tepada, ↑ ↓ va Enter bilan.
  *   • Kompyuter: to'liq menyu yoki «‹» bilan ixcham (faqat ikonkalar). Planshet: ixcham + ☰ bilan to'liq menyu ustidan ochiladi.
  *     Telefon: pastki tab-bar + chapdan chiqadigan to'liq menyu.
  *   • Pastda: foydalanuvchi kartasi (profil), tema, chiqish.
@@ -17,6 +18,7 @@ import { t } from '@restopos/ui'
 import { useAuth } from '@/stores/auth'
 import { useUi } from '@/stores/ui'
 import { HOME, DESC, matches, useNav, type SectionView } from '@/nav/sections'
+import { buildIndex, highlight, search, type Hit } from '@/nav/search'
 import AccountSwitcher from '@/components/shell/AccountSwitcher.vue'
 import AiChat from '@/components/ai/AiChat.vue'
 
@@ -56,13 +58,36 @@ function toggleGroup(s: SectionView) {
 const SUB: Record<string, string> = { '/kpi': 'Baholash va tuzilma', '/procurement': 'Xarid', '/forecast': 'Rejalashtirish', '/telegram': 'Kanallar', '/projects': 'Katta ishlar', '/kds': 'Xizmat', '/modules': 'Tizim' }
 const subFor = (s: SectionView, i: number) => (s.items.length >= 4 && i > 0 ? SUB[s.items[i].route] : undefined)
 
-// ---------- qidiruv
+// ---------- qidiruv (aqlli: nav/search.ts)
 const q = ref('')
 const qEl = ref<HTMLInputElement | null>(null)
-const found = computed(() => {
-  const s = q.value.trim().toLowerCase(); if (!s) return []
-  return items.value.filter(i => t(i.label, ui.lang).toLowerCase().includes(s) || (DESC[i.route] ?? '').toLowerCase().includes(s)).slice(0, 12)
+const index = computed(() => buildIndex(sections.value, homeLabel.value, home.value))
+const found = computed<Hit[]>(() => (q.value.trim() ? search(index.value, q.value, 14) : []))
+/** Hech narsa topilmasa — yumshoqroq qidiruv: «Balki shuni nazarda tutgandirsiz» */
+const maybe = computed<Hit[]>(() => (q.value.trim() && !found.value.length ? search(index.value, q.value, 4, true) : []))
+const best = computed<Hit | null>(() => found.value[0] ?? null)
+const rest = computed(() => found.value.slice(1))
+const groups = computed(() => {
+  const g: { title: string; list: Hit[] }[] = [
+    { title: 'Sahifalar', list: rest.value.filter(h => h.kind === 'page') },
+    { title: "Sahifa ichida", list: rest.value.filter(h => h.kind === 'tab') },
+    { title: 'Sozlamalar', list: rest.value.filter(h => h.kind === 'setting') },
+  ]
+  return g.filter(x => x.list.length)
 })
+const flatHits = computed<Hit[]>(() => (best.value ? [best.value, ...groups.value.flatMap(x => x.list)] : maybe.value))
+const active = ref(0)
+watch(q, () => { active.value = 0 })
+const KIND_UZ: Record<string, string> = { page: 'sahifa', tab: "sahifa ichida", setting: 'sozlama' }
+const crumb = (h: Hit) => [...h.path].join(' › ')
+const hl = (h: Hit) => highlight(h.title, q.value)
+function goHit(h: Hit | undefined) { if (!h) return; router.push(h.route); q.value = ''; qEl.value?.blur(); close() }
+function onQKey(e: KeyboardEvent) {
+  const n = flatHits.value.length
+  if (e.key === 'ArrowDown' && n) { e.preventDefault(); active.value = (active.value + 1) % n; scrollActive() }
+  else if (e.key === 'ArrowUp' && n) { e.preventDefault(); active.value = (active.value - 1 + n) % n; scrollActive() }
+}
+const scrollActive = () => nextTick(() => navEl.value?.querySelector('.hit.act')?.scrollIntoView({ block: 'nearest' }))
 function onKey(e: KeyboardEvent) {
   const el = e.target as HTMLElement | null
   if (e.key === '/' && !e.ctrlKey && !e.metaKey && !(el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)))) {
@@ -70,7 +95,7 @@ function onKey(e: KeyboardEvent) {
     nextTick(() => qEl.value?.focus())
   }
 }
-function goFound() { const f = found.value[0]; if (f) { router.push(f.route); q.value = '' } }
+function goFound() { goHit(flatHits.value[active.value] ?? flatHits.value[0]) }
 
 // ---------- nishonchalar: e'tibor kerak bo'lgan sonlar (/dashboard/sections, bugun)
 type Badge = { v: string; tone: 'bad' | 'warn' | 'info' }
@@ -90,6 +115,7 @@ const RULES: { route: string; sec: string; label: string; always?: 'info' }[] = 
   { route: '/losses', sec: 'finance', label: 'Shubhali harakatlar' },
   { route: '/training', sec: 'training', label: 'Tekshirish kerak' },
   { route: '/kb', sec: 'training', label: 'Tanishish kutilmoqda' },
+  { route: '/values', sec: 'training', label: 'Ichki qoidalar' },
   { route: '/checklists', sec: 'work', label: 'Kechikkan chek-listlar' },
   { route: '/checklists', sec: 'work', label: 'Bugungi chek-listlarim' },
   { route: '/tasks', sec: 'work', label: 'Ochiq vazifalar' },
@@ -162,18 +188,39 @@ onBeforeUnmount(() => { clearInterval(joinTimer); clearInterval(badgeTimer); mqT
 
       <label class="srch" :title="railOn ? 'Qidirish ( / )' : undefined" @click="railOn && (tablet ? (ui.sidebarOpen = true) : toggleRail())">
         <UiIcon name="search" :size="16" />
-        <input ref="qEl" v-model="q" type="search" placeholder="Menyudan qidirish" aria-label="Menyudan qidirish" @keydown.esc="q = ''; qEl?.blur()" @keydown.enter="goFound" />
+        <input ref="qEl" v-model="q" type="search" placeholder="Bo'lim yoki sozlamani qidiring" aria-label="Menyudan qidirish: bo'lim, sahifa yoki sozlama"
+          @keydown.esc="q = ''; qEl?.blur()" @keydown.enter.prevent="goFound" @keydown="onQKey" />
         <kbd v-if="!q">/</kbd>
       </label>
 
       <nav ref="navEl" class="nav">
         <!-- qidiruv natijalari -->
         <template v-if="q.trim()">
-          <div class="grp">Topildi: {{ found.length }}</div>
-          <RouterLink v-for="n in found" :key="n.route" :to="n.route" class="kid flat" :class="{ on: matches(n.route, route.path) }" @click="close">
-            <UiIcon :name="n.icon" :size="17" /><span class="lbl"><b>{{ t(n.label, ui.lang) }}</b><small v-if="DESC[n.route]">{{ DESC[n.route] }}</small></span>
-          </RouterLink>
-          <p v-if="!found.length" class="none">Hech narsa topilmadi</p>
+          <template v-if="best">
+            <div class="grp">Taxminan shuni qidiryapsiz</div>
+            <button type="button" class="hit top" :class="{ act: active === 0 }" :style="{ '--sc': best.color }" @mouseenter="active = 0" @click="goHit(best)">
+              <span class="hi"><UiIcon :name="best.icon" :size="18" /></span>
+              <span class="ht"><b><template v-for="(p, k) in hl(best)" :key="k"><mark v-if="p[1]">{{ p[0] }}</mark><template v-else>{{ p[0] }}</template></template></b>
+                <small>{{ crumb(best) ? `${crumb(best)} · ` : '' }}{{ KIND_UZ[best.kind] }}<template v-if="best.why"> · «{{ best.why }}» bo'yicha</template></small></span>
+              <kbd>↵</kbd>
+            </button>
+            <template v-for="g in groups" :key="g.title">
+              <div class="grp">{{ g.title }}</div>
+              <button v-for="h in g.list" :key="h.route + h.title" type="button" class="hit" :class="{ act: flatHits.indexOf(h) === active }" @mouseenter="active = flatHits.indexOf(h)" @click="goHit(h)">
+                <UiIcon :name="h.icon" :size="16" /><span class="ht"><b><template v-for="(p, k) in hl(h)" :key="k"><mark v-if="p[1]">{{ p[0] }}</mark><template v-else>{{ p[0] }}</template></template></b><small v-if="crumb(h)">{{ crumb(h) }}</small></span>
+              </button>
+            </template>
+          </template>
+          <template v-else>
+            <p class="none">«{{ q.trim() }}» bo'yicha aniq topilmadi.</p>
+            <template v-if="maybe.length">
+              <div class="grp">Balki shuni nazarda tutgandirsiz</div>
+              <button v-for="(h, k) in maybe" :key="h.route + h.title" type="button" class="hit" :class="{ act: k === active }" @mouseenter="active = k" @click="goHit(h)">
+                <UiIcon :name="h.icon" :size="16" /><span class="ht"><b>{{ h.title }}</b><small v-if="crumb(h)">{{ crumb(h) }}</small></span>
+              </button>
+            </template>
+            <p class="none tip">Masalan: «oylik», «stop-list», «chegirma», «qarz», «Telegram bot», «касса» — ruscha ham bo'ladi.</p>
+          </template>
         </template>
 
         <template v-else>
@@ -284,6 +331,22 @@ onBeforeUnmount(() => { clearInterval(joinTimer); clearInterval(badgeTimer); mqT
 .nav { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 2px; margin: 0 -6px; padding: 2px 6px 8px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .grp { font: 600 10.5px var(--font-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); padding: 14px 10px 6px; white-space: nowrap; }
 .none { margin: 6px 10px; color: var(--muted); font-size: var(--fs-s); }
+.none.tip { font-size: var(--fs-xs); line-height: 1.45; }
+/* aqlli qidiruv natijalari */
+.hit { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 10px; border: 0; border-radius: 10px; background: transparent; color: var(--ink-2); font: inherit; text-align: left; cursor: pointer; }
+.hit :deep(svg) { flex-shrink: 0; color: var(--muted); }
+.hit.act { background: var(--surface-2); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); } .hit.act :deep(svg) { color: var(--accent); }
+.ht { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.ht b { font-size: calc(var(--fs-b) - 1px); font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ht small { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ht mark { background: transparent; color: var(--accent); font-weight: 800; }
+.hit.top { min-height: 56px; padding: 8px 10px; border: 1px solid color-mix(in srgb, var(--sc, var(--accent)) 40%, var(--line)); background: color-mix(in srgb, var(--sc, var(--accent)) 9%, var(--surface)); color: var(--ink); }
+.hit.top.act { box-shadow: 0 0 0 3px var(--accent-tint); }
+.hit.top .hi { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: color-mix(in srgb, var(--sc, var(--accent)) 18%, transparent); flex-shrink: 0; }
+.hit.top .hi :deep(svg) { color: var(--sc, var(--accent)); }
+.hit.top .ht b { font-size: var(--fs-b); white-space: normal; }
+.hit.top .ht small { white-space: normal; }
+.hit kbd { font: 600 11px var(--font-mono); color: var(--muted); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; padding: 0 6px; line-height: 18px; }
 
 /* 1-daraja qator: bosh sahifa, bitta modulli bo'lim, guruh sarlavhasi */
 .item { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 42px; padding: 0 8px; border-radius: 12px; border: 0; background: transparent; color: var(--ink-2); text-decoration: none; font: inherit; font-weight: 650; font-size: var(--fs-b); text-align: left; cursor: pointer; flex-shrink: 0; transition: background-color .2s, color .2s; }

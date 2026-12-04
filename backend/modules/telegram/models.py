@@ -56,3 +56,24 @@ class Broadcast(TimeStamped):
 
     class Meta:
         ordering = ["-created_at"]
+
+
+class AlertSub(TimeStamped):
+    """v64 (AIDA uslubida): rahbar Telegram chatiga (shaxsiy yoki guruh) ulangan hisobot yoki ogohlantirish.
+    Ulash botda: /hisobotlar → turini tanlash → filiallar → «Qo'llash». branch_ids bo'sh — barcha filiallar."""
+
+    chat_id = models.BigIntegerField(db_index=True)
+    chat_title = models.CharField(max_length=120, blank=True, help_text="guruh nomi yoki odam ismi")
+    kind = models.CharField(max_length=16, help_text="alerts.KINDS dagi kod: cancel, stop, complaint, daily, revenue …")
+    branch_ids = models.JSONField(default=list, blank=True)
+    enabled = models.BooleanField(default=True)
+    user = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="+", help_text="kim ulagan")
+    sent = models.JSONField(default=dict, blank=True, help_text="jadvaldagi hisobotlar: {slot: vaqt} — ikki marta yuborilmasin")
+    last_sent_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        unique_together = [("chat_id", "kind")]
+        ordering = ["chat_title", "kind"]
+
+    def __str__(self) -> str:
+        return f"{self.chat_title or self.chat_id} · {self.kind}"

@@ -10,6 +10,7 @@ from ninja.pagination import PageNumberPagination, paginate
 
 from core.audit import record, snapshot
 from core.auth import auth, require_module, require_perm
+from core.events import emit
 
 from . import services
 from .models import BranchPrice, Category, MenuVersion, Modifier, ModifierGroup, Product
@@ -256,6 +257,7 @@ def update_product(request, pid: int, data: ProductIn):
     _guard(request, "catalog.edit")
     p = get_object_or_404(Product, pk=pid, deleted_at__isnull=True)
     before = snapshot(p)
+    was_stop = p.in_stop_list
     payload = data.dict()
     gids = payload.pop("modifier_group_ids")
     payload["name"], payload["description"] = data.name.dict(), data.description.dict()
@@ -264,6 +266,7 @@ def update_product(request, pid: int, data: ProductIn):
     p.save()
     p.modifier_groups.set(gids)
     record(request, "update", p, before=before)
+    _stop_event(request, p, was_stop)
     return p
 
 
@@ -272,13 +275,22 @@ def patch_product(request, pid: int, data: ProductPatch):
     _guard(request, "catalog.edit")
     p = get_object_or_404(Product, pk=pid, deleted_at__isnull=True)
     before = snapshot(p)
+    was_stop = p.in_stop_list
     for k, v in data.dict(exclude_unset=True).items():
         if k == "name" and v is not None:
             v = {**p.name, **{kk: vv for kk, vv in v.items() if vv is not None}}
         setattr(p, k, v)
     p.save()
     record(request, "update", p, before=before)
+    _stop_event(request, p, was_stop)
     return p
+
+
+def _stop_event(request, p: Product, was: bool) -> None:
+    """Stop-list o'zgarsa — hodisa (rahbar Telegram ogohlantirishi va boshqalar tinglaydi)."""
+    if bool(was) != bool(p.in_stop_list):
+        emit("catalog.stop_changed", {"product_id": p.pk, "name": (p.name or {}).get("uz") or next(iter((p.name or {}).values()), ""),
+                                      "on": p.in_stop_list, "by": getattr(request.auth, "full_name", "")}, tenant=request.tenant)
 
 
 @router.delete("/products/{pid}", auth=auth)

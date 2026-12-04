@@ -4,6 +4,7 @@
  * Rahbar uchun qo'shimcha: kim tanishdi (tanishmaganlar tepada), eslatma, yangi versiya, qoralamani e'lon qilish.
  */
 import { computed, ref, watch } from 'vue'
+import { KINDS, type KbKind } from '@/components/kb/kinds'
 import { api } from '@restopos/api'
 import { UiAvatar, UiButton, UiEmpty, UiIcon, toast } from '@restopos/ui'
 import MediaView from '@/components/training/MediaView.vue'
@@ -11,7 +12,8 @@ import StdBody from '@/components/training/StdBody.vue'
 import { fmtDate } from '@/components/training/upload'
 import { catColor } from '@/components/training/steps'
 
-const props = defineProps<{ a: any; space?: any; can: boolean; audText?: string; tab: 'rule' | 'who' }>()
+const props = withDefaults(defineProps<{ a: any; space?: any; can: boolean; audText?: string; tab: 'rule' | 'who'; kind?: KbKind }>(), { kind: 'standards' })
+const W = computed(() => KINDS[props.kind])
 const emit = defineEmits<{ (e: 'edit'): void; (e: 'changed'): void; (e: 'update:tab', v: 'rule' | 'who'): void }>()
 
 const rows = ref<any[] | null>(null)
@@ -88,8 +90,8 @@ async function publish() {
       <StdBody :body="a.body" />
       <MediaView v-if="a.file_view" :media="a.file_view" label="Materialni ochish" />
       <div v-if="a.must_ack && !a.acked_at" class="ackb">
-        <span class="nw">{{ a.prev_acked ? `Qoida yangilandi (v${a.version}) — qaytadan tanishing` : 'Siz bu standart bilan hali tanishmagansiz' }}</span>
-        <label class="agree"><input v-model="agree" type="checkbox" /> <span>Qoidani o'qidim, tushundim va bajaraman</span></label>
+        <span class="nw">{{ a.prev_acked ? `Qoida yangilandi (v${a.version}) — qaytadan tanishing` : `Siz bu ${W.one} bilan hali tanishmagansiz` }}</span>
+        <label class="agree"><input v-model="agree" type="checkbox" /> <span>{{ W.One }}ni o'qidim, tushundim va bajaraman</span></label>
         <UiButton variant="brand" :disabled="!agree" :loading="busy" @click="ack"><UiIcon name="check" :size="15" /> Tasdiqlash</UiButton>
       </div>
       <p v-else-if="a.must_ack" class="done"><UiIcon name="check" :size="15" /> Tanishgansiz · {{ fmtDate(a.acked_at) }}</p>
@@ -107,7 +109,7 @@ async function publish() {
         <span class="wn"><b>{{ r.user.full_name }}</b><small>{{ [r.user.position, r.user.branch].filter(Boolean).join(' · ') || r.user.phone }}</small></span>
         <span v-if="r.acked_at" class="st ok">✓ {{ fmtDate(r.acked_at) }}</span><span v-else class="st no">Tanishmagan</span>
       </div>
-      <UiEmpty v-if="rows && !rows.length" title="Bu standart hech kimga biriktirilmagan" text="«Tahrirlash» → «Kim tanishishi kerak»." />
+      <UiEmpty v-if="rows && !rows.length" :title="`Bu ${W.one} hech kimga biriktirilmagan`" text="«Tahrirlash» → «Kim tanishishi kerak»." />
     </template>
   </article>
 </template>
