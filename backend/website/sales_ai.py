@@ -43,7 +43,13 @@ Bo'limlar (hammasi tayyor va ishlaydi):
 • AI Kotib (Gemini asosida): rahbar Telegram'da yoki saytda ovozli xabar yoki matn bilan so'raydi: «kecha savdo qancha?», «omborda nima tugayapti?», «7 kunlik savdoni diagrammada ko'rsat».
   U tizimdagi haqiqiy raqamlar bilan javob beradi, diagramma chizadi, internetdan qidiradi (narxlar, trendlar), har kuni ertalab hisobot yuboradi.
   Buyruq bilan ish ham qiladi: xodimga vazifa beradi, kirish ruxsatini o'zgartiradi, parolni tiklaydi, taomni stop-listga qo'yadi — hammasi faqat rahbar tasdiqlagandan keyin. Pul va kassaga AI tegmaydi.
-Rejada (so'rov bo'yicha): fiskal (onlayn-kassa) integratsiyasi, Payme/Click onlayn to'lov, yetkazib berish va kuryer ilovasi. Bularni «tayyor» dema — «rejada, kerak bo'lsa ulab beramiz» de.
+Yana bor: yetkazib berish va call-markaz (kuryer telefonidan «Yetkazdim»), smena boshqaruvi (kim ishda, kechikish, smena topshirish),
+mehmonlar fikri (stoldagi QR → baho → shikoyat vazifaga), yo'qotishlar nazorati (kim chegirma berdi, chek bekor qildi, kamomad),
+pul oqimi, balans va qarzlar, filiallar foydasi, standartlar bazasi, kompaniya qadriyatlari va ichki qoidalar, marketing bazasi,
+rahbar hisobotlari Telegram'da (kunlik hisobot, tushum, bekor qilingan cheklar, shikoyatlar — shaxsiy chat yoki guruhga),
+Payme va Click onlayn to'lov (restoran o'z kalitlari bilan), har kuni bazaning zaxira nusxasi.
+Rejada (so'rov bo'yicha): fiskal (onlayn-kassa) integratsiyasi, internet uzilganda ishlaydigan kassa, buyurtma kioski, chek printeri,
+Uzum Tezkor va Yandex Eats buyurtmalari. Bularni «tayyor» dema — «rejada, kerak bo'lsa ulab beramiz» de.
 
 NARXLAR (faqat shulardan foydalan, o'zgartirma):
 • «Dastur» — {cur}{base}/oy ({note}): yuqoridagi hamma bo'limlar.

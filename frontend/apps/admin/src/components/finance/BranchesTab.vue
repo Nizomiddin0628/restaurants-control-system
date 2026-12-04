@@ -34,7 +34,8 @@ const best = computed(() => Math.max(1, ...(D.value?.rows ?? []).map((r: any) =>
         </dl>
       </article>
     </section>
-    <p class="nt">Filialga bog'lanmagan xarajat va oyliklar ({{ s(D.common_expenses) }} so'm) filiallarga savdosiga mutanosib bo'lingan. Jami sof foyda: <b>{{ s(D.total.net) }}</b> so'm.</p>
+    <p v-if="D.common_expenses !== null" class="nt">Filialga bog'lanmagan xarajat va oyliklar ({{ s(D.common_expenses) }} so'm) filiallarga savdosiga mutanosib bo'lingan. Jami sof foyda: <b>{{ s(D.total.net) }}</b> so'm.</p>
+    <p v-else class="nt">Faqat sizning filialingiz. Umumiy xarajatlarning filialga tushgan ulushi hisobga olingan. Sof foyda: <b>{{ s(D.total.net) }}</b> so'm.</p>
   </div>
   <div v-else class="sk" aria-busy="true"><i></i><i></i></div>
 </template>

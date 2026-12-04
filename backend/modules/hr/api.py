@@ -5,7 +5,7 @@ from datetime import date, datetime, time, timedelta
 from typing import Optional
 
 from django.db import transaction
-from django.db.models import Sum
+from django.db.models import Q, Sum
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from ninja import Router, Schema
@@ -299,6 +299,19 @@ def list_employees(request, active: Optional[bool] = True, branch_id: Optional[i
         qs = qs.filter(branch_id=branch_id)
     if q:
         qs = qs.filter(user__full_name__icontains=q) | qs.filter(user__phone__icontains=q)
+    # v65: filialga bog'langan xodim (filial direktori ham) — faqat o'z filiallari xodimlari;
+    # xodimlar bilan ishlamaydigan (hr.edit yo'q) — boshqalarning telefoni yashirin
+    sc = request.auth.branch_scope()
+    if sc is not None:
+        qs = qs.filter(Q(branch_id__in=sc) | Q(user_id=request.auth.pk))
+    if not request.auth.has_perm_code("hr.edit"):
+        out = []
+        for e in qs:
+            d = emp_out(request, e)
+            if e.user_id != request.auth.pk and d.get("phone"):
+                d["phone"] = d["phone"][:4] + " ••• •• " + d["phone"][-2:]
+            out.append(d)
+        return out
     return [emp_out(request, e) for e in qs]
 
 

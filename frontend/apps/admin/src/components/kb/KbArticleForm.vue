@@ -93,7 +93,7 @@ async function remove() {
       <UiInput v-model="f.title" label="Nomi" :placeholder="W.ph" />
       <div class="g2">
         <UiSelect :model-value="f.space_id" label="Bo'lim" :options="spaceOpts" @update:model-value="(v) => (f.space_id = v)" />
-        <label class="fld"><span>Mavzu</span><input v-model="f.category" list="kb-topics" maxlength="60" placeholder="Gigiyena, Intizom, Smena…" /><datalist id="kb-topics"><option v-for="c in topics" :key="c" :value="c" /></datalist></label>
+        <label class="fld"><span>Mavzu</span><input v-model="f.category" list="kb-topics" maxlength="60" :placeholder="W.topicPh" /><datalist id="kb-topics"><option v-for="c in topics" :key="c" :value="c" /></datalist></label>
       </div>
       <div v-if="topics.length" class="cq"><button v-for="c in topics" :key="c" type="button" :class="{ on: f.category === c }" :style="{ '--cc': catColor(c) }" @click="f.category = c"><i></i>{{ c }}</button></div>
       <UiSelect :model-value="f.responsible_id ?? ''" label="Mas'ul" :options="userOpts" @update:model-value="(v) => (f.responsible_id = v || null)" />
@@ -102,7 +102,7 @@ async function remove() {
       <ol class="ed">
         <li v-for="(r, k) in f.rows" :key="k" :class="{ h: r.h }">
           <button type="button" class="n" :title="r.h ? 'Qadamga aylantirish' : 'Sarlavhaga aylantirish'" :aria-label="r.h ? 'Qadamga aylantirish' : 'Sarlavhaga aylantirish'" @click="r.h = !r.h">{{ r.h ? 'H' : stepNo(k) }}</button>
-          <textarea v-model="r.text" rows="1" :placeholder="r.h ? 'Sarlavha, masalan: Smena boshida' : k === 0 ? 'Masalan: Ishni boshlashdan oldin qo\'lni 20 soniya sovun bilan yuving' : 'Keyingi qadam'" @paste="pasteRows(k, $event)" @keydown.enter.exact.prevent="addRow(k)"></textarea>
+          <textarea v-model="r.text" rows="1" :placeholder="r.h ? W.headPh : k === 0 ? W.stepPh : 'Keyingi qator'" @paste="pasteRows(k, $event)" @keydown.enter.exact.prevent="addRow(k)"></textarea>
           <span class="ea">
             <button type="button" :disabled="k === 0" aria-label="Yuqoriga" @click="moveRow(k, -1)">↑</button>
             <button type="button" :disabled="k === f.rows.length - 1" aria-label="Pastga" @click="moveRow(k, 1)">↓</button>

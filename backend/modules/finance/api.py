@@ -26,6 +26,19 @@ def _guard(request, perm: str):
     require_perm(request, perm)
 
 
+def _bid(request, branch_id: Optional[int]) -> Optional[int]:
+    """Filial cheklovi (v65): faqat o'z filiallari bor xodim (filial direktori) boshqa filial moliyasini ko'rmaydi.
+    Filial tanlanmasa — o'z filiali (bir nechta bo'lsa, birinchisi)."""
+    sc = request.auth.branch_scope()
+    if sc is None:
+        return branch_id
+    if branch_id:
+        if branch_id not in sc:
+            raise HttpError(403, "Bu filialning moliyasi sizga ochiq emas.")
+        return branch_id
+    return sorted(sc)[0] if sc else branch_id
+
+
 def _period(start: Optional[date], end: Optional[date]) -> tuple[date, date]:
     end = end or timezone.localdate()
     start = start or (end - timedelta(days=29))
@@ -84,6 +97,7 @@ class CategoryIn(Schema):
 def pnl(request, start: Optional[date] = None, end: Optional[date] = None, branch_id: Optional[int] = None):
     """Foyda-zarar: daromad − tannarx − mehnat − chiqimlar. Food cost %, prime cost %, sof marja."""
     _guard(request, "finance.view")
+    branch_id = _bid(request, branch_id)
     s, e = _period(start, end)
     return reports.pnl(s, e, branch_id)
 
@@ -92,6 +106,7 @@ def pnl(request, start: Optional[date] = None, end: Optional[date] = None, branc
 def dashboard(request, start: Optional[date] = None, end: Optional[date] = None, branch_id: Optional[int] = None):
     """Hisobotlar sahifasi uchun hammasi bir so'rovda."""
     _guard(request, "finance.view")
+    branch_id = _bid(request, branch_id)
     s, e = _period(start, end)
     days = (e - s).days + 1
     prev_s, prev_e = s - timedelta(days=days), s - timedelta(days=1)
@@ -121,6 +136,7 @@ def dashboard(request, start: Optional[date] = None, end: Optional[date] = None,
 def losses(request, start: Optional[date] = None, end: Optional[date] = None, branch_id: Optional[int] = None):
     """Yo'qotishlar nazorati: chegirma, qaytarish, o'chirilgan taom, bekor chek, kassa/ombor/bozorlik kamomadi, aktiv yo'qotishi."""
     _guard(request, "finance.view")
+    branch_id = _bid(request, branch_id)
     s, e = _period(start, end)
     return control.report(s, e, branch_id, tenant=request.tenant)
 
@@ -163,6 +179,7 @@ def save_losses_settings(request, data: ControlSettingsIn):
 def cashflow(request, start: Optional[date] = None, end: Optional[date] = None, branch_id: Optional[int] = None):
     """Pul oqimi: davrda qancha pul kirdi (to'lov usullari) va qayerga chiqdi (xarajat, ta'minotchi, bozorlik, oylik, investitsiya)."""
     _guard(request, "finance.view")
+    branch_id = _bid(request, branch_id)
     s, e = _period(start, end)
     return money.cashflow(s, e, branch_id, tenant=request.tenant)
 
@@ -171,6 +188,7 @@ def cashflow(request, start: Optional[date] = None, end: Optional[date] = None, 
 def balance(request, branch_id: Optional[int] = None):
     """Boshqaruv balansi (bugun): nimamiz bor, qancha qarzimiz bor; kim kimga qarzdor."""
     _guard(request, "finance.view")
+    branch_id = _bid(request, branch_id)
     return money.balance(branch_id, tenant=request.tenant)
 
 
@@ -179,13 +197,20 @@ def branches(request, start: Optional[date] = None, end: Optional[date] = None):
     """Filiallar foydasi: savdo − tannarx − mehnat − xarajat (umumiy xarajat savdoga mutanosib bo'linadi)."""
     _guard(request, "finance.view")
     s, e = _period(start, end)
-    return money.branches(s, e, tenant=request.tenant)
+    out = money.branches(s, e, tenant=request.tenant)
+    sc = request.auth.branch_scope()
+    if sc is not None and isinstance(out, dict) and isinstance(out.get("rows"), list):      # filial direktori — faqat o'z filiali
+        out["rows"] = [r for r in out["rows"] if r.get("branch_id") in sc]
+        out["total"] = {k: sum(r.get(k, 0) for r in out["rows"]) for k in (out.get("total") or {})}
+        out["common_expenses"] = None
+    return out
 
 
 @router.get("/export.xlsx", auth=auth)
 def export_xlsx(request, start: Optional[date] = None, end: Optional[date] = None, branch_id: Optional[int] = None):
     """Excel: P&L + kunlik savdo + top taomlar + chiqimlar — buxgalter/investor uchun."""
     _guard(request, "finance.view")
+    branch_id = _bid(request, branch_id)
     from openpyxl import Workbook
     from openpyxl.styles import Font
 
@@ -244,6 +269,7 @@ def create_category(request, data: CategoryIn):
 @router.get("/expenses", response=list[ExpenseOut], auth=auth)
 def list_expenses(request, start: Optional[date] = None, end: Optional[date] = None, branch_id: Optional[int] = None, limit: int = 300):
     _guard(request, "finance.view")
+    branch_id = _bid(request, branch_id)
     s, e = _period(start, end)
     qs = Expense.objects.filter(date__gte=s, date__lte=e).select_related("category", "branch", "created_by")
     if branch_id:

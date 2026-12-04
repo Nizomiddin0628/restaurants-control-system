@@ -12,6 +12,7 @@ export type KindWords = {
   one: string; One: string; many: string     // birlik / bosh harf bilan / ko'plik
   intro: string; emptyText: string; staffEmpty: string; presetIntro: string; stepsHint: string
   ph: string                                   // nomi maydonidagi misol
+  topicPh: string; stepPh: string; headPh: string
   orphan: boolean                              // «Bo'limsiz» hujjatlar bo'lishi mumkinmi
 }
 
@@ -24,6 +25,7 @@ export const KINDS: Record<KbKind, KindWords> = {
     presetIntro: "Restoranlarda eng ko'p kerak bo'ladigan bo'limlar. Keraklisini tanlang — nomi, mavzulari va standartlarini keyin o'zingizga moslab o'zgartirasiz.",
     stepsHint: "Har qadam — bitta aniq harakat. Uzun standartni sarlavhalar bilan qismlarga bo'ling. Ko'p qatorli matnni qo'ysangiz, o'zi qadamlarga bo'linadi.",
     ph: "Masalan: Qo'l yuvish qoidasi", orphan: true,
+    topicPh: 'Gigiyena, Intizom, Smena…', stepPh: "Masalan: Ishni boshlashdan oldin qo'lni 20 soniya sovun bilan yuving", headPh: 'Sarlavha, masalan: Smena boshida',
   },
   marketing: {
     title: 'Marketing bazasi', icon: '📣', one: 'material', One: 'Material', many: 'materiallar',
@@ -33,6 +35,7 @@ export const KINDS: Record<KbKind, KindWords> = {
     presetIntro: "Marketing bazasining odatdagi bo'limlari (Dodo IS'dagi «Marketing va menyu» kabi). Keraklisini tanlang — keyin o'zingizga moslaysiz.",
     stepsHint: "Har qator — alohida band. Sarlavha uchun qator boshiga «# » qo'ying: Shart, Kim nima qiladi, Natija…",
     ph: 'Masalan: Yangi yil seti — shartlar', orphan: false,
+    topicPh: 'Joriy aksiyalar, Reja, Instagram…', stepPh: 'Masalan: 31-dekabrgacha har oilaviy setga tort sovg\'a', headPh: 'Sarlavha, masalan: Shart',
   },
   values: {
     title: 'Ichki qoidalar', icon: '⚖️', one: 'hujjat', One: 'Hujjat', many: 'hujjatlar',
@@ -42,5 +45,6 @@ export const KINDS: Record<KbKind, KindWords> = {
     presetIntro: "Kompaniya hujjatlarining tavsiya etilgan tartibi: falsafa → korporativ kodeks → ichki mehnat tartibi → rag'bat va javobgarlik → tuzilma va vakolatlar.",
     stepsHint: "Har qator — alohida band. Bo'limlarga ajratish uchun qator boshiga «# » qo'ying.",
     ph: 'Masalan: Ichki mehnat tartibi', orphan: false,
+    topicPh: 'Ish vaqti, Xulq-atvor, Bonuslar…', stepPh: 'Masalan: Smenadan 15 daqiqa oldin keling va «Keldim» belgisini qo\'ying', headPh: 'Sarlavha, masalan: Xodimning majburiyatlari',
   },
 }

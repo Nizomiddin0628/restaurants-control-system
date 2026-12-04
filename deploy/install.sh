@@ -141,10 +141,46 @@ AccuracySec=30s
 [Install]
 WantedBy=timers.target
 UNIT
+# Zaxira nusxa (v65): har kuni 03:30 da butun baza (hamma restoranlar) — /var/backups/restopos, oxirgi 14 kun saqlanadi.
+# Qo'lda: restopos-backup (hozir nusxa olish), restopos-backup list (ro'yxat)
+mkdir -p /var/backups/restopos && chown postgres:postgres /var/backups/restopos && chmod 700 /var/backups/restopos
+cat > /usr/local/bin/restopos-backup <<BKP
+#!/usr/bin/env bash
+set -euo pipefail
+DIR=/var/backups/restopos
+if [ "\${1:-}" = "list" ]; then ls -lh \$DIR; exit 0; fi
+F=\$DIR/restopos-\$(date +%Y-%m-%d_%H%M).dump
+sudo -u postgres pg_dump -Fc $POSTGRES_DB -f "\$F"
+find \$DIR -name 'restopos-*.dump' -mtime +14 -delete
+echo "zaxira nusxa: \$F (\$(du -h "\$F" | cut -f1))"
+BKP
+chmod 700 /usr/local/bin/restopos-backup
+cat > /etc/systemd/system/restopos-backup.service <<UNIT
+[Unit]
+Description=RestoPOS — bazaning zaxira nusxasi
+After=postgresql.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/restopos-backup
+UNIT
+cat > /etc/systemd/system/restopos-backup.timer <<UNIT
+[Unit]
+Description=RestoPOS — har kuni zaxira nusxa (03:30)
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+UNIT
 systemctl daemon-reload
 systemctl enable restopos >/dev/null
 systemctl restart restopos
 systemctl enable --now restopos-ai.timer >/dev/null 2>&1 || true
+systemctl enable --now restopos-backup.timer >/dev/null 2>&1 || true
+[ -n "$(ls /var/backups/restopos/*.dump 2>/dev/null)" ] || /usr/local/bin/restopos-backup || echo "   (zaxira nusxa olinmadi — keyin: restopos-backup)"
 
 # restopos-manage — serverda Django buyruqlari (masalan: restopos-manage user_access --all --phone ... --password ... --role owner)
 cat > /usr/local/bin/restopos-manage <<'MNG'
@@ -215,6 +251,7 @@ $(printf '\033[1;32m')TAYYOR!$(printf '\033[0m')  Kirish: telefon + parol yoki �
   Platforma (HQ):   $SCH://$BASE/hq/
 Yangilash (GitHub'ga push qilgandan keyin) — xuddi shu buyruq. Yangi restoran qo'shilsa: restopos-caddy
 Log: journalctl -u restopos -f
+Zaxira nusxa: har kuni 03:30 da (/var/backups/restopos, 14 kun). Qo'lda: restopos-backup · ro'yxat: restopos-backup list
 Telegram bot holati: restopos-manage telegram_check   (tuzatish: --fix)
 O'z raqamingizga parol: restopos-manage user_access --all --phone +998XXXXXXXXX --password 'Parol123' --role owner --name 'Ism'
 HQ uchun parol:        restopos-manage seed_hq --phone +998XXXXXXXXX --name 'Ism' --role developer --password 'Parol1234'

@@ -17,6 +17,7 @@ Qadamlar:
   kb        — standartlar bazasi: 10 ta bo'lim, standartlar bo'lim va mavzularga joylangan, har bo'limda namuna (2 tasi qoralama)
   values    — v64: kompaniya qadriyatlari (missiya, vizyon, qadriyatlar), ichki qoidalar, marketing bazasi, lavozim standartlari
   alerts    — v64: rahbar hisobotlari Telegram'da (soxta chatlar — hech narsa yuborilmaydi)
+  fix65     — v65: qadriyatlar matni restoran nomi bilan, eski demo xodimlar o'z filialiga, filiallarga alohida manzil
   audit     — so'nggi 7 kunlik o'zgarishlar tarixi (narx, xodim, kassa, ombor, bron …) — tushunarli tavsiflar bilan
   support   — platforma yordamiga murojaatlar (yopilgan, jarayonda, javob kutilmoqda) va yozishmalar
   tasks     — rahbar kuzatadigan vazifalar («Mening vazifalarim») va eski bajarilganlar arxivi
@@ -317,11 +318,58 @@ def _kb() -> int:
 
 
 # ------------------------------------------------------------------ v64: kompaniya qadriyatlari, marketing bazasi, lavozim standartlari
-NAVRUZ_CULTURE = {
+NAVRUZ_CULTURE = {          # v64 dagi demo matni (v65 da restoran nomiga bog'liq umumiy matnga almashtiriladi)
     "slogan": "Milliy ta'm — samimiy xizmat",
     "mission": "Har bir mehmonga o'zbek milliy taomlarini uydagidek mazali, toza va tez taqdim etish.",
     "vision": "Toshkentdagi eng sevimli oilaviy milliy taomlar restorani bo'lish va 2028 yilgacha 5 ta filialga yetish.",
 }
+
+
+def demo_culture(name: str) -> dict:
+    """Namuna restoran qadriyatlari — restoran nomi bilan, oshxona turiga bog'lanmagan (nomi o'zgarsa ham mos)."""
+    name = (name or "").strip() or "Restoranimiz"
+    return {"slogan": "Mazali taom, tez xizmat, samimiy jamoa",
+            "mission": "Har bir mehmonga mazali, toza va xavfsiz taomni tez va samimiy xizmat bilan taqdim etish.",
+            "vision": f"{name} — shahrimizdagi eng ishonchli va eng sevimli restoranlar tarmog'iga aylanishi, 2028 yilgacha 5 ta filialga yetish."}
+
+
+DEMO_ADDR = ["Toshkent sh., Chilonzor tumani, 9-kvartal, 14-uy (namuna)", "Toshkent sh., Yunusobod tumani, 4-kvartal, 2-uy (namuna)",
+             "Toshkent sh., Sergeli tumani, Yangi Sergeli ko'chasi, 7-uy (namuna)", "Toshkent sh., Mirzo Ulug'bek tumani, Buyuk Ipak yo'li, 21 (namuna)"]
+
+
+def _fix65(tenant) -> int:
+    """v65 tuzatishlari (serverdagi holatga qarab, foydalanuvchi o'zgartirganiga tegmaydi):
+    • qadriyatlar demo matni o'zgartirilmagan bo'lsa — restoran nomi bilan umumiy matnga;
+    • filial cheklovi yo'q eski demo xodimlar (filial direktori, kassir, ofitsiant, kuryer…) — o'z filialiga bog'lanadi;
+    • filiallar manzili «(namuna)» bo'lsa va hammasida bir xil — har filialga alohida manzil va telefon."""
+    from core.models import Branch, Membership
+    n = 0
+    try:
+        from modules.training.models import CompanyCulture
+        c = CompanyCulture.objects.first()
+        if c and c.slogan == NAVRUZ_CULTURE["slogan"] and c.mission == NAVRUZ_CULTURE["mission"]:
+            for k, v in demo_culture(tenant.name).items():
+                setattr(c, k, v)
+            c.save(update_fields=["slogan", "mission", "vision", "updated_at"])
+            n += 1
+    except Exception:  # training jadvali yo'q
+        pass
+    try:
+        from modules.hr.models import Employee
+        emp = dict(Employee.objects.filter(is_active=True, branch__isnull=False).values_list("user_id", "branch_id"))
+        for m in Membership.objects.filter(is_active=True, role__level__lt=80).select_related("role").prefetch_related("branches"):
+            if m.role.code == "owner" or m.branches.exists() or m.user_id not in emp:
+                continue
+            m.branches.set([emp[m.user_id]])
+            n += 1
+    except Exception:
+        pass
+    brs = list(Branch.objects.filter(deleted_at__isnull=True).order_by("id"))
+    if len(brs) > 1 and len({b.address for b in brs}) == 1 and "(namuna)" in (brs[0].address or ""):
+        for i, b in enumerate(brs):
+            Branch.objects.filter(pk=b.pk).update(address=DEMO_ADDR[i % len(DEMO_ADDR)], phone=f"+99871200000{i + 1}")
+            n += 1
+    return n
 
 
 def _values() -> int:
@@ -357,7 +405,8 @@ def _values() -> int:
     c = CompanyCulture.objects.first()
     if c is None or not (c.mission or c.values):
         c = c or CompanyCulture()
-        for k, v in {**TEMPLATE, **NAVRUZ_CULTURE}.items():
+        from django.db import connection
+        for k, v in {**TEMPLATE, **demo_culture(getattr(connection.tenant, "name", ""))}.items():
             setattr(c, k, v)
         c.updated_by = owner
         c.save()
@@ -612,7 +661,7 @@ def _losses(tenant) -> int:
 
 
 STEPS = ("standards", "audit", "support", "tasks", "site", "kb", "audits", "checklists", "assets", "guest", "logins", "delivery", "shift", "losses",
-         "values", "alerts")
+         "values", "alerts", "fix65")
 
 
 def fill(tenant, *, seed: int = 11, steps: tuple = STEPS) -> dict:
@@ -657,6 +706,8 @@ def fill(tenant, *, seed: int = 11, steps: tuple = STEPS) -> dict:
             out[step] = _values()
         elif step == "alerts":
             out[step] = _alerts(tenant)
+        elif step == "fix65":
+            out[step] = _fix65(tenant)
         done[step] = True
         # har qadamdan keyin darhol belgilanadi — keyingi qadamda xato bo'lsa ham bajarilgani takrorlanmaydi
         settings = dict(tenant.settings or {})

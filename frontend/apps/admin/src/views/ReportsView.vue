@@ -41,7 +41,12 @@ async function load() {
   loading.value = true
   try {
     d.value = await api.get('/finance/dashboard', { start: range.value.start, end: range.value.end, branch_id: range.value.branch_id || undefined })
-    if (!branches.value.length) branches.value = (await api.get('/branches')) ?? []
+    if (!branches.value.length) {
+      const all: any[] = (await api.get('/branches')) ?? []
+      // v65: filial direktori — faqat o'z filiallari (server ham boshqasini bermaydi)
+      const mine = (a.me as any)?.branch_all === false ? new Set(((a.me as any)?.branches ?? []).map((b: any) => b.id)) : null
+      branches.value = mine ? all.filter((b: any) => mine.has(b.id)) : all
+    }
   } catch (e: any) { toast(e.detail ?? 'Hisobot yuklanmadi', 'danger') } finally { loading.value = false }
 }
 onMounted(() => { load(); loadExpenses(); loadPay(); addEventListener('resize', movePill, { passive: true }) })
@@ -98,7 +103,9 @@ function movePill() {
 watch([activePreset, d], () => nextTick(movePill))
 const dm = (s: string) => { const [, m, dd] = s.split('-'); return `${dd}.${m}` }
 const rangeLabel = computed(() => range.value.start === range.value.end ? dm(range.value.start) : `${dm(range.value.start)} — ${dm(range.value.end)}`)
-const branchName = computed(() => branches.value.find((b: any) => String(b.id) === range.value.branch_id)?.name ?? 'Barcha filiallar')
+const scoped = computed(() => (a.me as any)?.branch_all === false)
+const branchName = computed(() => branches.value.find((b: any) => String(b.id) === range.value.branch_id)?.name
+  ?? (scoped.value ? (branches.value[0]?.name ?? 'Mening filialim') : 'Barcha filiallar'))
 const prevLabel = computed(() => d.value?.prev_period ? (d.value.prev_period.start === d.value.prev_period.end ? dm(d.value.prev_period.start) : `${dm(d.value.prev_period.start)} — ${dm(d.value.prev_period.end)}`) : '')
 
 // ---------- raqamlar silliq sanaladi (harakatni kamaytirish yoqilgan bo'lsa — darhol)
@@ -244,7 +251,7 @@ const hourPts = computed(() => hourly.value.map((h: any) => ({ label: `${String(
         <span class="mut">—</span>
         <label class="dt"><input v-model="range.end" type="date" aria-label="Tugash" /></label>
       </div>
-      <UiSelect v-model="range.branch_id" :options="[{ value: '', label: 'Barcha filiallar' }, ...branches.map((b: any) => ({ value: String(b.id), label: b.name }))]" />
+      <UiSelect v-if="!scoped || branches.length > 1" v-model="range.branch_id" :options="[...(scoped ? [] : [{ value: '', label: 'Barcha filiallar' }]), ...branches.map((b: any) => ({ value: String(b.id), label: b.name }))]" />
       <div class="sp"></div>
       <UiButton size="s" variant="secondary" @click="exportXlsx()"><UiIcon name="upload" :size="14" /> Excel</UiButton>
     </div>

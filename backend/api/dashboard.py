@@ -16,7 +16,7 @@ from django.utils import timezone
 
 PERIODS = {"today": "Bugun", "yesterday": "Kecha", "week": "7 kun", "month": "Shu oy", "year": "Shu yil"}
 TYPE_UZ = {"dine_in": "Zalda", "takeaway": "Olib ketish", "delivery": "Yetkazish"}
-SOURCE_UZ = {"pos": "Kassa", "telegram": "Telegram", "site": "Sayt", "app": "Ilova"}
+SOURCE_UZ = {"pos": "Kassa", "telegram": "Telegram", "site": "Sayt", "app": "Ilova", "call": "Call-markaz", "kiosk": "Kiosk"}
 
 
 def _delta(cur, prev):
@@ -317,6 +317,12 @@ def _tasks(out, now):
                      "time": timezone.localtime(tk.due_at).strftime("%H:%M") if tk.due_at and tk.due_at.date() == timezone.localdate() else
                      (timezone.localtime(tk.due_at).strftime("%d.%m") if tk.due_at else ""),
                      "assignee": tk.assignee.full_name if tk.assignee_id else None})
+    if not any(not r["done"] for r in rows):            # bugunga muddatli ochiq vazifa yo'q — eng yaqin ochiqlari ko'rinsin
+        have = {r["id"] for r in rows}
+        for tk in Task.objects.open().exclude(pk__in=have).select_related("assignee").order_by(F("due_at").asc(nulls_last=True))[:4]:
+            rows.append({"id": tk.pk, "title": tk.title, "done": False, "overdue": bool(tk.due_at and tk.due_at < now),
+                         "time": timezone.localtime(tk.due_at).strftime("%d.%m") if tk.due_at else "",
+                         "assignee": tk.assignee.full_name if tk.assignee_id else None})
     rows.sort(key=lambda r: (r["done"], not r["overdue"]))
     out["tasks"] = {"open": Task.objects.open().count(), "overdue": Task.objects.overdue().count(), "items": rows[:6]}
 
@@ -353,8 +359,10 @@ def _activity(out, t, branch_id):
         from modules.training.models import Enrollment
         for e in Enrollment.objects.filter(completed_at__isnull=False).select_related("user", "course").order_by("-completed_at")[:2]:
             ev.append({"at": e.completed_at, "icon": "book", "who": e.user.full_name or e.user.phone, "text": f"«{e.course.title}» kursini tugatdi"})
+    from core.audit import ACTION_UZ, MODEL_UZ
     from core.models import AuditLog
     for a in AuditLog.objects.select_related("actor").order_by("-at")[:3]:
-        ev.append({"at": a.at, "icon": "edit", "who": str(a.actor) if a.actor else "Tizim", "text": f"{a.action} · {a.model}"})
+        ev.append({"at": a.at, "icon": "edit", "who": str(a.actor) if a.actor else "Tizim",
+                   "text": f"{ACTION_UZ.get(a.action, a.action)} · {MODEL_UZ.get(a.model, a.model)}"})
     ev.sort(key=lambda x: x["at"] or timezone.now(), reverse=True)
     out["activity"] = [{**e, "at": e["at"].isoformat() if e["at"] else None} for e in ev[:7]]
