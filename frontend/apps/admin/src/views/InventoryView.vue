@@ -10,7 +10,7 @@ import { api } from '@restopos/api'
 import { UiButton, UiCard, UiChip, UiDrawer, UiEmpty, UiIcon, UiInput, UiSelect, money, t, toast } from '@restopos/ui'
 import { useAuth } from '@/stores/auth'
 import { useUi } from '@/stores/ui'
-import { useRoute, useRouter } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import HolidayAlert from '@/components/forecast/HolidayAlert.vue'
 
 const a = useAuth(), ui = useUi(), route = useRoute(), router = useRouter()
@@ -288,7 +288,7 @@ const fmtDT = (s: string) => dmHm(s)
           <thead><tr><th>Xomashyo</th><th>Miqdor</th><th>Chiqindi %</th><th>Narx</th><th>Summa</th><th></th></tr></thead>
           <tbody>
             <tr v-for="(l, i) in recipe.lines" :key="i">
-              <td><select v-model="l.ingredient_id"><option v-for="ig in ingredients" :key="ig.id" :value="ig.id">{{ t(ig.name, ui.lang) }} ({{ SUB[ig.unit] }})</option></select></td>
+              <td><select v-model="l.ingredient_id"><option v-for="ig in ingredients" :key="ig.id" :value="ig.id">{{ t(ig.name, ui.lang) }}{{ ig.is_semi ? ' · yarim tayyor' : '' }} ({{ SUB[ig.unit] }})</option></select></td>
               <td><input v-model="l.qty" type="number" min="0" step="1" /> <small>{{ SUB[ingredients.find(x => x.id === Number(l.ingredient_id))?.unit ?? 'kg'] }}</small></td>
               <td><input v-model="l.waste_percent" type="number" min="0" max="90" /></td>
               <td class="mut">{{ money(ingredients.find(x => x.id === Number(l.ingredient_id))?.price ?? 0) }}/{{ UNIT[ingredients.find(x => x.id === Number(l.ingredient_id))?.unit ?? 'kg'] }}</td>
@@ -318,7 +318,7 @@ const fmtDT = (s: string) => dmHm(s)
       <div class="lst">
         <div class="l-h ing"><span>Nomi</span><span>Narx</span><span>Qoldiq</span><span>Min</span><span>Qiymat</span><span>Tex-karta</span><span></span></div>
         <div v-for="i in ingredients" :key="i.id" class="l-r ing" :class="{ low: i.is_low }">
-          <span class="nm"><b>{{ t(i.name, ui.lang) }}</b><small>{{ i.category }}</small></span>
+          <span class="nm"><b>{{ t(i.name, ui.lang) }}</b><small>{{ i.category }}<RouterLink v-if="i.is_semi" to="/production?tab=semis" class="semi">yarim tayyor →</RouterLink></small></span>
           <span>{{ money(i.price) }}<small>/{{ UNIT[i.unit] }}</small></span>
           <span :class="{ danger: i.is_low }"><b>{{ i.stock }}</b> {{ UNIT[i.unit] }}</span>
           <span class="mut">{{ i.min_stock }} {{ UNIT[i.unit] }}</span>
@@ -415,6 +415,7 @@ const fmtDT = (s: string) => dmHm(s)
 </template>
 
 <style scoped>
+.semi { margin-left: 8px; font-weight: 800; color: var(--accent); text-decoration: none; }
 .inv { display: flex; flex-direction: column; gap: 14px; }
 .kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
 .kpi { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-l); padding: 12px 14px; display: flex; flex-direction: column; min-width: 0; }

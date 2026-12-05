@@ -51,6 +51,9 @@ Payme va Click onlayn to'lov (restoran o'z kalitlari bilan), har kuni bazaning z
 Internet uzilganda ham kassa ishlaydi: chek kompyuterda saqlanadi va internet qaytgach o'zi yuboriladi (naqd va karta).
 Windows kassa dasturi: brauzersiz, to'liq ekran, chek printerga oynasiz chiqadi; kiosk rejimi ham bor.
 Buyurtma kioski: zaldagi planshet yoki sensorli ekranda mehmon o'zi buyurtma beradi va raqam oladi, kassada to'laydi.
+Ishlab chiqarish (zagotovka): qiyma, xamir, to'g'ralgan sabzi kabi yarim tayyor mahsulotning tex-kartasi va tannarxi; savdo tarixidan
+har kuni qancha tayyorlash kerakligi hisoblanadi; oshpaz partiyani «Tayyor» deganda xomashyo ombordan o'zi kamayadi, qancha chiqqani
+(chiqim %) yoziladi — normadan kam chiqsa sababi so'raladi; muddati o'tgan zagotovka ko'rinadi, smena topshirishda «zagotovka yetarlimi» o'zi tekshiriladi.
 Uzum Tezkor va Yandex Eats buyurtmalari kassada manba sifatida yoziladi, komissiyasi foyda-zarar hisobotida ko'rinadi
 (ularning tizimidan avtomatik tushishi — agregator bilan shartnomadan keyin).
 Rejada (so'rov bo'yicha): fiskal (onlayn-kassa) integratsiyasi, Humo/Uzcard terminali bilan ulash, agregatorlardan avtomatik buyurtma.

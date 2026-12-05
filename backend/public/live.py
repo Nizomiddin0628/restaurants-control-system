@@ -98,7 +98,7 @@ def _run(t, now: datetime) -> dict:
         _daily_work(t, now, rnd)
         _learning(t, now, rnd)
     for name, fn in (("delivery", _delivery), ("guest", _guest), ("logins", _logins), ("control", _control), ("repairs", _repairs), ("shift", _smena),
-                     ("losses", _losses), ("acks", _acks), ("kiosk", _kiosk)):
+                     ("losses", _losses), ("acks", _acks), ("kiosk", _kiosk), ("production", _production)):
         try:                                             # har biri alohida: bittasi xato bersa, qolganlari va savdo saqlanadi
             with transaction.atomic():
                 r = fn(t, start, now, rnd)
@@ -288,7 +288,7 @@ def _close_shifts(d: date):
 def _restock(t, d: date, rnd, final: bool) -> int:
     """Kam qolgan xomashyo: bozor sotuvchisi/fermer — bozorlik; kompaniya — buyurtma. Bugun uchun — yo'lda (yuborilgan)."""
     from modules.inventory.models import Ingredient, StockMovement
-    low = [i for i in Ingredient.objects.filter(deleted_at__isnull=True, is_active=True).select_related("supplier") if i.min_stock and i.stock < i.min_stock * Decimal("1.1")]
+    low = [i for i in Ingredient.objects.filter(deleted_at__isnull=True, is_active=True, is_semi=False).select_related("supplier") if i.min_stock and i.stock < i.min_stock * Decimal("1.1")]
     if not low:
         return 0
     week = defaultdict(Decimal)
@@ -786,6 +786,12 @@ def _learning(t, now: datetime, rnd):
 def _kiosk(t, start: datetime, now: datetime, rnd) -> int:
     """v66: kioskdan buyurtma tushadi va bir necha daqiqada kassada to'lanadi («To'lov kutmoqda» qatori bo'sh turmaydi)."""
     from modules.pos.demo_v66 import live
+    return live(t, start, now, rnd)
+
+
+def _production(t, start: datetime, now: datetime, rnd) -> int:
+    """v67: oshxonada zagotovka — reja bo'yicha partiya ochiladi, boshlanadi, tayyor bo'ladi; muddati o'tgani ertalab chiqariladi."""
+    from modules.inventory.demo_v67 import live
     return live(t, start, now, rnd)
 
 

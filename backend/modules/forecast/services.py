@@ -207,8 +207,25 @@ def plan(tenant, *, start: date | None = None, end: date | None = None, holiday:
             per = float(ln.qty * SUB_UNIT[Unit(ln.ingredient.unit)][1] * (1 + ln.waste_percent / 100))
             need[ln.ingredient_id] += per * portions
 
+    # v67: yarim tayyor (qiyma, xamir…) sotib olinmaydi — ehtiyoj uning xomashyosiga yoyiladi, bor qoldig'i ayiriladi
+    from modules.inventory.models import PrepRecipe
+    preps = {p.semi_id: p for p in PrepRecipe.objects.select_related("semi").prefetch_related("lines__ingredient")}
+    used_stock: set[int] = set()
+    for _ in range(4):                                     # ichma-ich yarim tayyor bo'lishi mumkin
+        todo = [sid for sid, n in need.items() if sid in preps and n > 0]
+        if not todo:
+            break
+        for sid in todo:
+            prep = preps[sid]
+            n = need.pop(sid)
+            if sid not in used_stock:
+                n, used_stock = max(0.0, n - max(0.0, float(prep.semi.stock))), used_stock | {sid}
+            k = n / float(prep.output_qty or 1)
+            for ln in prep.lines.all():
+                need[ln.ingredient_id] += float(ln.base_qty) * k
+
     lines, total_cost = [], 0
-    for ing in Ingredient.objects.filter(deleted_at__isnull=True, is_active=True).select_related("supplier"):
+    for ing in Ingredient.objects.filter(deleted_at__isnull=True, is_active=True, is_semi=False).select_related("supplier"):
         n = need.get(ing.pk, 0.0)
         if n <= 0 and not ing.is_low:
             continue

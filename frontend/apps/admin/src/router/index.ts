@@ -25,6 +25,7 @@ export const router = createRouter({
         { path: 'tables', name: 'tables', component: () => import('@/views/TablesView.vue'), meta: { module: 'tables' } },
         { path: 'reservations', name: 'reservations', component: () => import('@/views/ReservationsView.vue'), meta: { module: 'reservations' } },
         { path: 'inventory', name: 'inventory', component: () => import('@/views/InventoryView.vue'), meta: { module: 'inventory' } },
+        { path: 'production', name: 'production', component: () => import('@/views/ProductionView.vue'), meta: { module: 'inventory', perm: 'inventory.view', title: 'Ishlab chiqarish' } },
         { path: 'projects', name: 'projects', component: () => import('@/views/ProjectsView.vue'), meta: { module: 'projects', title: 'Loyihalar' } },
         { path: 'projects/:id', name: 'project', component: () => import('@/views/ProjectView.vue'), meta: { module: 'projects', title: 'Loyiha' } },
         { path: 'procurement', name: 'procurement', component: () => import('@/views/ProcurementView.vue'), meta: { module: 'procurement', title: 'Zakup (xarid)' } },

@@ -292,7 +292,7 @@ def _sales(out, period, start, end, pstart, pend, today, now, branch_id):
 def _stock(out):
     from modules.inventory.models import Ingredient
     rows = []
-    for i in Ingredient.objects.filter(deleted_at__isnull=True, is_active=True, min_stock__gt=0):
+    for i in Ingredient.objects.filter(deleted_at__isnull=True, is_active=True, is_semi=False, min_stock__gt=0):
         ratio = float(i.stock) / float(i.min_stock) if i.min_stock else 9
         if ratio < 1.5:
             rows.append({"id": i.pk, "name": (i.name or {}).get("uz") or str(i), "stock": float(i.stock), "unit": i.unit,

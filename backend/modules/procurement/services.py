@@ -358,7 +358,7 @@ def order_out(o: Order, full: bool = False) -> dict:
 def search(q: str = "", cat: str = "") -> dict:
     """«Nima kerak?» — mahsulot yoki toifa bo'yicha: kim sotadi, oxirgi narx, qaysi bozorda bor."""
     from modules.inventory.models import Ingredient, Supplier
-    ings = Ingredient.objects.filter(deleted_at__isnull=True)
+    ings = Ingredient.objects.filter(deleted_at__isnull=True, is_semi=False)
     if q:
         ings = ings.filter(Q(name__icontains=q) | Q(category__icontains=q))
     ings = [i for i in ings if not cat or cat_of(i) == cat][:12]

@@ -67,7 +67,7 @@ def seed_demo_procurement(tenant=None) -> dict:
         i.save()
     # narx tarixi: har mahsulotga 2–4 ta taklif (±8%), har biriga 2 ta sana
     sups = list(Supplier.objects.select_related("info"))
-    ings = list(Ingredient.objects.filter(deleted_at__isnull=True))
+    ings = list(Ingredient.objects.filter(deleted_at__isnull=True, is_semi=False))
     for ing in ings:
         cat = services.cat_of(ing)
         who = [s for s in sups if cat in (s.info.categories or [])] or ([s for s in sups if s.pk == ing.supplier_id])

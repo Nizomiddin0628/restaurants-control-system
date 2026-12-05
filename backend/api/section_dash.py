@@ -205,7 +205,7 @@ def section_dashboard(request, code: str, days: int = 7, branch_id: int | None =
             def low():
                 from modules.inventory.models import Ingredient
                 rows = []
-                for i in Ingredient.objects.filter(deleted_at__isnull=True, is_active=True, min_stock__gt=0):
+                for i in Ingredient.objects.filter(deleted_at__isnull=True, is_active=True, is_semi=False, min_stock__gt=0):
                     r = float(i.stock) / float(i.min_stock)
                     if r < 1.6:
                         rows.append((r, {"title": str(i), "sub": f"qoldiq {float(i.stock):g} {i.unit} · min {float(i.min_stock):g}",

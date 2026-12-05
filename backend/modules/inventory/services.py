@@ -35,16 +35,21 @@ def recompute_recipe(recipe: Recipe, tenant=None) -> Decimal:
     return recipe.cost
 
 
-def recompute_for_ingredient(ingredient: Ingredient, tenant=None) -> int:
-    """Xomashyo narxi o'zgardi → shu xomashyo bor barcha taomlar."""
+def recompute_for_ingredient(ingredient: Ingredient, tenant=None, _seen: set | None = None) -> int:
+    """Xomashyo narxi o'zgardi → shu xomashyo bor barcha taomlar va yarim tayyorlar (v67: ular orqali yana taomlar)."""
+    from .production import recompute_preps_for
     n = 0
     for rid in RecipeLine.objects.filter(ingredient=ingredient).values_list("recipe_id", flat=True).distinct():
         recompute_recipe(Recipe.objects.get(pk=rid), tenant)
         n += 1
-    return n
+    return n + recompute_preps_for(ingredient, tenant, _seen=_seen)
 
 
 def recompute_all(tenant=None) -> int:
+    from .models import PrepRecipe
+    from .production import recompute_prep
+    for prep in PrepRecipe.objects.select_related("semi"):        # avval yarim tayyorlar narxi, keyin taomlar
+        recompute_prep(prep, tenant)
     n = 0
     for r in Recipe.objects.all():
         recompute_recipe(r, tenant)

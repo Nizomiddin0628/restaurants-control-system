@@ -13,8 +13,9 @@ class Command(BaseCommand):
     help = "Demo restoran: bo'sh qolgan bo'limlarni haqiqiy ishlayotgandek to'ldirish"
 
     def add_arguments(self, parser):
+        from public.demo_fill import STEPS
         parser.add_argument("--slug", action="append", default=[], help="faqat shu restoran")
-        parser.add_argument("--redo", action="append", default=[], choices=["standards", "kb", "audits", "checklists", "assets", "guest", "shift"], help="shu qadamni qaytadan (bir xil natija beradi)")
+        parser.add_argument("--redo", action="append", default=[], choices=list(STEPS), help="shu qadamni qaytadan (bir xil natija beradi)")
 
     def handle(self, *args, **o):
         from public.demo_fill import fill

@@ -65,6 +65,7 @@ class IngredientOut(Schema):
     stock_value: int
     supplier_id: Optional[int] = None
     is_active: bool
+    is_semi: bool = False
     used_in: int = 0
 
     @staticmethod
@@ -364,3 +365,9 @@ def movements(request, ingredient_id: Optional[int] = None, kind: Optional[str] 
     if kind:
         qs = qs.filter(kind=kind)
     return qs[:limit]
+
+
+# ------------------------------------------------------------------ v67: ishlab chiqarish (zagotovka)
+from .production_api import router as production_router  # noqa: E402
+
+router.add_router("/production", production_router)

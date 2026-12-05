@@ -414,8 +414,13 @@ def snapshot(tenant, branch, at: datetime) -> dict:
             from django.db.models import F
 
             from modules.inventory.models import Ingredient
-            low = Ingredient.objects.filter(deleted_at__isnull=True, min_stock__gt=0, stock__lte=F("min_stock"))
+            low = Ingredient.objects.filter(deleted_at__isnull=True, is_semi=False, min_stock__gt=0, stock__lte=F("min_stock"))
             out["low_stock"] = [str(i) for i in low[:8]]
+            # v67: «Zagotovka keyingi smenaga yetarli» bandi — haqiqiy holat (ishlab chiqarish rejasidan)
+            from modules.inventory.production import prep_status
+            ps = prep_status(tenant)
+            if ps is not None:
+                out["prep"] = ps
     except Exception:
         log.exception("smena: ko'rsatkichlar")
     return out

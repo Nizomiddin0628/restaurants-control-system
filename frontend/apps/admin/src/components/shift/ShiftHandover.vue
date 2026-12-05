@@ -52,6 +52,14 @@ async function del() {
 const mine = (v: any) => v?.to_id === a.me?.id
 const own = (v: any) => v?.from_id === a.me?.id
 defineExpose({ load })
+/** «Qiyma — 2 kg tayyorlash kerak; Xamir — muddati o'tgan 0,5 kg» */
+function prepText(p: any): string {
+  const n = (x: number) => String(Math.round(x * 10) / 10).replace('.', ',')
+  return (p.short ?? []).map((r: any) => {
+    const why = [r.to_make > 0 ? `${n(r.to_make)} ${r.unit} tayyorlash kerak` : '', r.expired > 0 ? `muddati o'tgan ${n(r.expired)} ${r.unit}` : ''].filter(Boolean)
+    return `${r.name} — ${why.join(', ')}`
+  }).join('; ')
+}
 </script>
 
 <template>
@@ -91,6 +99,13 @@ defineExpose({ load })
         <div v-for="it in form.items" :key="it.code" class="it" :class="{ bad: it.ok === false }">
           <span>{{ it.label }}</span>
           <span class="yn"><button type="button" :class="{ on: it.ok === true }" @click="it.ok = true">✓ Joyida</button><button type="button" class="no" :class="{ on: it.ok === false }" @click="it.ok = false">Muammo</button></span>
+          <!-- v67: zagotovka bandi yonida — ishlab chiqarish rejasidan haqiqiy holat -->
+          <p v-if="it.code === 'prep' && form.snapshot.prep" class="pq" :class="{ ok: form.snapshot.prep.ok }">
+            <template v-if="form.snapshot.prep.ok">✓ Reja bo'yicha {{ form.snapshot.prep.total }} ta yarim tayyorning hammasi yetarli</template>
+            <template v-else>Diqqat: {{ prepText(form.snapshot.prep) }}
+              <button v-if="it.ok !== false" type="button" @click="it.ok = false; it.note = prepText(form.snapshot.prep)">Muammo deb yozish</button>
+              <RouterLink to="/production">Ishlab chiqarish →</RouterLink></template>
+          </p>
           <input v-if="it.ok === false" v-model="it.note" type="text" placeholder="Nima muammo?" :aria-label="`${it.label}: muammo`" />
         </div>
         <label class="tl">Smenada nima bo'ldi<textarea v-model="form.note" rows="3" placeholder="Masalan: tushlikda tirband bo'ldi, banket buyurtmasi olindi"></textarea></label>
@@ -109,7 +124,8 @@ defineExpose({ load })
           <div v-if="view.snapshot.delivery"><span>Yetkazish</span><b>{{ view.snapshot.delivery.done }}</b><small>o'rtacha {{ view.snapshot.delivery.avg_min ?? '—' }} daq</small></div>
           <div v-if="view.snapshot.guest"><span>Mehmonlar</span><b>{{ view.snapshot.guest.avg ?? '—' }} ★</b><small>{{ view.snapshot.guest.count }} fikr · {{ view.snapshot.guest.low }} past</small></div>
         </div>
-        <ul class="its"><li v-for="it in view.items" :key="it.code" :class="{ bad: it.ok === false }"><span>{{ it.ok === false ? '⚠' : it.ok ? '✓' : '·' }} {{ it.label }}</span><small v-if="it.note">{{ it.note }}</small></li></ul>
+        <ul class="its"><li v-for="it in view.items" :key="it.code" :class="{ bad: it.ok === false }"><span>{{ it.ok === false ? '⚠' : it.ok ? '✓' : '·' }} {{ it.label }}</span><small v-if="it.note">{{ it.note }}</small>
+          <small v-if="it.code === 'prep' && view.snapshot.prep" :class="{ okt: view.snapshot.prep.ok }">Tizim bo'yicha: {{ view.snapshot.prep.ok ? 'hammasi yetarli' : 'diqqat — ' + prepText(view.snapshot.prep) }}</small></li></ul>
         <p v-if="view.note" class="cm"><b>Nima bo'ldi:</b> {{ view.note }}</p>
         <p v-if="view.next_note" class="cm nx"><b>Keyingi smenaga:</b> {{ view.next_note }}</p>
         <p v-if="view.accept_note" class="cm"><b>Qabul qiluvchi izohi:</b> {{ view.accept_note }}</p>
@@ -125,6 +141,10 @@ defineExpose({ load })
 </template>
 
 <style scoped>
+.pq { grid-column: 1 / -1; margin: 2px 0 0; font-size: var(--fs-s); color: var(--danger); font-weight: 600; line-height: 1.45; }
+.pq.ok { color: var(--ok); }
+.pq button, .pq a { margin-left: 8px; border: 0; background: transparent; padding: 0; font: inherit; font-weight: 800; color: var(--accent); cursor: pointer; text-decoration: underline; }
+.okt { color: var(--ok); }
 .hv { display: flex; flex-direction: column; gap: 12px; }
 .ab { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } .ab p { flex: 1 1 320px; margin: 0; font-size: var(--fs-s); color: var(--ink-2); line-height: 1.5; max-width: 62em; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-l); box-shadow: var(--shadow-s); min-width: 0; display: flex; flex-direction: column; }

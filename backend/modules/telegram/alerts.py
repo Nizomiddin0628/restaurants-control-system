@@ -37,7 +37,7 @@ KINDS: list[dict] = [
     {"code": "complaint", "group": "alert", "icon": "⚠️", "title": "Mehmon shikoyati",
      "desc": "Mehmon 1–3 baho qoldirsa: baho, filial, stol, izoh", "when": "darhol"},
     {"code": "stock", "group": "alert", "icon": "📉", "title": "Kam qolgan xomashyo",
-     "desc": "Ombordagi mahsulot belgilangan minimumdan kamaysa (har mahsulot kuniga bir marta)", "when": "darhol"},
+     "desc": "Ombordagi mahsulot belgilangan minimumdan kamaysa (har mahsulot kuniga bir marta) va zagotovka normadan kam chiqsa", "when": "darhol"},
     {"code": "birthday", "group": "alert", "icon": "🎂", "title": "Tug'ilgan kunlar",
      "desc": "Bugun tug'ilgan kuni bo'lgan xodimlar: ism, lavozim, filial, yoshi", "when": "har kuni 09:00", "slots": [(9, 0)]},
     {"code": "anniversary", "group": "alert", "icon": "🏅", "title": "Ish yilligi",
@@ -429,6 +429,17 @@ def on_low_stock(payload: dict) -> None:
         return
     text = (f"📉 <b>Kam qoldi:</b> {esc(payload.get('product_name'))} — {esc(payload.get('qty'))}"
             + (f" (minimum {esc(payload.get('min'))})" if payload.get("min") else "") + "\nOmbor → Xarid rejasi")
+    push("stock", payload.get("branch_id"), text)
+
+
+@on("inventory.low_yield")
+def on_low_yield(payload: dict) -> None:
+    """v67: zagotovka partiyasi normadan kam chiqdi (oshpaz sababini yozgan)."""
+    y = payload.get("yield")
+    text = (f"⚖️ <b>Zagotovka kam chiqdi:</b> {esc(payload.get('semi'))} — {y:g}% (norma {payload.get('norm', 0):g}%)"
+            + f"\nPartiya #{esc(payload.get('number'))}" + (f" · {esc(payload.get('cook'))}" if payload.get("cook") else "")
+            + (f"\nSababi: «{esc(payload.get('note'))}»" if payload.get("note") else "")
+            + "\nPanel → Ishlab chiqarish → Chiqim nazorati")
     push("stock", payload.get("branch_id"), text)
 
 
