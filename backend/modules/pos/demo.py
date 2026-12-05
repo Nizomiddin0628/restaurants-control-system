@@ -7,7 +7,7 @@ from django.utils import timezone
 from core.models import Branch, User
 from modules.catalog.models import Product
 
-from .models import CashShift, Order, OrderItem, OrderStatus, PayMethod
+from .models import CashShift, Order, OrderItem, OrderStatus
 
 
 def seed_demo_orders(days: int = 30, per_day: tuple[int, int] = (55, 80), weights: dict[str, float] | None = None) -> int:
@@ -34,7 +34,7 @@ def seed_demo_orders(days: int = 30, per_day: tuple[int, int] = (55, 80), weight
                 continue
             o = Order.objects.create(branch=branch, shift=shift, cashier=cashier, status=OrderStatus.PAID,
                                      type=random.choice(["takeaway", "takeaway", "dine_in", "delivery"]),
-                                     payment_method=random.choices([m.value for m in PayMethod], weights=[45, 30, 10, 10, 4, 1])[0],
+                                     payment_method=random.choices(["cash", "card", "click", "payme", "uzum", "transfer"], weights=[45, 30, 10, 10, 4, 1])[0],
                                      paid_at=at)
             k = random.randint(1, 3)
             picks = random.sample(products, k=k) if not weights else list({id(x): x for x in random.choices(products, weights=w, k=k + 1)}.values())[:k]

@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>{{ site.title|default:tenant.name }} — Kiosk</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%232563EB%27/%3E%3C/svg%3E">
+<style>
+/* v66: buyurtma kioski — sensorli ekran (planshet, 21–32" kiosk). Katta tugmalar, bir bosishda, kirishsiz.
+   Rang — restoran sayti mavzusidan (asosiy rang). Shrift o'lchamlari ekran kengligiga mutanosib (clamp). */
+:root {
+  --p: {{ theme.primary|default:'#2563EB' }}; --a: {{ theme.accent|default:'#0F9D8C' }};
+  --bg: #F3F5F9; --card: #FFFFFF; --ink: #121826; --mut: #5E6678; --line: #E2E6EE;
+  --r: clamp(14px, 1.4vw, 26px);
+  --fs-s: clamp(14px, 1.15vw, 22px); --fs-b: clamp(16px, 1.35vw, 26px); --fs-m: clamp(18px, 1.6vw, 32px);
+  --fs-l: clamp(22px, 2.1vw, 42px); --fs-xl: clamp(30px, 3.2vw, 64px); --fs-2xl: clamp(44px, 6vw, 128px);
+  --touch: clamp(56px, 5vw, 96px);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; overscroll-behavior: none; }
+button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+.scr { position: fixed; inset: 0; display: none; flex-direction: column; animation: fade .35s ease; }
+.scr.on { display: flex; }
+@keyframes fade { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
+@keyframes pop { 0% { transform: scale(1) } 40% { transform: scale(1.06) } 100% { transform: scale(1) } }
+@keyframes pulse { 0%, 100% { opacity: .55 } 50% { opacity: 1 } }
+
+/* 1. kutish ekrani */
+#welcome { align-items: center; justify-content: center; gap: 3vh; text-align: center; padding: 4vw;
+  background: radial-gradient(1200px 700px at 20% 10%, color-mix(in srgb, var(--p) 32%, transparent), transparent 60%),
+              radial-gradient(900px 600px at 90% 90%, color-mix(in srgb, var(--a) 30%, transparent), transparent 60%), #0E1424; color: #fff; }
+#welcome .logo { width: clamp(90px, 10vw, 200px); height: clamp(90px, 10vw, 200px); border-radius: 28%; background: var(--p); display: grid; place-items: center; font-size: var(--fs-2xl); font-weight: 800; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+#welcome .logo img { width: 100%; height: 100%; object-fit: cover; }
+#welcome h1 { margin: 0; font-size: var(--fs-2xl); letter-spacing: -.03em; line-height: 1.05; }
+#welcome p { margin: 0; font-size: var(--fs-l); opacity: .85; }
+#welcome .tap { margin-top: 2vh; font-size: var(--fs-m); font-weight: 700; padding: 1.1em 2.2em; border-radius: 999px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.25); animation: pulse 2.4s ease-in-out infinite; }
+.langs { display: flex; gap: 12px; margin-top: 2vh; }
+.langs button { min-height: var(--touch); min-width: calc(var(--touch) * 1.6); border-radius: 999px; border: 2px solid rgba(255,255,255,.35); background: transparent; color: #fff; font-size: var(--fs-b); font-weight: 800; }
+.langs button.on { background: #fff; color: #0E1424; border-color: #fff; }
+
+/* 2. qayerda */
+#where { align-items: center; justify-content: center; gap: 4vh; padding: 4vw; }
+#where h2 { margin: 0; font-size: var(--fs-xl); text-align: center; letter-spacing: -.02em; }
+.where { display: grid; grid-template-columns: 1fr 1fr; gap: 3vw; width: min(1200px, 100%); }
+.where button { aspect-ratio: 1.05; border-radius: calc(var(--r) * 1.6); border: 3px solid var(--line); background: var(--card); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2vh; font-size: var(--fs-l); font-weight: 800; box-shadow: 0 10px 30px rgba(18,24,38,.08); transition: transform .15s, border-color .2s; }
+.where button:active { transform: scale(.97); border-color: var(--p); }
+.where .ic { font-size: calc(var(--fs-2xl) * 1.2); line-height: 1; }
+.back { position: absolute; top: 2.5vh; left: 2.5vw; min-height: var(--touch); padding: 0 1.2em; border-radius: 999px; border: 1px solid var(--line); background: var(--card); font-size: var(--fs-b); font-weight: 700; }
+
+/* 3. menyu */
+#menu { flex-direction: row; }
+.cats { width: clamp(180px, 19vw, 380px); background: var(--card); border-right: 1px solid var(--line); display: flex; flex-direction: column; overflow-y: auto; padding: 1.5vh 0; }
+.cats .br { padding: 1vh 1.4vw 2vh; display: flex; align-items: center; gap: .6em; font-weight: 800; font-size: var(--fs-b); }
+.cats .br i { width: 2.2em; height: 2.2em; border-radius: 30%; background: var(--p); color: #fff; display: grid; place-items: center; font-style: normal; flex-shrink: 0; }
+.cats button.c { text-align: left; min-height: var(--touch); padding: .6em 1.4vw; border: 0; border-left: 6px solid transparent; background: transparent; font-size: var(--fs-b); font-weight: 700; color: var(--mut); }
+.cats button.c.on { border-left-color: var(--p); background: color-mix(in srgb, var(--p) 10%, transparent); color: var(--ink); }
+.cats .sp { flex: 1; }
+.cats .cancel { margin: 1vh 1.4vw; min-height: var(--touch); border-radius: var(--r); border: 1px solid var(--line); background: var(--bg); font-weight: 700; font-size: var(--fs-s); color: var(--mut); }
+.mm { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.mh { padding: 2.2vh 2vw 1.2vh; display: flex; align-items: baseline; gap: 1vw; }
+.mh h2 { margin: 0; font-size: var(--fs-xl); letter-spacing: -.02em; }
+.mh small { color: var(--mut); font-size: var(--fs-s); font-weight: 700; }
+.grid { flex: 1; overflow-y: auto; padding: 0 2vw calc(var(--touch) * 2.2); display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(200px, 17vw, 400px), 1fr)); gap: 1.4vw; align-content: start; }
+.pc { position: relative; background: var(--card); border-radius: var(--r); overflow: hidden; display: flex; flex-direction: column; border: 3px solid transparent; box-shadow: 0 6px 20px rgba(18,24,38,.06); text-align: left; padding: 0; }
+.pc.in { border-color: var(--p); }
+.pc.bump { animation: pop .3s ease; }
+.pc .ph { aspect-ratio: 4/3; background: linear-gradient(135deg, color-mix(in srgb, var(--p) 22%, #fff), #fff 75%); display: grid; place-items: center; font-size: var(--fs-2xl); font-weight: 800; color: var(--p); overflow: hidden; }
+.pc .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pc .pb { padding: 1.1vw 1.2vw 1.2vw; display: flex; flex-direction: column; gap: .35em; flex: 1; }
+.pc b { font-size: var(--fs-b); line-height: 1.2; }
+.pc .d { color: var(--mut); font-size: var(--fs-s); line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.pc .pr { margin-top: auto; padding-top: .4em; font-weight: 800; font-size: var(--fs-m); }
+.pc .q { position: absolute; top: .7vw; right: .7vw; min-width: 2.1em; height: 2.1em; padding: 0 .5em; border-radius: 999px; background: var(--p); color: #fff; font-weight: 800; font-size: var(--fs-b); display: grid; place-items: center; box-shadow: 0 4px 12px rgba(0,0,0,.2); }
+.pc .tg { position: absolute; top: .7vw; left: .7vw; padding: .2em .7em; border-radius: 999px; background: var(--a); color: #fff; font-size: var(--fs-s); font-weight: 800; }
+.cartbar { position: fixed; left: calc(clamp(180px, 19vw, 380px) + 2vw); right: 2vw; bottom: 2.4vh; display: none; }
+.cartbar.on { display: block; animation: fade .25s ease; }
+.cartbar button { width: 100%; min-height: calc(var(--touch) * 1.15); border: 0; border-radius: calc(var(--r) * 1.2); background: var(--p); color: #fff; display: flex; align-items: center; gap: 1.2vw; padding: 0 2vw; font-size: var(--fs-m); font-weight: 800; box-shadow: 0 14px 40px color-mix(in srgb, var(--p) 45%, transparent); }
+.cartbar .n { min-width: 2em; height: 2em; border-radius: 999px; background: rgba(255,255,255,.22); display: grid; place-items: center; }
+.cartbar .t { margin-left: auto; }
+
+/* 4. savat */
+#cart { padding: 3vh 4vw; gap: 2.4vh; overflow-y: auto; }
+#cart .top { display: flex; align-items: center; gap: 1.5vw; }
+#cart .top h2 { margin: 0; font-size: var(--fs-xl); letter-spacing: -.02em; }
+#cart .top .back { position: static; }
+.lines { background: var(--card); border-radius: var(--r); padding: .5vh 2vw; }
+.ln { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 2vw; padding: 1.6vh 0; border-bottom: 1px solid var(--line); }
+.ln:last-child { border-bottom: 0; }
+.ln b { font-size: var(--fs-m); } .ln small { display: block; color: var(--mut); font-size: var(--fs-s); }
+.qt { display: flex; align-items: center; gap: 1vw; }
+.qt button { width: var(--touch); height: var(--touch); border-radius: var(--r); border: 1px solid var(--line); background: var(--bg); font-size: var(--fs-l); font-weight: 800; }
+.qt span { min-width: 1.6em; text-align: center; font-size: var(--fs-m); font-weight: 800; }
+.ln .lt { font-size: var(--fs-m); font-weight: 800; min-width: 6em; text-align: right; }
+.ups h3 { margin: 0 0 1.2vh; font-size: var(--fs-m); }
+.ups .row { display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(150px, 13vw, 300px), 1fr)); gap: 1.2vw; }
+.ups button { background: var(--card); border: 2px dashed var(--line); border-radius: var(--r); padding: 1.2vw; display: flex; flex-direction: column; gap: .3em; text-align: left; font-size: var(--fs-s); font-weight: 700; }
+.ups button span { color: var(--p); font-weight: 800; font-size: var(--fs-b); }
+.phone { background: var(--card); border-radius: var(--r); padding: 2vh 2vw; display: flex; flex-direction: column; gap: 1.4vh; }
+.phone .ph1 { display: flex; align-items: center; gap: 1.5vw; flex-wrap: wrap; }
+.phone b { font-size: var(--fs-b); } .phone small { color: var(--mut); font-size: var(--fs-s); }
+.phone .num { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: var(--fs-l); font-weight: 700; letter-spacing: .05em; padding: .3em .7em; border-radius: var(--r); background: var(--bg); min-width: 12ch; border: 2px dashed var(--line); text-align: left; }
+.phone .num.on { border-style: solid; border-color: var(--p); }
+.pad[hidden] { display: none; }
+.pad { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1vw; max-width: 640px; }
+.pad button { min-height: var(--touch); border-radius: var(--r); border: 1px solid var(--line); background: var(--bg); font-size: var(--fs-l); font-weight: 800; }
+.tot { display: flex; align-items: center; gap: 2vw; position: sticky; bottom: 0; background: var(--bg); padding: 1.6vh 0 .6vh; }
+.tot .s { font-size: var(--fs-l); font-weight: 800; } .tot .s small { display: block; font-size: var(--fs-s); color: var(--mut); font-weight: 700; }
+.go { margin-left: auto; min-height: calc(var(--touch) * 1.15); padding: 0 3vw; border: 0; border-radius: calc(var(--r) * 1.2); background: var(--p); color: #fff; font-size: var(--fs-m); font-weight: 800; box-shadow: 0 14px 40px color-mix(in srgb, var(--p) 40%, transparent); }
+.go:disabled { opacity: .55; }
+
+/* 5. tayyor */
+#done { align-items: center; justify-content: center; text-align: center; gap: 2.4vh; padding: 4vw; background: linear-gradient(160deg, color-mix(in srgb, var(--a) 16%, #fff), #fff 60%); }
+#done .ok { width: clamp(80px, 9vw, 180px); height: clamp(80px, 9vw, 180px); border-radius: 50%; background: var(--a); color: #fff; display: grid; place-items: center; font-size: var(--fs-2xl); font-weight: 800; animation: pop .5s ease; }
+#done small { font-size: var(--fs-m); color: var(--mut); font-weight: 700; }
+#done .no { font-size: calc(var(--fs-2xl) * 1.9); font-weight: 900; letter-spacing: -.04em; line-height: 1; color: var(--ink); }
+#done p { margin: 0; font-size: var(--fs-l); max-width: 30ch; line-height: 1.3; }
+#done .again { min-height: var(--touch); padding: 0 2.4em; border-radius: 999px; border: 1px solid var(--line); background: #fff; font-size: var(--fs-b); font-weight: 700; }
+
+/* xabar va «shu yerdamisiz?» */
+.toast { position: fixed; left: 50%; bottom: 4vh; transform: translateX(-50%); background: #121826; color: #fff; padding: 1em 1.6em; border-radius: 999px; font-size: var(--fs-b); font-weight: 700; z-index: 50; display: none; max-width: 90vw; text-align: center; }
+.toast.on { display: block; animation: fade .25s ease; }
+.idle { position: fixed; inset: 0; background: rgba(14,20,36,.6); display: none; align-items: center; justify-content: center; z-index: 40; }
+.idle.on { display: flex; }
+.idle .box { background: #fff; border-radius: calc(var(--r) * 1.4); padding: 4vh 4vw; text-align: center; display: flex; flex-direction: column; gap: 2.4vh; max-width: 760px; }
+.idle h3 { margin: 0; font-size: var(--fs-xl); } .idle p { margin: 0; font-size: var(--fs-b); color: var(--mut); }
+.idle .go { margin: 0 auto; }
+.dead { position: fixed; inset: 0; display: grid; place-items: center; text-align: center; padding: 6vw; }
+.dead h1 { font-size: var(--fs-xl); margin: 0 0 1em; } .dead p { font-size: var(--fs-b); color: var(--mut); margin: 0; }
+
+/* tik turgan (portret) ekran: kategoriyalar tepada */
+@media (orientation: portrait), (max-width: 760px) {
+  #menu { flex-direction: column; }
+  .cats { width: auto; flex-direction: row; border-right: 0; border-bottom: 1px solid var(--line); overflow-x: auto; overflow-y: hidden; padding: 1vh 2vw; gap: 1vw; flex-shrink: 0; }
+  .cats .br, .cats .sp { display: none; }
+  .cats button.c { flex-shrink: 0; border-left: 0; border-radius: 999px; border: 1px solid var(--line); white-space: nowrap; padding: 0 1.2em; }
+  .cats button.c.on { background: var(--p); color: #fff; border-color: var(--p); }
+  .cats .cancel { margin: 0; flex-shrink: 0; padding: 0 1em; }
+  .cartbar { left: 3vw; right: 3vw; }
+  .grid { grid-template-columns: repeat(auto-fill, minmax(clamp(160px, 30vw, 420px), 1fr)); }
+  .where { grid-template-columns: 1fr; width: min(700px, 100%); } .where button { aspect-ratio: 2.2; flex-direction: row; }
+}
+</style>
+</head>
+<body>
+{% if not device %}
+<div class="dead"><div><h1>Kiosk o'chirilgan</h1><p>Bu havola ishlamaydi. Restoran rahbari panelda (Savdo va xizmat → Kiosk) yangi havola beradi.</p></div></div>
+{% else %}
+<section id="welcome" class="scr on" data-tap="1">
+  <div class="logo">{% if site.logo %}<img src="{{ site.logo.url }}" alt="">{% else %}{{ site.title|default:tenant.name|slice:":1" }}{% endif %}</div>
+  <h1>{{ site.title|default:tenant.name }}</h1>
+  <p data-t="hello"></p>
+  <div class="tap" data-t="tap"></div>
+  <div class="langs" id="langs"></div>
+</section>
+
+<section id="where" class="scr">
+  <button class="back" data-go="welcome" data-t="back"></button>
+  <h2 data-t="where"></h2>
+  <div class="where">
+    <button data-type="dine_in"><span class="ic">🍽️</span><span data-t="dine_in"></span></button>
+    <button data-type="takeaway"><span class="ic">🛍️</span><span data-t="takeaway"></span></button>
+  </div>
+</section>
+
+<section id="menu" class="scr">
+  <nav class="cats" id="cats"></nav>
+  <div class="mm">
+    <header class="mh"><h2 id="catTitle"></h2><small id="catCount"></small></header>
+    <div class="grid" id="grid"></div>
+  </div>
+  <div class="cartbar" id="cartbar"><button data-go="cart"><span class="n" id="cbN">0</span><span data-t="mycart"></span><span class="t" id="cbT"></span></button></div>
+</section>
+
+<section id="cart" class="scr">
+  <div class="top"><button class="back" data-go="menu" data-t="add_more"></button><h2 data-t="check"></h2></div>
+  <div class="lines" id="lines"></div>
+  <div class="ups" id="ups"></div>
+  <div class="phone" id="phoneBox">
+    <div class="ph1"><b data-t="bonus"></b><button type="button" class="num" id="phoneNum">+998</button></div>
+    <small data-t="bonus_hint"></small>
+    <div class="pad" id="pad" hidden></div>
+  </div>
+  <div class="tot"><div class="s"><small data-t="total"></small><span id="total"></span></div><button class="go" id="order" data-t="order"></button></div>
+</section>
+
+<section id="done" class="scr">
+  <div class="ok">✓</div>
+  <small data-t="your_no"></small>
+  <div class="no" id="doneNo"></div>
+  <p data-t="pay_at"></p>
+  <button class="again" data-go="welcome" data-t="new_order"></button>
+</section>
+
+<div class="idle" id="idle"><div class="box"><h3 data-t="still"></h3><p data-t="still_p"></p><button class="go" id="stay" data-t="stay"></button></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const TOKEN = "{{ token|escapejs }}";
+  const API = '/api/v1/pos/kiosk/' + encodeURIComponent(TOKEN);
+  const T = {
+    uz: { hello: 'Xush kelibsiz!', tap: 'Buyurtma berish uchun ekranga teging', back: '← Orqaga', where: 'Qayerda yeysiz?', dine_in: 'Shu yerda', takeaway: 'Olib ketaman',
+      mycart: 'Savatni ko\'rish', check: 'Buyurtmangiz', add_more: '← Yana qo\'shish', bonus: 'Bonus uchun telefon (ixtiyoriy)', bonus_hint: 'Har buyurtmadan bonus to\'planadi. Raqam yozilmasa ham buyurtma qabul qilinadi.',
+      total: 'Jami', order: 'Buyurtma berish', your_no: 'Buyurtmangiz raqami', pay_at: 'Kassaga boring va shu raqamni ayting — to\'lovdan keyin taom tayyorlanadi.',
+      new_order: 'Yangi buyurtma', still: 'Shu yerdamisiz?', still_p: 'Hech narsa bosilmasa, buyurtma 15 soniyada bekor bo\'ladi.', stay: 'Ha, davom etaman',
+      cancel: 'Bekor qilish', ups: 'Yana nimadir qo\'shasizmi?', items: 'ta taom', empty: 'Savat bo\'sh', err: 'Xato — qaytadan urinib ko\'ring', net: 'Internet yo\'q — kassaga murojaat qiling', sum: 'so\'m', del: 'O\'chirish' },
+    ru: { hello: 'Добро пожаловать!', tap: 'Коснитесь экрана, чтобы сделать заказ', back: '← Назад', where: 'Где будете есть?', dine_in: 'Здесь', takeaway: 'С собой',
+      mycart: 'Корзина', check: 'Ваш заказ', add_more: '← Добавить ещё', bonus: 'Телефон для бонусов (необязательно)', bonus_hint: 'С каждого заказа начисляются бонусы. Заказ примем и без номера.',
+      total: 'Итого', order: 'Заказать', your_no: 'Номер вашего заказа', pay_at: 'Подойдите к кассе и назовите номер — после оплаты заказ начнут готовить.',
+      new_order: 'Новый заказ', still: 'Вы здесь?', still_p: 'Если ничего не нажать, заказ отменится через 15 секунд.', stay: 'Да, продолжить',
+      cancel: 'Отменить', ups: 'Добавить что-нибудь ещё?', items: 'блюд', empty: 'Корзина пуста', err: 'Ошибка — попробуйте ещё раз', net: 'Нет интернета — обратитесь к кассе', sum: 'сум', del: 'Удалить' },
+  };
+  let lang = 'uz', D = null, cat = null, type = 'takeaway', cart = [], phone = '', busy = false, pad = false;
+  const $ = (id) => document.getElementById(id);
+  const tr = (k) => (T[lang] && T[lang][k]) || T.uz[k] || k;
+  const nm = (x) => (x && typeof x === 'object' ? (x[lang] || x.uz || x.ru || x.en || '') : (x || ''));
+  const money = (n) => String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ' + tr('sum');
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const all = () => (D ? D.categories.flatMap((c) => c.products) : []);
+  const prod = (id) => all().find((p) => p.id === id);
+  const count = () => cart.reduce((s, i) => s + i.qty, 0);
+  const total = () => cart.reduce((s, i) => s + i.qty * (prod(i.id) || { price: 0 }).price, 0);
+
+  function show(id) {
+    document.querySelectorAll('.scr').forEach((s) => s.classList.toggle('on', s.id === id));
+    if (id === 'welcome') { cart = []; phone = ''; pad = false; type = 'takeaway'; load(); }
+    if (id === 'menu') renderMenu();
+    if (id === 'cart') renderCart();
+    poke();
+  }
+  function texts() {
+    document.documentElement.lang = lang;
+    document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = tr(el.dataset.t); });
+    $('langs').innerHTML = ((D && D.languages) || ['uz', 'ru']).filter((l) => T[l]).map((l) => `<button data-lang="${l}" class="${l === lang ? 'on' : ''}">${l === 'uz' ? "O'zbekcha" : 'Русский'}</button>`).join('');
+  }
+  function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 3200); }
+
+  async function load() {
+    try {
+      const r = await fetch(API + '/menu', { cache: 'no-store' });
+      if (r.status === 404) { location.reload(); return; }
+      D = await r.json();
+      if (!cat || !D.categories.some((c) => c.id === cat)) cat = D.categories[0] ? D.categories[0].id : null;
+      texts();
+    } catch (e) { /* tarmoq vaqtincha yo'q — eski menyu qoladi */ }
+  }
+
+  function card(p) {
+    const inCart = cart.find((i) => i.id === p.id);
+    const tag = (p.tags || []).includes('hit') ? '<span class="tg">Hit</span>' : (p.tags || []).includes('new') ? `<span class="tg">${lang === 'ru' ? 'Новинка' : 'Yangi'}</span>` : '';
+    const img = p.image ? `<img src="${esc(p.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : '';
+    return `<button class="pc ${inCart ? 'in' : ''}" data-add="${p.id}">${tag}${inCart ? `<span class="q">${inCart.qty}</span>` : ''}
+      <div class="ph">${img || esc(nm(p.name).slice(0, 1))}</div>
+      <div class="pb"><b>${esc(nm(p.name))}</b>${nm(p.desc) ? `<span class="d">${esc(nm(p.desc))}</span>` : ''}<span class="pr">${money(p.price)}</span></div></button>`;
+  }
+  function renderMenu() {
+    if (!D) return;
+    $('cats').innerHTML = `<div class="br"><i>${esc((D.restaurant || '?').slice(0, 1))}</i><span>${esc(D.restaurant || '')}</span></div>` +
+      D.categories.map((c) => `<button class="c ${c.id === cat ? 'on' : ''}" data-cat="${c.id}">${esc(nm(c.name))}</button>`).join('') +
+      `<div class="sp"></div><button class="cancel" data-go="welcome">✕ ${tr('cancel')}</button>`;
+    const c = D.categories.find((x) => x.id === cat) || D.categories[0];
+    $('catTitle').textContent = c ? nm(c.name) : '';
+    $('catCount').textContent = c ? `${c.products.length} ${tr('items')}` : '';
+    $('grid').innerHTML = c ? c.products.map(card).join('') : '';
+    bar();
+  }
+  function bar() {
+    const n = count();
+    $('cartbar').classList.toggle('on', n > 0);
+    $('cbN').textContent = n; $('cbT').textContent = money(total());
+  }
+  function add(id, el) {
+    const p = prod(id); if (!p) return;
+    const i = cart.find((x) => x.id === id);
+    i ? (i.qty = Math.min(20, i.qty + 1)) : cart.push({ id, qty: 1 });
+    if (document.getElementById('menu').classList.contains('on')) { renderMenu(); const b = document.querySelector(`[data-add="${id}"]`); if (b) b.classList.add('bump'); }
+    else renderCart();
+    if (el) el.blur();
+  }
+  function renderCart() {
+    if (!cart.length) { show('menu'); return; }
+    $('lines').innerHTML = cart.map((i) => { const p = prod(i.id) || { name: '?', price: 0 }; return `<div class="ln"><div><b>${esc(nm(p.name))}</b><small>${money(p.price)}</small></div>
+      <div class="qt"><button data-dec="${i.id}" aria-label="−">−</button><span>${i.qty}</span><button data-inc="${i.id}" aria-label="+">+</button></div><span class="lt">${money(p.price * i.qty)}</span></div>`; }).join('');
+    // tavsiya: savatda yo'q kategoriyalardan eng ko'p sotiladiganlari (ichimlik, shirinlik…)
+    const inCats = new Set(cart.map((i) => (D.categories.find((c) => c.products.some((p) => p.id === i.id)) || {}).id));
+    const ups = D.categories.filter((c) => !inCats.has(c.id)).slice(-3).flatMap((c) => c.products.slice(0, 2)).slice(0, 4);
+    $('ups').innerHTML = ups.length ? `<h3>${tr('ups')}</h3><div class="row">${ups.map((p) => `<button data-add="${p.id}">${esc(nm(p.name))}<span>+ ${money(p.price)}</span></button>`).join('')}</div>` : '';
+    $('phoneBox').style.display = D.crm ? '' : 'none';
+    $('pad').innerHTML = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', '✓'].map((k) => `<button data-key="${k}">${k}</button>`).join('');
+    $('pad').hidden = !pad; $('phoneNum').classList.toggle('on', pad);
+    $('phoneNum').textContent = '+998 ' + phone.replace(/(\d{2})(\d{0,3})(\d{0,2})(\d{0,2})/, (m, a, b, c, d) => [a, b, c, d].filter(Boolean).join(' '));
+    $('total').textContent = money(total());
+  }
+  async function order() {
+    if (busy || !cart.length) return;
+    busy = true; $('order').disabled = true;
+    try {
+      const r = await fetch(API + '/order', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items: cart.map((i) => ({ product_id: i.id, qty: i.qty })), type, phone: phone.length === 9 ? phone : '', lang }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) { toast(j.detail || tr('err')); if (r.status === 400) load(); return; }
+      $('doneNo').textContent = j.number;
+      show('done');
+      clearTimeout(order.h); order.h = setTimeout(() => show('welcome'), 25000);
+    } catch (e) { toast(tr('net')); } finally { busy = false; $('order').disabled = false; }
+  }
+
+  // bekor turib qolsa — boshiga qaytadi (keyingi mehmon toza ekran ko'radi)
+  let idleH = null, killH = null;
+  function poke() {
+    clearTimeout(idleH); clearTimeout(killH); $('idle').classList.remove('on');
+    const cur = document.querySelector('.scr.on');
+    if (!cur || cur.id === 'welcome' || cur.id === 'done') return;
+    idleH = setTimeout(() => { $('idle').classList.add('on'); killH = setTimeout(() => show('welcome'), 15000); }, 75000);
+  }
+
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('button, [data-tap]');
+    poke();
+    if (!b) return;
+    if (b.dataset.lang) { lang = b.dataset.lang; texts(); e.stopPropagation(); return; }
+    if (b.dataset.tap && !e.target.closest('button')) { if (D && D.categories.length) show('where'); else load().then(() => D && D.categories.length && show('where')); return; }
+    if (b.dataset.go) { clearTimeout(order.h); show(b.dataset.go); return; }
+    if (b.dataset.type) { type = b.dataset.type; show('menu'); return; }
+    if (b.dataset.cat) { cat = Number(b.dataset.cat); renderMenu(); $('grid').scrollTop = 0; return; }
+    if (b.dataset.add) { add(Number(b.dataset.add), b); return; }
+    if (b.dataset.inc) { const i = cart.find((x) => x.id === Number(b.dataset.inc)); if (i) i.qty = Math.min(20, i.qty + 1); renderCart(); return; }
+    if (b.dataset.dec) { const id = Number(b.dataset.dec), i = cart.find((x) => x.id === id); if (i) { i.qty--; if (i.qty <= 0) cart = cart.filter((x) => x.id !== id); } renderCart(); return; }
+    if (b.dataset.key) { const k = b.dataset.key; if (k === '✓') pad = false; else phone = k === '⌫' ? phone.slice(0, -1) : (phone + k).slice(0, 9); renderCart(); return; }
+    if (b.id === 'phoneNum') { pad = !pad; renderCart(); return; }
+    if (b.id === 'order') { order(); return; }
+    if (b.id === 'stay') { poke(); return; }
+  });
+  document.addEventListener('contextmenu', (e) => e.preventDefault());
+  ['touchstart', 'scroll'].forEach((ev) => document.addEventListener(ev, poke, { passive: true, capture: true }));
+  setInterval(() => { if (document.getElementById('welcome').classList.contains('on')) load(); }, 120000);   // stop-list va narxlar yangilanib turadi
+  texts(); load();
+})();
+</script>
+{% endif %}
+</body>
+</html>

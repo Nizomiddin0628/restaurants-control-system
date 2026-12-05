@@ -11,7 +11,7 @@ def on_order_created(payload: dict) -> None:
     from .services import cfg, find_by_number, open_session
 
     tenant = payload.get("_tenant")
-    if not cfg(tenant).get("auto_open_on_order", True):
+    if payload.get("offline") or not cfg(tenant).get("auto_open_on_order", True):
         return
     order = Order.objects.filter(pk=payload.get("order_id")).first()
     if not order or order.type != OrderType.DINE_IN or not order.table_no:

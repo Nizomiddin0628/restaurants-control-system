@@ -1033,6 +1033,29 @@ def upload_standard_file(request, sid: int, file: UploadedFile = File(...)):
     return _standard_out(s)
 
 
+@router.post("/kb/image", auth=auth)
+def kb_image(request, kind: str = KbSpace.STANDARDS, file: UploadedFile = File(...)):
+    """v66: standart/material ichidagi rasm (Dodo uslubida — qadamlar orasida, katakchada, izoh bilan).
+    Rasm telefon kamerasidan ham bo'lishi mumkin: aylantiriladi, 1600 px gacha kichraytiriladi (JPEG) — disk to'lmaydi."""
+    import io
+    import uuid
+
+    from django.core.files.base import ContentFile
+    from django.core.files.storage import default_storage
+    _kb_guard(request, kind if kind in (KbSpace.STANDARDS, KbSpace.MARKETING, KbSpace.VALUES) else KbSpace.STANDARDS)
+    _check_file(file, IMAGE_EXT | {"heic"}, 15)
+    try:
+        from PIL import Image, ImageOps
+        img = ImageOps.exif_transpose(Image.open(file)).convert("RGB")
+        img.thumbnail((1600, 1600), Image.LANCZOS)
+        buf = io.BytesIO()
+        img.save(buf, format="JPEG", quality=82, optimize=True)
+    except Exception as e:
+        raise HttpError(400, "Rasmni o'qib bo'lmadi — JPG yoki PNG tanlang") from e
+    path = default_storage.save(f"kb/{timezone.localdate():%Y/%m}/{uuid.uuid4().hex[:14]}.jpg", ContentFile(buf.getvalue()))
+    return {"url": default_storage.url(path), "width": img.width, "height": img.height}
+
+
 @router.post("/standards/parse-file", auth=auth)
 def parse_standard_file(request, file: UploadedFile = File(...)):
     """Tayyor hujjatdan (Word .docx yoki .txt) standart matnini olish — muharrirga tayyor qadamlar bo'lib tushadi. Hech narsa saqlanmaydi."""

@@ -12,7 +12,8 @@ def delivery_from_order(payload: dict) -> None:
     from . import services as svc
     from .models import Delivery
     o = Order.objects.filter(pk=payload.get("order_id"), type="delivery").first()
-    if o is None or Delivery.objects.filter(order=o).exists():
+    # v66: Uzum Tezkor / Yandex Eats buyurtmasini ularning o'z kuryeri olib ketadi
+    if o is None or o.source in ("uzum", "yandex") or Delivery.objects.filter(order=o).exists():
         return
     svc.make(payload.get("_tenant"), o, address=svc.address_from_note(o.note) or "Manzil aniqlanmagan — mijozga qo'ng'iroq qiling",
              note=o.note if "Manzil:" not in (o.note or "") else "", source=o.source or "pos")

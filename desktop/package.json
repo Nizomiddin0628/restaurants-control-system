@@ -1,0 +1,40 @@
+{
+  "name": "restopos-kassa",
+  "productName": "RestoPOS Kassa",
+  "version": "1.0.0",
+  "description": "RestoPOS kassa dasturi: internet uzilsa ham ishlaydi, chek printerga oynasiz chiqadi, kiosk rejimi",
+  "author": "RestoPOS",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.6.1",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "uz.restopos.kassa",
+    "productName": "RestoPOS Kassa",
+    "copyright": "RestoPOS",
+    "directories": { "output": "dist", "buildResources": "build" },
+    "files": ["src/**/*", "package.json"],
+    "asar": true,
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "icon": "build/icon.ico",
+      "artifactName": "RestoPOS-Kassa-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "runAfterFinish": true,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "RestoPOS Kassa",
+      "deleteAppDataOnUninstall": false
+    }
+  }
+}

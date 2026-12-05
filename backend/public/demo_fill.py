@@ -660,8 +660,19 @@ def _losses(tenant) -> int:
         return demo_control.backfill(tenant)
 
 
+# ------------------------------------------------------------------ v66: kiosk, agregatorlar, rasmli standart
+def _kiosk(tenant) -> int:
+    if "pos" not in (tenant.enabled_modules or []):
+        return 0
+    from django.db import transaction
+
+    from modules.pos import demo_v66
+    with transaction.atomic():
+        return demo_v66.fill(tenant)
+
+
 STEPS = ("standards", "audit", "support", "tasks", "site", "kb", "audits", "checklists", "assets", "guest", "logins", "delivery", "shift", "losses",
-         "values", "alerts", "fix65")
+         "values", "alerts", "fix65", "kiosk")
 
 
 def fill(tenant, *, seed: int = 11, steps: tuple = STEPS) -> dict:
@@ -708,6 +719,8 @@ def fill(tenant, *, seed: int = 11, steps: tuple = STEPS) -> dict:
             out[step] = _alerts(tenant)
         elif step == "fix65":
             out[step] = _fix65(tenant)
+        elif step == "kiosk":
+            out[step] = _kiosk(tenant)
         done[step] = True
         # har qadamdan keyin darhol belgilanadi — keyingi qadamda xato bo'lsa ham bajarilgani takrorlanmaydi
         settings = dict(tenant.settings or {})

@@ -11,14 +11,20 @@ def _create(payload: dict, when: str) -> None:
     from .services import create_tickets
 
     tenant = payload.get("_tenant")
+    if payload.get("offline"):          # v66: internetsiz urilgan chek — allaqachon tayyorlanib berilgan
+        return
     mode = "created"
     try:
         mode = (tenant.settings.get("modules", {}).get("kds", {}) or {}).get("create_on", "created")
     except Exception:
         pass
-    if mode != when:
-        return
     order = Order.objects.filter(pk=payload.get("order_id")).first()
+    # v66: kiosk buyurtmasi oshxonaga faqat kassada to'langandan keyin tushadi
+    if order is not None and order.source == "kiosk":
+        if when != "paid":
+            return
+    elif mode != when:
+        return
     if order:
         create_tickets(order, tenant)
     _ = TicketStatus

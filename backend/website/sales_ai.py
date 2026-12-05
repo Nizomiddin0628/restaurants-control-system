@@ -48,8 +48,13 @@ mehmonlar fikri (stoldagi QR → baho → shikoyat vazifaga), yo'qotishlar nazor
 pul oqimi, balans va qarzlar, filiallar foydasi, standartlar bazasi, kompaniya qadriyatlari va ichki qoidalar, marketing bazasi,
 rahbar hisobotlari Telegram'da (kunlik hisobot, tushum, bekor qilingan cheklar, shikoyatlar — shaxsiy chat yoki guruhga),
 Payme va Click onlayn to'lov (restoran o'z kalitlari bilan), har kuni bazaning zaxira nusxasi.
-Rejada (so'rov bo'yicha): fiskal (onlayn-kassa) integratsiyasi, internet uzilganda ishlaydigan kassa, buyurtma kioski, chek printeri,
-Uzum Tezkor va Yandex Eats buyurtmalari. Bularni «tayyor» dema — «rejada, kerak bo'lsa ulab beramiz» de.
+Internet uzilganda ham kassa ishlaydi: chek kompyuterda saqlanadi va internet qaytgach o'zi yuboriladi (naqd va karta).
+Windows kassa dasturi: brauzersiz, to'liq ekran, chek printerga oynasiz chiqadi; kiosk rejimi ham bor.
+Buyurtma kioski: zaldagi planshet yoki sensorli ekranda mehmon o'zi buyurtma beradi va raqam oladi, kassada to'laydi.
+Uzum Tezkor va Yandex Eats buyurtmalari kassada manba sifatida yoziladi, komissiyasi foyda-zarar hisobotida ko'rinadi
+(ularning tizimidan avtomatik tushishi — agregator bilan shartnomadan keyin).
+Rejada (so'rov bo'yicha): fiskal (onlayn-kassa) integratsiyasi, Humo/Uzcard terminali bilan ulash, agregatorlardan avtomatik buyurtma.
+Bularni «tayyor» dema — «rejada, kerak bo'lsa ulab beramiz» de.
 
 NARXLAR (faqat shulardan foydalan, o'zgartirma):
 • «Dastur» — {cur}{base}/oy ({note}): yuqoridagi hamma bo'limlar.

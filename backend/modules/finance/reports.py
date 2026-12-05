@@ -16,6 +16,14 @@ def _orders(start: date, end: date, branch_id=None):
     return qs.filter(branch_id=branch_id) if branch_id else qs
 
 
+def _aggregator_fees(orders) -> list[dict]:
+    try:
+        from modules.pos.kiosk import commission
+        return commission(orders)
+    except Exception:
+        return []
+
+
 def _labor(start: date, end: date) -> int:
     """Davrga to'g'ri keladigan oyliklar (oy ichida kunlarga proporsional)."""
     try:
@@ -43,6 +51,12 @@ def pnl(start: date, end: date, branch_id=None) -> dict:
         exp_qs = exp_qs.filter(branch_id=branch_id)
     expenses = [{"category": r["category__name"], "code": r["category__code"], "is_fixed": r["category__is_fixed"], "amount": int(r["s"])}
                 for r in exp_qs.values("category__name", "category__code", "category__is_fixed").annotate(s=Sum("amount")).order_by("-s")]
+    # v66: Uzum Tezkor / Yandex Eats komissiyasi — chiqim (foizi kassa sozlamalarida)
+    aggs = _aggregator_fees(orders)
+    if aggs:
+        expenses.append({"category": "Agregator komissiyasi", "code": "aggregator", "is_fixed": False, "amount": sum(a["amount"] for a in aggs),
+                         "detail": [{"name": a["name"], "fee": a["fee"], "revenue": a["revenue"], "orders": a["orders"], "amount": a["amount"]} for a in aggs]})
+        expenses.sort(key=lambda e: -e["amount"])
     expenses_total = sum(e["amount"] for e in expenses)
     gross = revenue - cogs
     net = gross - labor - expenses_total

@@ -18,6 +18,7 @@ export const router = createRouter({
         { path: 'catalog', name: 'catalog', component: () => import('@/views/CatalogView.vue'), meta: { module: 'catalog' } },
         { path: 'tasks', name: 'tasks', component: () => import('@/views/TasksView.vue'), meta: { module: 'tasks' } },
         { path: 'pos', name: 'pos', component: () => import('@/views/PosView.vue'), meta: { module: 'pos' } },
+        { path: 'kiosk', name: 'kiosk', component: () => import('@/views/KioskView.vue'), meta: { module: 'pos', perm: 'pos.view_all', title: 'Kiosk va kassa dasturi' } },
         { path: 'delivery', name: 'delivery', component: () => import('@/views/DeliveryView.vue'), meta: { module: 'delivery', title: 'Yetkazib berish' } },
         { path: 'courier', name: 'courier', component: () => import('@/views/CourierView.vue'), meta: { module: 'delivery', title: 'Mening buyurtmalarim' } },
         { path: 'kds', name: 'kds', component: () => import('@/views/KdsView.vue'), meta: { module: 'kds' } },

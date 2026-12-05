@@ -5,7 +5,8 @@
   "depends": ["catalog"],
   "permissions": ["pos.sell", "pos.shift", "pos.refund", "pos.view_all", "pos.*"],
   "nav": [
-    {"route": "/pos", "label": {"uz": "Kassa", "ru": "Касса", "en": "POS"}, "icon": "receipt", "order": 20, "perm": "pos.sell"}
+    {"route": "/pos", "label": {"uz": "Kassa", "ru": "Касса", "en": "POS"}, "icon": "receipt", "order": 20, "perm": "pos.sell"},
+    {"route": "/kiosk", "label": {"uz": "Kiosk va kassa dasturi", "ru": "Киоск и программа кассы", "en": "Kiosk & desktop POS"}, "icon": "tv", "order": 20.5, "perm": "pos.view_all"}
   ],
   "settings_schema": {
     "type": "object",
@@ -16,7 +17,9 @@
       "discount_reason_required": {"type": "boolean", "title": "Qo'lda chegirmaga sabab yozish shart", "default": true},
       "alert_discount_percent": {"type": "number", "title": "Chegirma chekning necha foizidan oshsa rahbarga xabar (0 — xabarsiz)", "default": 20},
       "alert_refund": {"type": "boolean", "title": "To'langan chek bekor qilinsa (pul qaytarilsa) rahbarga xabar", "default": true},
-      "alert_void_amount": {"type": "number", "title": "Oshxonaga ketgan taom shuncha so'mdan ko'p o'chirilsa xabar (0 — xabarsiz)", "default": 50000}
+      "alert_void_amount": {"type": "number", "title": "Oshxonaga ketgan taom shuncha so'mdan ko'p o'chirilsa xabar (0 — xabarsiz)", "default": 50000},
+      "agg_uzum_fee": {"type": "number", "title": "Uzum Tezkor komissiyasi, % (0 — ishlatilmaydi)", "default": 0},
+      "agg_yandex_fee": {"type": "number", "title": "Yandex Eats komissiyasi, % (0 — ishlatilmaydi)", "default": 0}
     }
   }
 }

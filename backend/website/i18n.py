@@ -74,7 +74,7 @@ S: dict[str, tuple[str, str]] = {
     # --- imkoniyatlar
     "feat_h": ("Restoran uchun kerak bo'lgan hamma narsa", "Всё, что нужно ресторану"),
     "feat_sub": ("Yigirmadan ortiq bo'lim — alohida dastur sotib olish, bir-biriga ulash shart emas.", "Больше двадцати разделов — не нужно покупать отдельные программы и связывать их между собой."),
-    "f1": ("Kassa va smena", "Касса и смена"), "f1p": ("Zal, olib ketish, yetkazib berish va call-markaz, kuryer telefoni. Smena, Z-hisobot, kirim/chiqim.", "Зал, самовывоз, доставка и колл-центр, телефон курьера. Смена, Z-отчёт, приход/расход."),
+    "f1": ("Kassa, kiosk va smena", "Касса, киоск и смена"), "f1p": ("Internet uzilsa ham ishlaydi, Windows dasturi va chek printeri. Buyurtma kioski, call-markaz, Uzum va Yandex. Smena, Z-hisobot.", "Работает без интернета, программа для Windows и принтер чеков. Киоск самообслуживания, колл-центр, Uzum и Yandex. Смена, Z-отчёт."),
     "f2": ("Oshxona ekrani", "Экран кухни"), "f2p": ("Buyurtma darhol oshxonaga. Kutish vaqti ranglar bilan, TV rejimi.", "Заказ сразу на кухню. Время ожидания цветом, режим TV."),
     "f3": ("Ombor va tannarx", "Склад и себестоимость"), "f3p": ("Qoldiq, food cost, tugayotgan mahsulot ogohlantirishi, zakup va qarzlar.", "Остатки, food cost, предупреждения о заканчивающихся продуктах, закупки и долги."),
     "f4": ("Xodimlar va KPI", "Сотрудники и KPI"), "f4p": ("Smena boshqaruvi: kim ishda, kim kechikdi, smena topshirish. Tuzilma, davomat, KPI va bonus.", "Управление сменой: кто на работе, кто опоздал, передача смены. Структура, посещаемость, KPI и бонусы."),

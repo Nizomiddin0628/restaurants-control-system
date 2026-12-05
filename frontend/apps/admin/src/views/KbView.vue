@@ -2,12 +2,13 @@
 /**
  * Baza ko'rinishi (v64 dan uch joyda: Standartlar bazasi /kb, Marketing bazasi /marketing, Ichki qoidalar — /values ichida):
  * bo'limlar → mavzular → hujjatlar. So'zlar `components/kb/kinds.ts` da.
- * Chapda bo'limlar va mavzular, o'rtada qidiruv va so'nggi yangilanishlar, o'ngda tanlangan standart
- * (tor ekranda standart alohida oynada ochiladi).
+ * v66 (sherik so'rovi, Dodo IS bilimlar bazasi kabi): menyu + 2 ustun — chapda bo'limlar va mavzular, o'ngda qidiruv va
+ * so'nggi yangilanishlar. Standart bosilganda ICHIGA ochiladi (butun kenglikda, rasmlar katakchada), «← Orqaga» —
+ * ro'yxatga, o'sha holatiga (bo'lim, mavzu, qidiruv, qayergacha aylantirilgan) qaytadi. Brauzerning «orqaga» tugmasi ham ishlaydi.
  * Xodim o'ziga tegishli standartlarni o'qiydi va «Tanishdim» deb tasdiqlaydi.
  * Rahbar bo'lim, mavzu va standartlarni o'zi yaratadi (yoki tayyor bo'limlardan boshlaydi), kim tanishganini ko'radi.
  */
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '@restopos/api'
 import { UiButton, UiDrawer, UiEmpty, UiIcon, UiToggle, toast } from '@restopos/ui'
@@ -30,11 +31,8 @@ const picked = ref<string[]>([])
 const q = ref('')
 const tq = ref('')
 const flt = ref<'all' | 'wait' | 'draft'>(route.query.f === 'wait' ? 'wait' : 'all')
-const curId = ref<number | null>(null)
-const vtab = ref<'rule' | 'who'>('rule')
-const mq = window.matchMedia('(max-width: 1100px)')
-const narrow = ref(mq.matches)
-const onMq = () => { narrow.value = mq.matches }
+const curId = ref<number | null>(Number(route.query.a) || null)
+const vtab = ref<'rule' | 'who'>(route.query.t === 'who' ? 'who' : 'rule')
 
 async function load() {
   D.value = await api.get('/training/kb', { kind: props.kind })
@@ -106,28 +104,49 @@ const audText = (s: any) => {
   return parts.join(', ') || '—'
 }
 
-function open(a: any, t: 'rule' | 'who' = 'rule') { curId.value = a.id; vtab.value = t }
-/** Keng ekranda o'ng tomon bo'sh qolmaydi: ro'yxatdagi birinchi standart o'zi ochiladi */
-function autoOpen() { if (!narrow.value && (!cur.value || !shown.value.includes(cur.value))) { curId.value = shown.value[0]?.id ?? null; vtab.value = 'rule' } }
-watch(space, () => { picked.value = []; tq.value = ''; if (flt.value === 'draft' && !nDraft.value) flt.value = 'all' })
-watch([space, picked, q, flt, narrow], autoOpen)
-watch([space, curId], () => {
+// ---------- standartni ochish (ichiga) va ro'yxatga qaytish
+let listY = 0
+const fromList = ref(false)
+const baseQuery = () => {
   const query: Record<string, string> = {}
   if (typeof route.query.tab === 'string') query.tab = route.query.tab
   if (space.value !== 'all') query.space = String(space.value)
-  if (curId.value) query.a = String(curId.value)
-  router.replace({ query })
+  if (flt.value !== 'all') query.f = flt.value
+  return query
+}
+function open(a: any, t: 'rule' | 'who' = 'rule') {
+  listY = window.scrollY; fromList.value = true
+  router.push({ query: { ...baseQuery(), a: String(a.id), ...(t === 'who' ? { t } : {}) } })
+}
+function back() {
+  if (fromList.value) router.back()
+  else router.replace({ query: baseQuery() })
+}
+watch(() => [route.query.a, route.query.t], ([a, t]) => {
+  const id = Number(a) || null
+  const was = curId.value
+  curId.value = id; vtab.value = t === 'who' ? 'who' : 'rule'
+  if (id && id !== was) window.scrollTo({ top: 0 })
+  if (!id && was) { fromList.value = false; nextTick(() => window.scrollTo({ top: listY })) }
 })
+watch(vtab, (t) => { if (curId.value && (route.query.t === 'who') !== (t === 'who')) router.replace({ query: { ...route.query, t: t === 'who' ? 'who' : undefined } }) })
+watch(space, () => { picked.value = []; tq.value = ''; if (flt.value === 'draft' && !nDraft.value) flt.value = 'all' })
+watch([space, flt], () => { if (!curId.value) router.replace({ query: baseQuery() }) })
 onMounted(async () => {
-  mq.addEventListener('change', onMq)
   await load()
-  const s = route.query.space, a = Number(route.query.a)
+  const s = route.query.space
   if (s === '0' && orphan.value) space.value = 0
   else if (s && spaces.value.some(x => x.id === Number(s))) space.value = Number(s)
-  if (a && inSpace.value.some(x => x.id === a)) curId.value = a
-  else autoOpen()
+  if (curId.value && !cur.value) router.replace({ query: baseQuery() })     // o'chirilgan yoki ruxsat yo'q standart
 })
-onBeforeUnmount(() => mq.removeEventListener('change', onMq))
+/** Ro'yxatda oldingi / keyingi (o'sha bo'lim, mavzu va qidiruv bo'yicha) */
+const idx = computed(() => shown.value.findIndex(a => a.id === curId.value))
+const prev = computed(() => (idx.value > 0 ? shown.value[idx.value - 1] : null))
+const next = computed(() => (idx.value >= 0 && idx.value < shown.value.length - 1 ? shown.value[idx.value + 1] : null))
+function go(a: any) { router.replace({ query: { ...baseQuery(), a: String(a.id) } }) }
+/** Ro'yxatda rasm va qisqa matn: birinchi rasm va birinchi qadam */
+const thumb = (a: any) => (a.body || '').match(/^!\[[^\]]*\]\((\S+?)\)\s*$/m)?.[1] ?? null
+const lead = (a: any) => ((a.body || '').split(/\r?\n/).map((l: string) => l.trim()).find((l: string) => l && !l.startsWith('#') && !l.startsWith('![')) || '').replace(/^\s*(\d+\s*[.)]|[-•*–—])\s*/, '').replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g, '$1').slice(0, 160)
 
 // ---------- standart: yozish / tahrirlash
 const artForm = ref<any>(null)
@@ -141,10 +160,10 @@ async function onArtSaved(id: number) {
   const a = arts.value.find(x => x.id === id)
   if (a && !inSpace.value.includes(a)) space.value = a.space_id || 0
   if (a && !shown.value.includes(a)) { q.value = ''; picked.value = []; flt.value = 'all' }
-  if (a && !narrow.value) curId.value = id
+  if (a && curId.value !== id) open(a)
 }
-async function onArtRemoved() { artForm.value = null; curId.value = null; await load(); if (space.value === 0 && !orphan.value) space.value = 'all'; autoOpen() }
-async function reload() { await load(); autoOpen() }
+async function onArtRemoved() { artForm.value = null; await load(); if (space.value === 0 && !orphan.value) space.value = 'all'; if (curId.value) back() }
+async function reload() { await load() }
 
 // ---------- bo'lim: yaratish / tahrirlash / tartib
 const spaceForm = ref<any>(null)
@@ -155,7 +174,7 @@ const spaceCounts = computed(() => {
 })
 const spaceIdx = computed(() => spaces.value.findIndex(s => s.id === spaceForm.value?.id))
 async function onSpaceSaved(id: number) { spaceForm.value = null; await load(); space.value = id }
-async function onSpaceRemoved() { spaceForm.value = null; space.value = 'all'; await load(); autoOpen() }
+async function onSpaceRemoved() { spaceForm.value = null; space.value = 'all'; await load() }
 async function moveSpace(d: number) {
   const ids = spaces.value.map(s => s.id), i = spaceIdx.value, j = i + d
   if (i < 0 || j < 0 || j >= ids.length) return
@@ -178,7 +197,7 @@ async function addPresets() {
   try {
     const r = await api.post<{ spaces: number; articles: number }>('/training/kb/presets', { codes: chosen.value, samples: withSamples.value })
     toast(r.articles ? `${r.spaces} ta bo'lim va ${r.articles} ta namunaviy ${W.value.one} (qoralama) qo'shildi` : `${r.spaces} ta bo'lim qo'shildi`)
-    presetOpen.value = false; await load(); autoOpen()
+    presetOpen.value = false; await load()
   } catch (e: any) { toast(e.detail ?? 'Xato', 'danger') } finally { adding.value = false }
 }
 </script>
@@ -192,6 +211,21 @@ async function addPresets() {
         <UiButton variant="ghost" @click="spaceForm = {}"><UiIcon name="plus" :size="15" /> O'zim yarataman</UiButton>
       </template>
     </UiEmpty>
+
+    <!-- standart ichida: butun kenglikda, Dodo bazasidagi maqola kabi -->
+    <div v-else-if="cur" class="art">
+      <nav class="ab" aria-label="Standart">
+        <button type="button" class="bk" @click="back()"><UiIcon name="chevron" :size="16" style="transform: rotate(90deg)" /> Orqaga</button>
+        <span class="crumbs"><span>{{ W.title }}</span><template v-if="spaceOf(cur)"> › <span>{{ spaceOf(cur).name }}</span></template><template v-if="cur.category"> › <span>{{ cur.category }}</span></template></span>
+        <span class="pn">
+          <button type="button" :disabled="!prev" :title="prev ? prev.title : ''" @click="prev && go(prev)">‹ Oldingi</button>
+          <button type="button" :disabled="!next" :title="next ? next.title : ''" @click="next && go(next)">Keyingi ›</button>
+        </span>
+      </nav>
+      <div class="page">
+        <KbArticle v-model:tab="vtab" :a="cur" :space="spaceOf(cur)" :can="can" :aud-text="audText(cur)" :kind="kind" full @edit="artForm = { ...cur }" @changed="reload" />
+      </div>
+    </div>
 
     <div v-else class="kb">
       <!-- bo'limlar va mavzular -->
@@ -247,8 +281,10 @@ async function addPresets() {
         </div>
 
         <div class="rows">
-          <article v-for="x in shown" :key="x.id" class="row" :class="{ on: !narrow && cur?.id === x.id, need: needsMe(x) }" tabindex="0" @click="open(x)" @keydown.enter="open(x)">
+          <article v-for="x in shown" :key="x.id" class="row" :class="{ need: needsMe(x), th: thumb(x) }" tabindex="0" @click="open(x)" @keydown.enter="open(x)">
+            <img v-if="thumb(x)" class="tm" :src="thumb(x)!" alt="" loading="lazy" referrerpolicy="no-referrer" @error="($event.target as HTMLImageElement).style.display = 'none'" />
             <div class="r1"><b>{{ x.title }}</b><time>{{ fmtDate(x.updated_at) }}</time></div>
+            <p v-if="lead(x)" class="r0">{{ lead(x) }}</p>
             <div class="r2">
               <em :style="{ '--cc': catColor(x.category) }"><i></i>{{ x.category || 'Mavzusiz' }}</em>
               <small v-if="space === 'all' && spaceOf(x)">{{ spaceOf(x).name }}</small>
@@ -264,15 +300,6 @@ async function addPresets() {
           <UiButton v-if="can" variant="brand" @click="newArticle()"><UiIcon name="plus" :size="15" /> {{ W.One }} yozish</UiButton></UiEmpty>
         <UiEmpty v-else-if="!shown.length" title="Topilmadi" text="Boshqa so'z bilan qidiring yoki mavzu tanlovini tozalang." />
       </section>
-
-      <!-- tanlangan standart -->
-      <section v-if="!narrow" class="pane">
-        <KbArticle v-if="cur" v-model:tab="vtab" :a="cur" :space="spaceOf(cur)" :can="can" :aud-text="audText(cur)" :kind="kind" @edit="artForm = { ...cur }" @changed="reload" />
-        <UiEmpty v-else :title="`${W.One} tanlang`" :text="`Chapdagi ro'yxatdan ${W.one}ni bosing — matni shu yerda ochiladi.`" />
-      </section>
-      <UiDrawer v-else :open="!!cur" :title="cur ? (spaceOf(cur)?.name ?? W.One) : ''" width="720px" no-guard @close="curId = null">
-        <KbArticle v-if="cur" v-model:tab="vtab" :a="cur" :space="spaceOf(cur)" :can="can" :aud-text="audText(cur)" :kind="kind" @edit="artForm = { ...cur }" @changed="reload" />
-      </UiDrawer>
     </div>
 
     <KbArticleForm v-if="can && meta" :value="artForm" :meta="meta" :spaces="spaces" :kind="kind" @close="artForm = null" @saved="onArtSaved" @removed="onArtRemoved" />
@@ -300,8 +327,8 @@ async function addPresets() {
 
 <style scoped>
 /* ustun kengliklari shrift o'lchamiga bog'liq (em) — TV zichligida matn bilan birga kengayadi */
-.kb { font-size: var(--fs-b); display: grid; grid-template-columns: minmax(0, 16.5em) minmax(0, 27em) minmax(0, 1fr); gap: 14px; align-items: start; }
-.side, .main, .pane { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-l); box-shadow: var(--shadow-s); min-width: 0; }
+.kb { font-size: var(--fs-b); display: grid; grid-template-columns: minmax(0, 16.5em) minmax(0, 1fr); gap: 14px; align-items: start; }
+.side, .main, .page { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-l); box-shadow: var(--shadow-s); min-width: 0; }
 /* chap ustun */
 .side { position: sticky; top: 12px; padding: 6px 0 10px; }
 .sh { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px 6px; } .sh b { font-size: var(--fs-s); font-weight: 800; }
@@ -356,8 +383,19 @@ async function addPresets() {
 .tg.nw { color: #fff; background: var(--accent); } .tg.dr { color: var(--ink-2); border: 1px dashed var(--muted); }
 .ak { margin-left: auto; border: 0; background: transparent; padding: 2px 0; font: inherit; font-size: var(--fs-s); font-weight: 700; color: var(--ok); white-space: nowrap; }
 button.ak { cursor: pointer; } button.ak:hover { text-decoration: underline; } .ak.bad { color: var(--danger); } .ak.mid { color: var(--ink-2); }
-/* o'ng ustun */
-.pane { padding: 20px; position: sticky; top: 12px; }
+/* ro'yxatdagi rasm va qisqa matn */
+.row { position: relative; } .row.th { padding-right: calc(16px + 7.2em); min-height: 6.4em; }
+.tm { position: absolute; right: 16px; top: 13px; width: 6.4em; height: 4.8em; object-fit: cover; border-radius: 10px; background: var(--surface-3); }
+.r0 { margin: -2px 0 0; color: var(--muted); font-size: var(--fs-s); line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+/* standart ichida */
+.art { font-size: var(--fs-b); display: flex; flex-direction: column; gap: 12px; }
+.ab { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; position: sticky; top: calc(var(--topbar-h) + 6px); z-index: 3; padding: 8px 10px; border-radius: 14px; background: color-mix(in srgb, var(--surface) 88%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border: 1px solid var(--line); box-shadow: var(--shadow-s); }
+.bk { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px 0 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font: inherit; font-weight: 800; font-size: var(--fs-s); color: var(--ink); cursor: pointer; }
+.bk:hover { border-color: var(--accent); color: var(--accent); }
+.crumbs { flex: 1 1 200px; min-width: 0; color: var(--muted); font-size: var(--fs-s); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .crumbs span:last-child { color: var(--ink-2); }
+.pn { display: flex; gap: 6px; } .pn button { min-height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font: inherit; font-size: var(--fs-s); font-weight: 700; color: var(--ink-2); cursor: pointer; }
+.pn button:hover:not(:disabled) { border-color: var(--accent); color: var(--ink); } .pn button:disabled { opacity: .4; cursor: default; }
+.page { padding: clamp(18px, 3vw, 44px) clamp(18px, 5vw, 72px); }
 /* tayyor bo'limlar */
 .pi { margin: 0; color: var(--ink-2); font-size: var(--fs-s); line-height: 1.5; }
 .pl { display: flex; flex-direction: column; gap: 8px; }
@@ -368,7 +406,7 @@ button.ak { cursor: pointer; } button.ak:hover { text-decoration: underline; } .
 .pc { font-size: var(--fs-s); font-weight: 800; color: var(--accent); min-width: 18px; text-align: right; white-space: nowrap; }
 .ps { display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line-2); } .ps small { font-size: var(--fs-s); color: var(--muted); line-height: 1.4; }
 
-@media (max-width: 1100px) { .kb { grid-template-columns: minmax(0, 16em) minmax(0, 1fr); } }
+@media (max-width: 1100px) { .kb { grid-template-columns: minmax(0, 15em) minmax(0, 1fr); } }
 @media (max-width: 720px) {
   .kb { grid-template-columns: minmax(0, 1fr); }
   .side { position: static; padding: 4px 0 8px; }
@@ -378,7 +416,9 @@ button.ak { cursor: pointer; } button.ak:hover { text-decoration: underline; } .
   .spc b, .tpc b { white-space: nowrap; }
   .spc.on, .tpc.on { border-color: var(--accent); }
   .tpl { margin: 6px 12px 2px; width: calc(100% - 24px); } .tsr { margin: 2px 12px 4px; } .mut { margin: 4px 12px; }
-  .main { padding: 12px; } .rows { margin: 0 -12px; } .row { padding: 12px; }
+  .main { padding: 12px; } .rows { margin: 0 -12px; } .row { padding: 12px; } .row.th { padding-right: calc(12px + 5.6em); } .tm { right: 12px; top: 12px; width: 5em; height: 3.8em; }
+  .pn button { padding: 0 10px; } .crumbs { display: none; } .ab { top: calc(var(--topbar-h) + 4px); }
+  .page { padding: 16px 14px; }
   .seg { margin-left: 0; }
 }
 </style>

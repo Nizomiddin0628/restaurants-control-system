@@ -34,7 +34,27 @@ const aud = computed({ get: () => f.value, set: (v) => Object.assign(f.value, v)
 const spaceOpts = computed(() => [...(W.value.orphan ? [{ value: '', label: "— Bo'limsiz —" }] : []), ...props.spaces.map(s => ({ value: s.id, label: `${s.icon ? s.icon + ' ' : ''}${s.name}` }))])
 const userOpts = computed(() => [{ value: '', label: '— tanlanmagan —' }, ...(props.meta?.users ?? []).map((u: any) => ({ value: u.id, label: u.full_name }))])
 const topics = computed<string[]>(() => props.spaces.find(s => s.id === Number(f.value?.space_id))?.topics ?? [])
-const stepNo = (k: number) => f.value.rows.slice(0, k + 1).reduce((n: number, r: Row) => (r.h ? 0 : n + 1), 0)
+const stepNo = (k: number) => f.value.rows.slice(0, k + 1).reduce((n: number, r: Row) => (r.h ? 0 : r.img ? n : n + 1), 0)
+
+/** v66: rasm qo'shish — telefonda kamera ham ochiladi. Ketma-ket rasmlar standartda katakchada yonma-yon turadi. */
+const imgBusy = ref(false)
+async function addImages(e: Event, at?: number) {
+  const input = e.target as HTMLInputElement
+  const files = [...(input.files ?? [])].slice(0, 12)
+  if (!files.length) return
+  imgBusy.value = true
+  try {
+    const rows: Row[] = []
+    for (const file of files) {
+      const r = await uploadWithProgress<{ url: string }>(`/training/kb/image`, file, undefined, { kind: props.kind })
+      rows.push({ h: false, text: '', img: { src: r.url, title: '', cap: '' } })
+    }
+    const empty = f.value.rows.length === 1 && !f.value.rows[0].text.trim() && !f.value.rows[0].img
+    if (empty) f.value.rows = rows
+    else f.value.rows.splice(at === undefined ? f.value.rows.length : at + 1, 0, ...rows)
+    toast(rows.length > 1 ? `${rows.length} ta rasm qo'shildi — sarlavha va izoh yozing` : "Rasm qo'shildi — sarlavha va izoh yozing")
+  } catch (err: any) { toast(err.detail ?? 'Rasm yuklanmadi', 'danger') } finally { imgBusy.value = false; input.value = '' }
+}
 
 function addRow(i?: number, h = false) { f.value.rows.splice(i === undefined ? f.value.rows.length : i + 1, 0, { h, text: '' }) }
 function moveRow(i: number, d: number) { const a = f.value.rows, j = i + d; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]] }
@@ -98,11 +118,20 @@ async function remove() {
       <div v-if="topics.length" class="cq"><button v-for="c in topics" :key="c" type="button" :class="{ on: f.category === c }" :style="{ '--cc': catColor(c) }" @click="f.category = c"><i></i>{{ c }}</button></div>
       <UiSelect :model-value="f.responsible_id ?? ''" label="Mas'ul" :options="userOpts" @update:model-value="(v) => (f.responsible_id = v || null)" />
 
-      <div class="sh"><b>Matn</b><small>{{ W.stepsHint }}</small></div>
+      <div class="sh"><b>Matn</b><small>{{ W.stepsHint }} Rasmlar (telefon kamerasidan ham) qadamlar orasiga qo'yiladi — ketma-ket rasmlar yonma-yon turadi. Havola uchun qadamga https://… yozing.</small></div>
       <ol class="ed">
-        <li v-for="(r, k) in f.rows" :key="k" :class="{ h: r.h }">
-          <button type="button" class="n" :title="r.h ? 'Qadamga aylantirish' : 'Sarlavhaga aylantirish'" :aria-label="r.h ? 'Qadamga aylantirish' : 'Sarlavhaga aylantirish'" @click="r.h = !r.h">{{ r.h ? 'H' : stepNo(k) }}</button>
-          <textarea v-model="r.text" rows="1" :placeholder="r.h ? W.headPh : k === 0 ? W.stepPh : 'Keyingi qator'" @paste="pasteRows(k, $event)" @keydown.enter.exact.prevent="addRow(k)"></textarea>
+        <li v-for="(r, k) in f.rows" :key="k" :class="{ h: r.h, im: r.img }">
+          <template v-if="r.img">
+            <img class="ti" :src="r.img.src" alt="" referrerpolicy="no-referrer" />
+            <span class="tf">
+              <input v-model="r.img.title" maxlength="80" placeholder="Sarlavha, masalan: Ikki hissa espresso" aria-label="Rasm sarlavhasi" />
+              <input v-model="r.img.cap" maxlength="200" placeholder="Izoh, masalan: Ko'pik: yupqa, bir tekis qatlam" aria-label="Rasm izohi" />
+            </span>
+          </template>
+          <template v-else>
+            <button type="button" class="n" :title="r.h ? 'Qadamga aylantirish' : 'Sarlavhaga aylantirish'" :aria-label="r.h ? 'Qadamga aylantirish' : 'Sarlavhaga aylantirish'" @click="r.h = !r.h">{{ r.h ? 'H' : stepNo(k) }}</button>
+            <textarea v-model="r.text" rows="1" :placeholder="r.h ? W.headPh : k === 0 ? W.stepPh : 'Keyingi qator'" @paste="pasteRows(k, $event)" @keydown.enter.exact.prevent="addRow(k)"></textarea>
+          </template>
           <span class="ea">
             <button type="button" :disabled="k === 0" aria-label="Yuqoriga" @click="moveRow(k, -1)">↑</button>
             <button type="button" :disabled="k === f.rows.length - 1" aria-label="Pastga" @click="moveRow(k, 1)">↓</button>
@@ -113,6 +142,8 @@ async function remove() {
       <div class="addr">
         <UiButton variant="ghost" size="s" @click="addRow()"><UiIcon name="plus" :size="14" /> Qadam</UiButton>
         <UiButton variant="ghost" size="s" @click="addRow(undefined, true)"><UiIcon name="plus" :size="14" /> Sarlavha</UiButton>
+        <label class="imp ph" :class="{ wait: imgBusy }"><UiIcon name="camera" :size="14" /> {{ imgBusy ? 'Yuklanmoqda…' : 'Rasm' }}
+          <input type="file" accept="image/*" multiple hidden @change="addImages($event)" /></label>
         <label class="imp" :class="{ wait: importing }"><UiIcon name="upload" :size="14" /> {{ importing ? 'O\'qilmoqda…' : 'Word fayldan olish' }}
           <input type="file" accept=".docx,.txt" hidden @change="importFile" /></label>
       </div>
@@ -157,6 +188,12 @@ async function remove() {
 .ea button { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); cursor: pointer; display: grid; place-items: center; font: inherit; }
 .ea button:disabled { opacity: .35; cursor: default; }
 .addr { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.ed li.im { align-items: center; padding: 6px; border-radius: 12px; border: 1px dashed var(--line); background: var(--surface-2); }
+.ti { width: 84px; height: 64px; object-fit: cover; border-radius: 9px; flex-shrink: 0; background: var(--surface-3); }
+.tf { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.tf input { min-height: 34px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--ink); padding: 0 10px; font: inherit; font-size: var(--fs-s); min-width: 0; }
+.tf input:first-child { font-weight: 700; } .tf input:focus { outline: 0; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-tint); }
+.imp.ph { margin-left: 0; }
 .imp { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px; border-radius: 10px; border: 1px dashed color-mix(in srgb, var(--accent) 55%, var(--line)); color: var(--accent); font-size: var(--fs-s); font-weight: 700; cursor: pointer; }
 .imp.wait { opacity: .6; pointer-events: none; }
 .upb { height: 6px; border-radius: 4px; background: var(--surface-3); overflow: hidden; } .upb i { display: block; height: 100%; background: var(--accent); transition: width .2s; }

@@ -14,15 +14,15 @@ export type Section = { code: string; title: string; icon: string; emoji: string
 export type SectionView = Section & { items: (NavItem & { desc: string })[] }
 
 export const SECTIONS: Section[] = [
-  { code: 'sales', title: 'Savdo va xizmat', icon: 'receipt', emoji: '💳', color: '#F97316', desc: 'Kassa, yetkazib berish, oshxona ekrani, zal va bron',
-    routes: ['/pos', '/delivery', '/courier', '/kds', '/tables', '/reservations'] },
+  { code: 'sales', title: 'Savdo va xizmat', icon: 'receipt', emoji: '💳', color: '#F97316', desc: 'Kassa, kiosk, yetkazib berish, oshxona ekrani, zal va bron',
+    routes: ['/pos', '/kiosk', '/delivery', '/courier', '/kds', '/tables', '/reservations'] },
   { code: 'menu', title: 'Menyu', icon: 'book', emoji: '🍽️', color: '#EC4899', desc: 'Taomlar, narxlar, stop-list, eng ko\'p sotilganlar',
     routes: ['/catalog'] },
   // v64: sherik so'rovi — kompaniya qadriyatlari alohida bo'lim (menyuda «Menyu»dan keyin)
   { code: 'values', title: 'Kompaniya qadriyatlari', icon: 'flag', emoji: '🧭', color: '#D946EF', desc: 'Missiya, vizyon, qadriyatlar va ichki qoidalar: korporativ kodeks, mehnat tartibi',
     routes: ['/values'] },
-  { code: 'clients', title: 'Mijozlar va marketing', icon: 'star', emoji: '❤️', color: '#F43F5E', desc: 'Mijozlar va bonus, marketing bazasi, mehmonlar fikri, Telegram bot, sayt',
-    routes: ['/crm', '/marketing', '/guest', '/telegram', '/site'] },
+  { code: 'clients', title: 'Mijozlar va marketing', icon: 'star', emoji: '❤️', color: '#F43F5E', desc: 'Mijozlar va bonus, mehmonlar fikri, Telegram bot, sayt',
+    routes: ['/crm', '/guest', '/telegram', '/site'] },
   { code: 'stock', title: 'Ombor va xarid', icon: 'box', emoji: '📦', color: '#3B82F6', desc: 'Qoldiq va tannarx, zakup, bozorlik, bayram prognozi',
     routes: ['/inventory', '/procurement', '/market', '/forecast'] },
   { code: 'assets', title: 'Investitsiya va aktivlar', icon: 'archive', emoji: '🏗️', color: '#F59E0B', desc: "Filial investitsiyasi, jihozlar va QR yorliqlar, dalolatnomalar, ta'mir, yo'qotishlar",
@@ -33,6 +33,9 @@ export const SECTIONS: Section[] = [
     routes: ['/training'] },
   { code: 'kb', title: 'Standartlar bazasi', icon: 'doc', emoji: '📚', color: '#0EA5E9', desc: "Ish standartlari: bo'limlar, mavzular, qadamma-qadam qoidalar",
     routes: ['/kb'] },
+  // v66: sherik so'rovi — Marketing bazasi ham Standartlar bazasi kabi menyuda alohida (ichki ro'yxatda emas), bosilganda darhol ochiladi
+  { code: 'mkt', title: 'Marketing bazasi', icon: 'megaphone', emoji: '📣', color: '#F43F5E', desc: "Aksiyalar, reklama kampaniyalari, keyslar, kontent-reja, brend",
+    routes: ['/marketing'] },
   { code: 'work', title: 'Vazifa va loyihalar', icon: 'check', emoji: '✅', color: '#8B5CF6', desc: 'Chek-listlar, vazifalar, audit va katta loyihalar',
     routes: ['/checklists', '/tasks', '/checks', '/projects'] },
   { code: 'finance', title: 'Moliya va hisobot', icon: 'chart', emoji: '📊', color: '#06B6D4', desc: "Savdo, foyda-zarar, pul oqimi, balans, yo'qotishlar nazorati",
@@ -48,7 +51,8 @@ export const SECTIONS: Section[] = [
 
 /** Har modul kartasi uchun bir qatorli tushuntirish (bo'lim sahifasida) */
 export const DESC: Record<string, string> = {
-  '/pos': "Buyurtma olish, to'lov, smena ochish-yopish",
+  '/pos': "Buyurtma olish, to'lov, smena ochish-yopish — internet uzilsa ham ishlaydi",
+  '/kiosk': "Mehmon o'zi buyurtma beradigan kiosk, Windows kassa dasturi, Uzum va Yandex",
   '/kds': 'Oshpazlar uchun buyurtmalar ekrani',
   '/tables': 'Zal xaritasi, stollar holati, ofitsiantlar',
   '/reservations': 'Stol bron qilish va navbat',

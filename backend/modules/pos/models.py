@@ -33,6 +33,7 @@ class PayMethod(models.TextChoices):
     PAYME = "payme", "Payme"
     UZUM = "uzum", "Uzum"
     TRANSFER = "transfer", "O'tkazma"
+    AGGREGATOR = "aggregator", "Agregator orqali"
 
 
 class CashShift(TimeStamped):
@@ -120,7 +121,9 @@ class Order(TimeStamped):
     cancelled_at = models.DateTimeField(null=True, blank=True)
     cancel_reason = models.CharField(max_length=200, blank=True)
     cashier = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="orders")
-    source = models.CharField(max_length=12, default="pos", help_text="pos | site | telegram | app")
+    source = models.CharField(max_length=12, default="pos", help_text="pos | site | telegram | app | call | kiosk | uzum | yandex")
+    # v66: kassa qurilmasi bergan yagona belgi — internet uzilib qayta yuborilganda chek ikki marta yozilmaydi
+    client_id = models.CharField(max_length=40, null=True, blank=True, unique=True)
     # nazorat (v63): kim bekor qildi, kim qo'lda chegirma berdi va nima uchun
     cancelled_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     discount_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")

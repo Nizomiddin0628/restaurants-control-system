@@ -98,7 +98,7 @@ def _run(t, now: datetime) -> dict:
         _daily_work(t, now, rnd)
         _learning(t, now, rnd)
     for name, fn in (("delivery", _delivery), ("guest", _guest), ("logins", _logins), ("control", _control), ("repairs", _repairs), ("shift", _smena),
-                     ("losses", _losses), ("acks", _acks)):
+                     ("losses", _losses), ("acks", _acks), ("kiosk", _kiosk)):
         try:                                             # har biri alohida: bittasi xato bersa, qolganlari va savdo saqlanadi
             with transaction.atomic():
                 r = fn(t, start, now, rnd)
@@ -192,10 +192,18 @@ def _sales(t, prof, d: date, a: datetime, b: datetime, rnd) -> int:
         at = s + timedelta(seconds=rnd.uniform(0, (e - s).total_seconds()))
         branch_id = rnd.choices(*prof["branch"])[0]
         typ = rnd.choices(*prof["type"])[0] or "takeaway"
+        pay = rnd.choices(*prof["pay"])[0] or "cash"
+        src = rnd.choices(*prof["source"])[0] or "pos"
+        # v66: manba, tur va to'lov bir-biriga mos bo'lsin (agregator — yetkazish va «agregator orqali», kiosk — yetkazishsiz)
+        if src in ("uzum", "yandex"):
+            typ, pay = "delivery", "aggregator"
+        elif pay == "aggregator":
+            pay = "card"
+        if src == "kiosk" and typ == "delivery":
+            typ = "takeaway"
         o = Order(branch_id=branch_id, shift=_shift(branch_id, d), type=typ, status=OrderStatus.PAID,
-                  payment_method=rnd.choices(*prof["pay"])[0] or "cash", paid_at=at,
-                  source=rnd.choices(*prof["source"])[0] or "pos",
-                  table_no=rnd.choice(prof["tables"]) if typ == "dine_in" else "")
+                  payment_method=pay, paid_at=at, source=src,
+                  table_no=rnd.choice(prof["tables"]) if typ == "dine_in" and src != "kiosk" else "")
         o.cashier = o.shift.opened_by
         if prof["customers"] and rnd.random() < prof["cust_ratio"]:
             c = rnd.choices(prof["customers"], weights=prof["cw"])[0]
@@ -773,6 +781,12 @@ def _learning(t, now: datetime, rnd):
                     ok = max(1, round(n * rnd.uniform(0.75, 1)))
                     QuizAttempt.objects.create(quiz=q, user=u, finished_at=now, total=n, correct_count=ok, score=round(100 * ok / n), passed=True)
         tr.recompute(c, u)
+
+
+def _kiosk(t, start: datetime, now: datetime, rnd) -> int:
+    """v66: kioskdan buyurtma tushadi va bir necha daqiqada kassada to'lanadi («To'lov kutmoqda» qatori bo'sh turmaydi)."""
+    from modules.pos.demo_v66 import live
+    return live(t, start, now, rnd)
 
 
 def _acks(t, start: datetime, now: datetime, rnd) -> int:

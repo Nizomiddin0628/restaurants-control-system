@@ -21,6 +21,7 @@ import { HOME, DESC, matches, useNav, type SectionView } from '@/nav/sections'
 import { buildIndex, highlight, search, type Hit } from '@/nav/search'
 import AccountSwitcher from '@/components/shell/AccountSwitcher.vue'
 import AiChat from '@/components/ai/AiChat.vue'
+import { net, startSync, warmCache } from '@/composables/offline'
 
 const a = useAuth(), ui = useUi(), route = useRoute(), router = useRouter()
 // yangi xodim so'rovlari (ro'yxatdan o'tganlar) — rahbarlarga menyuda qizil raqam; har 2 daqiqada yangilanadi
@@ -173,7 +174,10 @@ onMounted(() => {
   addEventListener('keydown', onKey)
   loadBadges(); badgeTimer = window.setInterval(loadBadges, 90_000)
   nextTick(() => navEl.value?.querySelector('.on')?.scrollIntoView({ block: 'nearest' }))
+  startSync()                                       // v66: internetsiz urilgan cheklar — qaysi sahifada bo'lsa ham yuboriladi
+  setTimeout(warmCache, 4000)
 })
+watch(() => route.path, () => { setTimeout(warmCache, 2500) })
 onBeforeUnmount(() => { clearInterval(joinTimer); clearInterval(badgeTimer); mqTab?.removeEventListener('change', onMq); removeEventListener('keydown', onKey) })
 </script>
 <template>
@@ -288,6 +292,8 @@ onBeforeUnmount(() => { clearInterval(joinTimer); clearInterval(badgeTimer); mqT
         </div>
         <div class="sp"></div>
         <RouterLink v-if="joins" to="/users?joins=1" class="link jn" :title="`${joins} ta yangi xodim ro'yxatdan o'tdi — ko'rib chiqing`">🆕 <span>{{ joins }}</span><span class="hp">&nbsp;so'rov</span></RouterLink>
+        <RouterLink v-if="!net.online || net.queue.length" to="/pos" class="link off" :class="{ q: net.online }" :title="net.online ? 'Internet qaytdi — cheklar yuborilmoqda' : 'Internet yo\'q — kassa ishlashda davom etadi, cheklar shu qurilmada saqlanadi'">
+          <i></i><span>{{ net.online ? 'Yuborilmoqda' : 'Internet yo\'q' }}</span><b v-if="net.queue.length">{{ net.queue.length }}</b></RouterLink>
         <AccountSwitcher variant="chip" />
         <a class="link" :href="`/`" target="_blank" rel="noopener"><UiIcon name="globe" /><span class="hp">Sayt</span></a>
         <a class="link" :href="`/tv/menu-board/`" target="_blank" rel="noopener"><UiIcon name="tv" /><span class="hp">TV</span></a>
@@ -419,6 +425,11 @@ onBeforeUnmount(() => { clearInterval(joinTimer); clearInterval(badgeTimer); mqT
 .link.jn { border-color: color-mix(in srgb, var(--danger) 40%, var(--line)); color: var(--danger); background: var(--danger-tint); }
 .main { flex: 1; min-width: 0; display: flex; flex-direction: column; position: relative; isolation: isolate; }
 .main::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 520px; z-index: -1; pointer-events: none; background: radial-gradient(55% 80% at 88% 0%, var(--glow), transparent 70%), radial-gradient(40% 60% at 20% 0%, color-mix(in srgb, var(--accent-2) 6%, transparent), transparent 70%); }
+.link.off { gap: 7px; color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, var(--line)); background: color-mix(in srgb, var(--danger) 8%, var(--surface)); }
+.link.off i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: offp 1.6s ease-in-out infinite; }
+.link.off b { min-width: 1.6em; padding: 0 .4em; border-radius: 99px; background: var(--danger); color: #fff; text-align: center; }
+.link.off.q { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); background: var(--accent-tint); } .link.off.q b { background: var(--accent); }
+@keyframes offp { 50% { opacity: .35 } }
 .top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px; min-height: var(--topbar-h); padding: 0 var(--gutter); background: color-mix(in srgb, var(--bg) 78%, transparent); -webkit-backdrop-filter: saturate(1.4) blur(14px); backdrop-filter: saturate(1.4) blur(14px); border-bottom: 1px solid color-mix(in srgb, var(--line) 80%, transparent); }
 .top h1 { margin: 0; font-family: var(--font-brand); font-size: 18px; font-weight: 600; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sp { flex: 1; }

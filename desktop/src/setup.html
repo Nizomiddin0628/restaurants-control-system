@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+<title>RestoPOS Kassa — sozlamalar</title>
+<style>
+:root { --bg: #0E1424; --card: #151D31; --line: #26304A; --ink: #EEF2FA; --mut: #9AA6C0; --p: #3B82F6; --t: #14B8A6; --bad: #F87171; --ok: #34D399; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 "Segoe UI", system-ui, sans-serif; }
+main { padding: 28px 30px 24px; display: flex; flex-direction: column; gap: 18px; }
+.hd { display: flex; align-items: center; gap: 14px; }
+.lg { width: 52px; height: 52px; border-radius: 16px; background: linear-gradient(135deg, var(--p), var(--t)); display: grid; place-items: center; font-size: 26px; font-weight: 800; }
+h1 { margin: 0; font-size: 22px; } .hd p { margin: 2px 0 0; color: var(--mut); font-size: 13px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: var(--mut); }
+input[type=text], select { min-height: 44px; border-radius: 12px; border: 1px solid var(--line); background: #0B1120; color: var(--ink); padding: 0 12px; font: inherit; }
+input[type=text]:focus, select:focus { outline: 0; border-color: var(--p); box-shadow: 0 0 0 3px rgba(59,130,246,.25); }
+.row { display: flex; gap: 8px; } .row input { flex: 1; }
+button { min-height: 44px; border-radius: 12px; border: 1px solid var(--line); background: #1C2640; color: var(--ink); font: inherit; font-weight: 700; padding: 0 16px; cursor: pointer; }
+button.pri { background: linear-gradient(135deg, var(--p), var(--t)); border: 0; }
+button:disabled { opacity: .5; cursor: default; }
+.seg { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: #0B1120; border: 1px solid var(--line); }
+.seg button { flex: 1; border: 0; background: transparent; color: var(--mut); min-height: 40px; }
+.seg button.on { background: #22304F; color: var(--ink); }
+.chk { flex-direction: row; align-items: center; gap: 10px; color: var(--ink); font-weight: 600; font-size: 14px; }
+.chk input { width: 18px; height: 18px; accent-color: var(--p); }
+.msg { font-size: 13px; font-weight: 700; min-height: 18px; } .msg.ok { color: var(--ok); } .msg.bad { color: var(--bad); }
+.hint { color: var(--mut); font-size: 12.5px; margin: 0; }
+kbd { font: 700 11px ui-monospace, Consolas, monospace; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 1px 5px; color: var(--ink); }
+footer { display: flex; gap: 10px; align-items: center; } footer span { flex: 1; color: var(--mut); font-size: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="hd"><div class="lg">R</div><div><h1>RestoPOS Kassa</h1><p>Kassa kompyuteri uchun dastur — internet uzilsa ham ishlaydi</p></div></div>
+
+  <section class="card">
+    <label>Restoran manzili
+      <div class="row"><input id="server" type="text" placeholder="namuna.restopos.uz" spellcheck="false" autocomplete="off"><button id="test" type="button">Tekshirish</button></div>
+    </label>
+    <div id="tmsg" class="msg"></div>
+    <p class="hint">Manzil paneldagi «Kiosk va kassa dasturi» sahifasida yozilgan (Savdo va xizmat bo'limi).</p>
+  </section>
+
+  <section class="card">
+    <label>Bu kompyuter nima uchun</label>
+    <div class="seg"><button type="button" data-mode="pos" class="on">Kassa</button><button type="button" data-mode="kiosk">Buyurtma kioski</button></div>
+    <label id="kbox" style="display:none">Kiosk havolasi
+      <input id="kiosk" type="text" placeholder="https://…/kiosk/…/" spellcheck="false" autocomplete="off">
+    </label>
+    <p id="khint" class="hint">Kassir o'z telefon raqami bilan kiradi, keyin kassa sahifasi o'zi ochiladi.</p>
+  </section>
+
+  <section class="card">
+    <label>Chek printeri
+      <select id="printer"><option value="">Windows'dagi asosiy printer</option></select>
+    </label>
+    <label class="chk"><input id="fullscreen" type="checkbox"> To'liq ekranda ochilsin</label>
+    <label class="chk"><input id="autostart" type="checkbox" checked> Kompyuter yoqilganda o'zi ochilsin</label>
+    <p class="hint">Tugmalar: <kbd>F5</kbd> yangilash · <kbd>F11</kbd> to'liq ekran · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> shu oyna · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Q</kbd> chiqish</p>
+  </section>
+
+  <div id="smsg" class="msg"></div>
+  <footer><span id="ver"></span><button id="save" class="pri" type="button">Saqlash va ochish</button></footer>
+</main>
+<script>
+(async () => {
+  const $ = (id) => document.getElementById(id)
+  let mode = 'pos'
+  const c = await window.setup.get()
+  $('ver').textContent = 'Versiya ' + (c.version || '')
+  if (c.server) $('server').value = c.server.replace(/^https:\/\//, '')
+  if (c.kioskUrl) $('kiosk').value = c.kioskUrl
+  $('fullscreen').checked = !!c.fullscreen
+  $('autostart').checked = c.autostart === undefined ? true : !!c.autostart
+  const setMode = (m) => {
+    mode = m
+    document.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('on', b.dataset.mode === m))
+    $('kbox').style.display = m === 'kiosk' ? '' : 'none'
+    $('khint').textContent = m === 'kiosk'
+      ? "Kiosk to'liq ekranda, mehmon chiqib keta olmaydi. Havola: panel → Savdo va xizmat → Kiosk → «Havolani nusxalash»."
+      : "Kassir o'z telefon raqami bilan kiradi, keyin kassa sahifasi o'zi ochiladi."
+  }
+  setMode(c.mode === 'kiosk' ? 'kiosk' : 'pos')
+  document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)))
+  const printers = await window.setup.printers()
+  for (const p of printers) { const o = document.createElement('option'); o.value = p.name; o.textContent = p.label + (p.isDefault ? ' (asosiy)' : ''); $('printer').appendChild(o) }
+  if (c.printer) $('printer').value = c.printer
+  const say = (id, t, ok) => { $(id).textContent = t; $(id).className = 'msg ' + (ok ? 'ok' : 'bad') }
+  $('kiosk').addEventListener('change', () => { const v = $('kiosk').value.trim(); if (v && !$('server').value.trim()) { try { $('server').value = new URL(v).host } catch {} } })
+  $('test').addEventListener('click', async () => {
+    $('test').disabled = true
+    const r = await window.setup.test($('server').value)
+    say('tmsg', r.ok ? `✓ Restoran topildi (${r.tenant})` : r.error, r.ok)
+    $('test').disabled = false
+  })
+  $('save').addEventListener('click', async () => {
+    $('save').disabled = true
+    const t = await window.setup.test($('server').value)
+    if (!t.ok) { say('smsg', t.error, false); $('save').disabled = false; return }
+    const r = await window.setup.save({ server: $('server').value, mode, kioskUrl: $('kiosk').value, printer: $('printer').value, fullscreen: $('fullscreen').checked, autostart: $('autostart').checked })
+    if (!r.ok) say('smsg', r.error, false)
+    $('save').disabled = false
+  })
+})()
+</script>
+</body>
+</html>

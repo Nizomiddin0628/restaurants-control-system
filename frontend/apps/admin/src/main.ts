@@ -37,3 +37,8 @@ async function boot() {
   }
 }
 boot()
+
+// v66: internet uzilsa ham panel (kassa) ochilsin — ilova fayllari qurilmada saqlanadi
+if (!IS_HQ && 'serviceWorker' in navigator && (import.meta as any).env?.PROD && location.pathname.startsWith('/admin')) {
+  addEventListener('load', () => { navigator.serviceWorker.register('/admin-sw.js', { scope: '/admin/' }).catch(() => { /* http yoki eski brauzer */ }) })
+}

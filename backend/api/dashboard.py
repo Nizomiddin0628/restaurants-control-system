@@ -16,7 +16,7 @@ from django.utils import timezone
 
 PERIODS = {"today": "Bugun", "yesterday": "Kecha", "week": "7 kun", "month": "Shu oy", "year": "Shu yil"}
 TYPE_UZ = {"dine_in": "Zalda", "takeaway": "Olib ketish", "delivery": "Yetkazish"}
-SOURCE_UZ = {"pos": "Kassa", "telegram": "Telegram", "site": "Sayt", "app": "Ilova", "call": "Call-markaz", "kiosk": "Kiosk"}
+SOURCE_UZ = {"pos": "Kassa", "telegram": "Telegram", "site": "Sayt", "app": "Ilova", "call": "Call-markaz", "kiosk": "Kiosk", "uzum": "Uzum Tezkor", "yandex": "Yandex Eats"}
 
 
 def _delta(cur, prev):

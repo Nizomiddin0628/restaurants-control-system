@@ -104,6 +104,28 @@ def admin_spa(request, path: str = ""):
     return HttpResponse("Admin build topilmadi: frontend'da `pnpm build` ni bajaring (yoki VITE_DEV=1).", status=503)
 
 
+def kiosk(request, token: str):
+    """v66: buyurtma kioski — zaldagi sensorli ekran. Havola paneldan beriladi (Savdo va xizmat → Kiosk)."""
+    from modules.pos.kiosk import kiosk_device
+    d = kiosk_device(token) if request.tenant.module_enabled("pos") else None
+    site = SiteSettings.get()
+    resp = render(request, "site/kiosk.html", {"device": d, "token": token, "site": site, "theme": site.theme, "tenant": request.tenant},
+                  status=200 if d else 404)
+    resp["X-Robots-Tag"] = "noindex"
+    resp["Referrer-Policy"] = "no-referrer"
+    return resp
+
+
+def admin_sw(request):
+    """v66: panel uchun service worker — internet uzilsa ham kassa ochiladi (ilova fayllari qurilmada saqlanadi)."""
+    sw = settings.BASE_DIR / "website" / "static" / "admin" / "sw.js"
+    body = sw.read_text(encoding="utf-8") if sw.exists() else "self.addEventListener('install', () => self.skipWaiting())"
+    resp = HttpResponse(body, content_type="application/javascript; charset=utf-8")
+    resp["Cache-Control"] = "no-cache"
+    resp["Service-Worker-Allowed"] = "/"
+    return resp
+
+
 def manifest(request):
     """PWA manifest — sayt/Mini App telefonga o'rnatiladi; keyin Capacitor ilova shu konfiguratsiyani oladi."""
     site = SiteSettings.get()

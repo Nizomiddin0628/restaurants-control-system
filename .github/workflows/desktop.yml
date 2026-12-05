@@ -1,0 +1,42 @@
+# v66: Windows kassa dasturi (desktop/) — GitHub o'zi yig'adi va «Releases»ga qo'yadi.
+# Doimiy yuklab olish havolasi (paneldagi «Kiosk va kassa dasturi» sahifasida):
+#   https://github.com/<owner>/<repo>/releases/latest/download/RestoPOS-Kassa-Setup.exe
+# desktop/ papkasi o'zgarsa yoki qo'lda (Actions → Kassa dasturi → Run workflow) ishga tushadi.
+# Yangi versiya chiqarish: desktop/package.json dagi "version" ni oshiring.
+name: Kassa dasturi (Windows)
+on:
+  push:
+    branches: [main]
+    paths: ["desktop/**", ".github/workflows/desktop.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Yig'ish
+        working-directory: desktop
+        run: |
+          npm ci --no-audit --no-fund
+          npx electron-builder --win nsis --x64 --publish never
+      - name: Versiya
+        id: v
+        shell: bash
+        run: echo "version=$(node -p "require('./desktop/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Releases'ga qo'yish
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: kassa-v${{ steps.v.outputs.version }}
+          name: RestoPOS Kassa ${{ steps.v.outputs.version }}
+          body: |
+            Windows kassa dasturi. O'rnatish: RestoPOS-Kassa-Setup.exe ni yuklab oling va ishga tushiring.
+            Birinchi ochilganda restoran manzilini kiriting (panel → Savdo va xizmat → Kiosk va kassa dasturi).
+          files: desktop/dist/RestoPOS-Kassa-Setup.exe
+          make_latest: true
+          overwrite_files: true

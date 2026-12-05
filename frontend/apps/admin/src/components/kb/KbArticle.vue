@@ -12,7 +12,7 @@ import StdBody from '@/components/training/StdBody.vue'
 import { fmtDate } from '@/components/training/upload'
 import { catColor } from '@/components/training/steps'
 
-const props = withDefaults(defineProps<{ a: any; space?: any; can: boolean; audText?: string; tab: 'rule' | 'who'; kind?: KbKind }>(), { kind: 'standards' })
+const props = withDefaults(defineProps<{ a: any; space?: any; can: boolean; audText?: string; tab: 'rule' | 'who'; kind?: KbKind; full?: boolean }>(), { kind: 'standards', full: false })
 const W = computed(() => KINDS[props.kind])
 const emit = defineEmits<{ (e: 'edit'): void; (e: 'changed'): void; (e: 'update:tab', v: 'rule' | 'who'): void }>()
 
@@ -60,7 +60,7 @@ async function publish() {
 </script>
 
 <template>
-  <article class="ka" :style="{ '--cc': catColor(a.category) }">
+  <article class="ka" :class="{ full }" :style="{ '--cc': catColor(a.category) }">
     <header class="kh">
       <div class="kc">
         <span class="sp">{{ space ? `${space.icon} ${space.name}` : "Bo'limsiz" }}</span>
@@ -116,6 +116,10 @@ async function publish() {
 
 <style scoped>
 .ka { --cc: var(--accent); display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+/* v66: standart ichida (butun sahifa) — o'qishga qulay kenglik, katta sarlavha */
+.ka.full { max-width: 58em; margin: 0 auto; width: 100%; gap: 18px; }
+.ka.full .kh h2 { font-size: var(--fs-3xl); letter-spacing: -.025em; }
+.ka.full .kh { padding-bottom: 18px; }
 .kh { display: flex; flex-direction: column; gap: 8px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
 .kc { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .sp { font-size: var(--fs-s); font-weight: 700; color: var(--ink-2); padding: 3px 10px; border-radius: 99px; background: var(--surface-2); border: 1px solid var(--line-2); }

@@ -19,6 +19,7 @@ from modules.catalog.models import Category, Product
 
 from . import control
 from .models import CashShift, EventKind, Order, OrderItem, OrderStatus, OrderType, PayMethod
+from .offline import SyncIn
 
 router = Router(tags=["pos"])
 
@@ -46,6 +47,7 @@ class OrderIn(Schema):
     discount: int = 0
     discount_reason: str = ""
     source: str = "pos"
+    client_id: str = ""             # v66: qurilma bergan yagona belgi (qayta yuborilsa ikki marta yozilmaydi)
 
 
 class PayIn(Schema):
@@ -172,8 +174,11 @@ def menu(request):
                  for p in c.products.filter(deleted_at__isnull=True, is_active=True)]
         if prods:
             cats.append({"id": c.id, "name": c.name, "products": prods})
+    from .kiosk import aggregators
     return {"categories": cats, "payment_methods": [{"code": m.value, "label": m.label} for m in PayMethod],
-            "order_types": [{"code": t.value, "label": t.label} for t in OrderType]}
+            "order_types": [{"code": t.value, "label": t.label} for t in OrderType],
+            "aggregators": aggregators(request.tenant), "discount_reason_required": control.conf(request.tenant)["discount_reason_required"],
+            "server_time": timezone.now().isoformat()}
 
 
 # ------------------------------------------------------------------ smena
@@ -337,13 +342,18 @@ def create_order(request, data: OrderIn):
         _guard(request, "pos.sell")
         if not data.items:
             raise HttpError(400, "Buyurtma bo'sh.")
+        cid = (data.client_id or "").strip()[:40] or None
+        if cid:
+            ex = Order.objects.filter(client_id=cid).first()
+            if ex:                       # javob yo'lda yo'qolgan va kassa qayta yuborgan — o'sha chek qaytadi
+                return ex
         shift = CashShift.objects.filter(closed_at__isnull=True, branch_id=data.branch_id).first() \
             or CashShift.objects.filter(closed_at__isnull=True).first()
         branch_id = data.branch_id or (shift.branch_id if shift else None) \
             or Branch.objects.filter(deleted_at__isnull=True, is_active=True).values_list("id", flat=True).first()
         o = Order(branch_id=branch_id, shift=shift, type=data.type, table_no=data.table_no,
                   customer_phone=data.customer_phone, customer_name=data.customer_name, note=data.note,
-                  cashier=request.auth, source=data.source)
+                  cashier=request.auth, source=data.source[:12] or "pos", client_id=cid)
         _manual_discount(request, o, data.discount, data.discount_reason)
         o.discount = max(0, data.discount)
         o.save()
@@ -356,11 +366,14 @@ def create_order(request, data: OrderIn):
 
 
 @router.get("/orders", response=list[OrderOut], auth=auth)
-def list_orders(request, status: Optional[str] = None, branch_id: Optional[int] = None, today: bool = False, limit: int = 100):
+def list_orders(request, status: Optional[str] = None, branch_id: Optional[int] = None, today: bool = False, limit: int = 100,
+                source: Optional[str] = None):
     _guard(request, "pos.sell")
     qs = Order.objects.prefetch_related("items").select_related("cashier")
     if status:
         qs = qs.filter(status=status)
+    if source:
+        qs = qs.filter(source__in=[x for x in source.split(",") if x])
     if branch_id:
         qs = qs.filter(branch_id=branch_id)
     if today:
@@ -463,3 +476,174 @@ def summary(request, branch_id: Optional[int] = None):
     return {"orders": n, "total": total, "avg_check": int(total / n) if n else 0, "cost": int(agg["cost"] or 0),
             "gross_profit": total - int(agg["cost"] or 0), "open_orders": Order.objects.filter(status=OrderStatus.OPEN).count(),
             "by_method": {r["payment_method"]: int(r["s"]) for r in qs.values("payment_method").annotate(s=Sum("total"))}}
+
+
+# ------------------------------------------------------------------ v66: internetsiz kassa
+@router.post("/offline/sync", auth=auth)
+def offline_sync(request, data: SyncIn):
+    """Internet yo'qligida kassada urilgan cheklar. Har chek alohida: biri xato bo'lsa, qolganlari yoziladi."""
+    import logging
+
+    from . import offline
+    _guard(request, "pos.sell")
+    res = []
+    for d in data.orders[:200]:
+        try:
+            res.append(offline.sync_one(request, d))
+        except Exception:
+            logging.getLogger(__name__).exception("oflayn chek yozilmadi")
+            res.append({"client_id": d.client_id, "local_no": d.local_no, "ok": False, "retry": True, "error": "Serverda xato — keyinroq qayta yuboriladi"})
+    return {"results": res, "synced": sum(1 for r in res if r.get("ok"))}
+
+
+# ------------------------------------------------------------------ v66: kiosk (rahbar boshqaradi)
+class KioskIn(Schema):
+    branch_id: int
+    name: str = ""
+
+
+class KioskPatch(Schema):
+    name: Optional[str] = None
+    is_active: Optional[bool] = None
+
+
+def _kiosk_guard(request):
+    require_module(request, "pos")
+    # kassir emas — filial/smena menejeri va egasi (pos.* ichida pos.view_all bor)
+    if not (request.auth.has_perm_code("pos.view_all") or request.auth.access_level() >= 60):
+        raise HttpError(403, "Kiosklarni faqat rahbar boshqaradi")
+
+
+@router.get("/kiosks", auth=auth)
+def kiosks(request):
+    from core.models import Device
+
+    from .kiosk import aggregators, kiosk_out
+    _kiosk_guard(request)
+    base = request.build_absolute_uri("/").rstrip("/")
+    rows = [kiosk_out(d, base) for d in Device.objects.select_related("branch").filter(kind="kiosk").order_by("-is_active", "branch__name", "name")]
+    today = Order.objects.filter(source="kiosk", created_at__date=timezone.localdate())
+    return {"kiosks": rows, "aggregators": aggregators(request.tenant),
+            "today": {"orders": today.count(), "paid": today.filter(status=OrderStatus.PAID).count(),
+                      "total": int(today.filter(status=OrderStatus.PAID).aggregate(s=Sum("total"))["s"] or 0),
+                      "waiting": today.filter(status=OrderStatus.OPEN).count()},
+            "branches": [{"id": b.id, "name": b.name} for b in Branch.objects.filter(deleted_at__isnull=True, is_active=True)],
+            "server_url": base,
+            "desktop_url": "https://github.com/Nizomiddin0628/restaurants-control-system/releases/latest/download/RestoPOS-Kassa-Setup.exe"}
+
+
+@router.post("/kiosks", auth=auth)
+def kiosk_create(request, data: KioskIn):
+    from core.models import Device
+
+    from .kiosk import kiosk_out
+    _kiosk_guard(request)
+    b = get_object_or_404(Branch, pk=data.branch_id, deleted_at__isnull=True)
+    n = Device.objects.filter(kind="kiosk", branch=b).count() + 1
+    d = Device.objects.create(branch=b, kind="kiosk", name=(data.name.strip() or f"Kiosk {n}")[:80])
+    record(request, "kiosk_create", d, after={"branch": b.name, "name": d.name})
+    return kiosk_out(d, request.build_absolute_uri("/").rstrip("/"))
+
+
+@router.patch("/kiosks/{kid}", auth=auth)
+def kiosk_update(request, kid: str, data: KioskPatch):
+    from core.models import Device
+
+    from .kiosk import kiosk_out
+    _kiosk_guard(request)
+    d = get_object_or_404(Device, pk=kid, kind="kiosk")
+    if data.name is not None and data.name.strip():
+        d.name = data.name.strip()[:80]
+    if data.is_active is not None:
+        d.is_active = data.is_active
+    d.save()
+    return kiosk_out(d, request.build_absolute_uri("/").rstrip("/"))
+
+
+@router.post("/kiosks/{kid}/token", auth=auth)
+def kiosk_new_token(request, kid: str):
+    """Havola boshqa joyga tarqalib ketgan bo'lsa — yangisi beriladi, eskisi ishlamay qoladi."""
+    import secrets
+
+    from core.models import Device
+
+    from .kiosk import kiosk_out
+    _kiosk_guard(request)
+    d = get_object_or_404(Device, pk=kid, kind="kiosk")
+    d.token = secrets.token_urlsafe(24)
+    d.save(update_fields=["token", "updated_at"])
+    record(request, "kiosk_token", d)
+    return kiosk_out(d, request.build_absolute_uri("/").rstrip("/"))
+
+
+@router.delete("/kiosks/{kid}", auth=auth)
+def kiosk_delete(request, kid: str):
+    from core.models import Device
+    _kiosk_guard(request)
+    d = get_object_or_404(Device, pk=kid, kind="kiosk")
+    record(request, "kiosk_delete", d, before={"name": d.name})
+    d.delete()
+    return {"ok": True}
+
+
+# ------------------------------------------------------------------ v66: kiosk ekrani (mehmon, kirishsiz — maxfiy havola bilan)
+class KioskItem(Schema):
+    product_id: int
+    qty: int = 1
+
+
+class KioskOrderIn(Schema):
+    items: list[KioskItem]
+    type: str = OrderType.TAKEAWAY
+    phone: str = ""
+    lang: str = "uz"
+
+
+def _kiosk(request, token: str):
+    from .kiosk import kiosk_device
+    require_module(request, "pos")
+    d = kiosk_device(token)
+    if d is None:
+        raise HttpError(404, "Kiosk o'chirilgan yoki havola eskirgan — rahbardan yangi havola so'rang")
+    return d
+
+
+@router.get("/kiosk/{token}/menu", auth=None)
+def kiosk_menu(request, token: str):
+    from modules.cms.models import SiteSettings
+
+    from .kiosk import menu_for_kiosk
+    d = _kiosk(request, token)
+    type(d).objects.filter(pk=d.pk).update(last_seen_at=timezone.now())
+    site = SiteSettings.get() if request.tenant.module_enabled("cms") else None
+    return {"restaurant": (site.title if site and site.title else request.tenant.name), "branch": d.branch.name, "kiosk": d.name,
+            "logo": site.logo.url if site and site.logo else None, "languages": (site.languages if site and site.languages else ["uz", "ru"]),
+            "categories": menu_for_kiosk(), "crm": request.tenant.module_enabled("crm")}
+
+
+@router.post("/kiosk/{token}/order", auth=None)
+def kiosk_order(request, token: str, data: KioskOrderIn):
+    """Mehmon buyurtmasi → kassada «to'lov kutmoqda». Narx bazadan olinadi (ekranga ishonilmaydi)."""
+    from core.ratelimit import hit
+    d = _kiosk(request, token)
+    if not hit(f"kiosk:{d.pk}", 30, 60):
+        raise HttpError(429, "Biroz kuting va qayta urinib ko'ring")
+    items = [i for i in data.items if i.qty > 0][:40]
+    if not items:
+        raise HttpError(400, "Savat bo'sh")
+    kind = data.type if data.type in (OrderType.DINE_IN, OrderType.TAKEAWAY) else OrderType.TAKEAWAY
+    phone = "".join(ch for ch in data.phone if ch.isdigit())
+    phone = ("+998" + phone[-9:]) if len(phone) >= 9 else ""
+    with transaction.atomic():
+        shift = CashShift.objects.filter(closed_at__isnull=True, branch_id=d.branch_id).first()
+        o = Order.objects.create(branch_id=d.branch_id, shift=shift, type=kind, source="kiosk", customer_phone=phone, note=f"Kiosk: {d.name}"[:200])
+        for it in items:
+            p = Product.objects.filter(pk=it.product_id, deleted_at__isnull=True, is_active=True).first()
+            if p is None or p.in_stop_list:
+                raise HttpError(400, "Taomlardan biri hozir tugagan — savatni yangilang")
+            OrderItem.objects.create(order=o, product=p, name=p.name.get("uz") or str(p), qty=min(it.qty, 20), price=p.price, cost=p.cost)
+        o.recalc()
+        o.save()
+        type(d).objects.filter(pk=d.pk).update(last_seen_at=timezone.now())
+        emit("pos.order_created", {"order_id": o.pk, "number": o.number, "total": o.total, "source": "kiosk", "_tenant": request.tenant}, tenant=request.tenant)
+    return {"ok": True, "number": o.number, "total": o.total, "type": kind}

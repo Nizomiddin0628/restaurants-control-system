@@ -62,7 +62,8 @@ function wordScore(q: string, w: string): number {
 // ------------------------------------------------------------------ sinonimlar (sahifa yo'li → so'zlar)
 const KEYS: Record<string, string> = {
   '/': 'bosh sahifa panel dashboard glavnaya главная панель статистика savdo bugun',
-  '/pos': 'kassa pos chek tolov sotuv buyurtma olish smena ochish yopish z hisobot naqd karta касса чек оплата продажа смена',
+  '/pos': 'kassa pos chek tolov sotuv buyurtma olish smena ochish yopish z hisobot naqd karta oflayn internetsiz касса чек оплата продажа смена офлайн',
+  '/kiosk': 'kiosk samoobsluzhivanie planshet sensor ekran exe dastur windows kassa dasturi yuklab olish printer chek printeri uzum tezkor yandex eats agregator киоск самообслуживание программа принтер',
   '/delivery': 'yetkazib berish dostavka kuryer call markaz telefon buyurtma operator доставка курьер колл центр заказ по телефону',
   '/courier': 'kuryer yetkazdim manzil курьер мои заказы',
   '/kds': 'oshxona ekrani oshpaz kds kitchen кухня экран повар',
@@ -166,9 +167,11 @@ const DEEP: { route: string; parent: string; title: string; kind: HitKind; keys:
   { route: '/modules', parent: '/modules', title: 'Modulni yoqish yoki o\'chirish', kind: 'setting', keys: 'modul yoqish ochirish включить модуль' },
   { route: '/security?tab=logins', parent: '/security', title: 'Kirish tarixi', kind: 'tab', keys: 'kim kirdi qachon qurilma входы' },
   // hali yo'q imkoniyatlar — ochiq aytamiz va so'rov qoldirish joyiga olib boramiz
-  { route: '/support', parent: '/support', title: "Chek printeri — hali yo'q, so'rov qoldiring", kind: 'setting', keys: 'printer chek printeri pechat termo принтер печать чека' },
+  { route: '/kiosk', parent: '/kiosk', title: "Chek printeri — Windows kassa dasturi orqali (oynasiz)", kind: 'setting', keys: 'printer chek printeri pechat termo принтер печать чека' },
+  { route: '/kiosk', parent: '/kiosk', title: 'Windows kassa dasturini yuklab olish', kind: 'setting', keys: 'exe dastur windows yuklab olish ornatish программа скачать установить' },
+  { route: '/kiosk', parent: '/kiosk', title: 'Uzum Tezkor va Yandex Eats komissiyasi', kind: 'setting', keys: 'uzum tezkor yandex eats agregator komissiya express24 wolt агрегатор комиссия' },
   { route: '/support', parent: '/support', title: "Fiskal chek (onlayn-kassa) — hali yo'q, so'rov qoldiring", kind: 'setting', keys: 'fiskal soliq ofd onlayn kassa kkm фискальный чек офд' },
-  { route: '/support', parent: '/support', title: "Oflayn kassa va buyurtma kioski — rejada", kind: 'setting', keys: 'oflayn internetsiz kiosk terminal офлайн киоск самообслуживание' },
+  { route: '/pos', parent: '/pos', title: "Internet uzilsa — kassa ishlashda davom etadi", kind: 'setting', keys: 'oflayn internetsiz internet yoq uzildi офлайн без интернета' },
 ]
 
 /** Menyu bo'limlaridan (ruxsat va modullar bo'yicha) qidiruv indeksi */
