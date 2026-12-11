@@ -16,7 +16,7 @@ withDefaults(defineProps<{ title?: string; subtitle?: string; padded?: boolean; 
 .ui-card.pad { padding: var(--space-5) var(--space-5); }
 .ui-card:not(.pad) > .hd { padding: var(--space-4) var(--space-5) 0; }
 @media (max-width: 600px) { .ui-card.pad { padding: var(--space-4); } .ui-card:not(.pad) > .hd { padding: var(--space-4) var(--space-4) 0; } }
-.ui-card.inv { background: linear-gradient(135deg, #0B1630, #0E2350); color: #EAF1FF; border-color: transparent; }
+.ui-card.inv { background: #0E1A33; color: #EAF1FF; border-color: transparent; }
 .hd { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .t { margin: 0; font-size: var(--fs-l); font-weight: 700; letter-spacing: -.01em; }
 .s { margin: 4px 0 0; font-size: var(--fs-s); color: var(--muted); }

@@ -438,11 +438,11 @@ const hourPts = computed(() => hourly.value.map((h: any) => ({ label: `${String(
 .eyebrow { display: inline-flex; align-items: center; gap: 8px; font: 600 11px var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
 .live { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); } .live.on { background: var(--ok); animation: ping 2s infinite; }
 .hi h1 { margin: 8px 0 6px; font: 600 clamp(24px, 2.4vw, 32px)/1.1 var(--font-brand); letter-spacing: -.03em; }
-.grad { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.grad { color: inherit; }
 .hi p { margin: 0; color: var(--ink-2); font-size: var(--fs-b); }
 .seg { position: relative; display: inline-flex; gap: 2px; padding: 4px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-s); max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 .seg::-webkit-scrollbar { display: none; }
-.seg .pill { position: absolute; top: 4px; bottom: 4px; left: 0; border-radius: 10px; background: var(--grad); box-shadow: 0 8px 18px -8px var(--accent); transition: transform .5s cubic-bezier(.2,.8,.2,1), width .5s cubic-bezier(.2,.8,.2,1); }
+.seg .pill { position: absolute; top: 4px; bottom: 4px; left: 0; border-radius: 10px; background: var(--grad); transition: transform .5s cubic-bezier(.2,.8,.2,1), width .5s cubic-bezier(.2,.8,.2,1); }
 .seg button { position: relative; z-index: 1; border: 0; background: transparent; padding: 0 14px; min-height: 34px; border-radius: 10px; font: inherit; font-weight: 700; font-size: var(--fs-s); color: var(--muted); cursor: pointer; white-space: nowrap; transition: color .3s; }
 .seg button:hover { color: var(--ink); } .seg button.on { color: #fff; }
 .tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: -6px; } .sp { flex: 1; }
