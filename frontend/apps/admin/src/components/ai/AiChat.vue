@@ -220,10 +220,10 @@ const lifted = computed(() => route.path.startsWith('/tasks'))     // telefonda 
 
 <style scoped>
 .aic-fab { position: fixed; right: 20px; bottom: 20px; z-index: 45; width: 56px; height: 56px; border-radius: 18px; border: 0; cursor: pointer; color: #fff;
-  background: linear-gradient(135deg, #7C3AED, #0891B2); box-shadow: 0 12px 28px -8px rgba(124, 58, 237, .55); display: grid; place-items: center; transition: transform .15s; }
+  background: var(--accent); box-shadow: var(--shadow); display: grid; place-items: center; transition: transform .15s; }
 .aic-fab:hover { transform: translateY(-2px) scale(1.03); } .aic-fab.on { border-radius: 50%; }
 .aic-cnt { position: absolute; top: -4px; right: -4px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; background: var(--danger); color: #fff; font-size: 12px; font-weight: 800; display: grid; place-items: center; border: 2px solid var(--surface); }
-.aic-act { align-self: stretch; border: 1.5px solid #7C3AED; background: color-mix(in srgb, #7C3AED 7%, var(--surface)); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.aic-act { align-self: stretch; border: 1.5px solid var(--accent); background: var(--accent-tint); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
 .aic-act.wait { border-style: dashed; border-color: var(--line); background: var(--surface); }
 .aic-act p { margin: 0; } .aic-act small { color: var(--muted); font-size: 12px; }
 .aic-act-b { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -234,24 +234,24 @@ const lifted = computed(() => route.path.startsWith('/tasks'))     // telefonda 
 .aic { position: fixed; right: 20px; bottom: 88px; z-index: 46; width: min(400px, calc(100vw - 40px)); height: min(600px, calc(var(--vh100) - 120px)); display: flex; flex-direction: column;
   background: var(--surface); border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 24px 60px -12px rgba(0, 0, 0, .35); overflow: hidden; animation: aic-in .16s ease-out; }
 @keyframes aic-in { from { transform: translateY(10px); opacity: 0; } }
-.aic-hd { display: flex; align-items: center; gap: 8px; padding: 12px 12px 12px 14px; color: #fff; background: linear-gradient(135deg, #7C3AED, #0891B2); flex-shrink: 0; }
+.aic-hd { display: flex; align-items: center; gap: 8px; padding: 12px 12px 12px 14px; color: #fff; background: var(--accent); flex-shrink: 0; }
 .aic-av { width: 34px; height: 34px; border-radius: 11px; background: rgba(255, 255, 255, .2); display: grid; place-items: center; flex-shrink: 0; }
 .aic-t { flex: 1; min-width: 0; display: flex; flex-direction: column; } .aic-t b { font-size: var(--fs-b); } .aic-t small { opacity: .85; font-size: var(--fs-xs); }
 .aic-ib { width: 34px; height: 34px; border-radius: 10px; border: 0; background: rgba(255, 255, 255, .14); color: #fff; cursor: pointer; display: grid; place-items: center; flex-shrink: 0; }
 .aic-ib:hover:not(:disabled) { background: rgba(255, 255, 255, .26); } .aic-ib:disabled { opacity: .45; cursor: default; }
-.aic-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 12px; display: flex; flex-direction: column; gap: 10px; background: color-mix(in srgb, #7C3AED 3%, var(--surface-2)); }
+.aic-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 12px; display: flex; flex-direction: column; gap: 10px; background: color-mix(in srgb, var(--accent) 3%, var(--surface-2)); }
 .aic-note { font-size: var(--fs-xs); padding: 8px 10px; border-radius: 10px; background: var(--warn-tint); } .aic-note a { color: var(--accent); font-weight: 700; }
 .aic-empty p { margin: 0 0 10px; font-size: var(--fs-s); color: var(--ink-2); }
 .aic-sug { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 .aic-sug button { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 12px; padding: 7px 11px; font: inherit; font-size: var(--fs-s); cursor: pointer; text-align: left; }
-.aic-sug button:hover { border-color: #7C3AED; color: #7C3AED; }
+.aic-sug button:hover { border-color: var(--accent); color: var(--accent); }
 .aic-m { display: flex; flex-direction: column; max-width: 88%; } .aic-m small { font-size: 10px; color: var(--muted); margin-top: 2px; padding: 0 4px; }
 .aic-m.user { align-self: flex-end; align-items: flex-end; } .aic-m.ai { align-self: flex-start; }
 .aic-b { padding: 9px 12px; border-radius: 16px; font-size: 14px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
-.aic-m.user .aic-b { background: linear-gradient(135deg, #7C3AED, #6D28D9); color: #fff; border-bottom-right-radius: 4px; }
+.aic-m.user .aic-b { background: var(--accent); color: #fff; border-bottom-right-radius: 4px; }
 .aic-m.ai .aic-b { background: var(--surface); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
 .aic-m.err .aic-b { border-color: color-mix(in srgb, var(--danger) 40%, var(--line)); }
-.aic-typing { display: flex; gap: 4px; padding: 12px 14px; } .aic-typing i { width: 7px; height: 7px; border-radius: 50%; background: #7C3AED; animation: aic-d 1s infinite ease-in-out; }
+.aic-typing { display: flex; gap: 4px; padding: 12px 14px; } .aic-typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); animation: aic-d 1s infinite ease-in-out; }
 .aic-typing i:nth-child(2) { animation-delay: .15s; } .aic-typing i:nth-child(3) { animation-delay: .3s; }
 @keyframes aic-d { 50% { transform: translateY(-4px); opacity: .5; } }
 .aic-hint { margin: 0; padding: 7px 12px; font-size: var(--fs-xs); color: var(--ink-2); background: var(--surface-2); border-top: 1px solid var(--line); flex-shrink: 0; }
@@ -261,7 +261,7 @@ const lifted = computed(() => route.path.startsWith('/tasks'))     // telefonda 
 .aic-mic { background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); }
 .aic-mic.rec { background: var(--danger); color: #fff; border-color: transparent; animation: aic-p .8s infinite alternate; width: auto; padding: 0 10px; display: flex; gap: 4px; align-items: center; }
 .aic-mic.wait { opacity: .6; } .aic-sec { font-size: 12px; font-weight: 800; }
-.aic-send { background: #7C3AED; color: #fff; }
+.aic-send { background: var(--accent); color: #fff; }
 .aic-stop { background: var(--danger); } .aic-ok { background: #16A34A; }
 .aic-mic.cancel { background: var(--danger-tint); color: var(--danger); border-color: color-mix(in srgb, var(--danger) 35%, transparent); }
 .aic-recbar { flex: 1; min-width: 0; min-height: 42px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); font-size: 14px; }
@@ -269,10 +269,10 @@ const lifted = computed(() => route.path.startsWith('/tasks'))     // telefonda 
 .aic-rdot { width: 10px; height: 10px; border-radius: 50%; background: var(--danger); animation: aic-p .8s infinite alternate; }
 .aic-modes { display: flex; align-items: center; gap: 6px; padding: 8px 10px 0; background: var(--surface); flex-shrink: 0; flex-wrap: wrap; }
 .aic-modes button { border: 1px solid var(--line); background: var(--surface-2); color: var(--ink-2); border-radius: 999px; padding: 5px 11px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
-.aic-modes button.on { background: #7C3AED; border-color: #7C3AED; color: #fff; } .aic-modes button.on.web { background: #0891B2; border-color: #0891B2; }
+.aic-modes button.on { background: var(--accent); border-color: var(--accent); color: #fff; } .aic-modes button.on.web { background: #0891B2; border-color: #0891B2; }
 .aic-modes small { color: var(--muted); font-size: 11px; margin-left: auto; }
 .aic-b :deep(a) { color: #0891B2; font-weight: 600; word-break: break-all; } .aic-sq { width: 14px; height: 14px; border-radius: 3px; background: #fff; }
-.aic-b.live::after { content: '▍'; animation: aic-bl 1s steps(2) infinite; color: #7C3AED; } @keyframes aic-bl { 50% { opacity: 0; } }
+.aic-b.live::after { content: '▍'; animation: aic-bl 1s steps(2) infinite; color: var(--accent); } @keyframes aic-bl { 50% { opacity: 0; } }
 .aic-chart { display: block; margin-top: 6px; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: #fff; max-width: 100%; }
 .aic-chart img { display: block; width: 100%; height: auto; }
 .aic-m.ai:has(.aic-chart) { max-width: 96%; } .aic-send:disabled, .aic-mic:disabled { opacity: .45; cursor: default; }

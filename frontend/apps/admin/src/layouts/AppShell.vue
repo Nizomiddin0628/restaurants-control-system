@@ -321,7 +321,6 @@ onBeforeUnmount(() => { clearInterval(joinTimer); clearInterval(badgeTimer); mqT
 .side { --ease: cubic-bezier(.2,.8,.2,1); width: var(--sidebar-w); flex-shrink: 0; position: sticky; top: 0; height: var(--vh100); display: flex; flex-direction: column; gap: 8px; padding: 14px 12px 12px;
   background: color-mix(in srgb, var(--surface) 92%, var(--bg)); border-right: 1px solid var(--line); isolation: isolate; }
 .shell.anim .side { transition: width .3s var(--ease), padding .3s var(--ease); }
-.side::before { content: ''; position: absolute; inset: 0 0 auto; height: 260px; z-index: -1; pointer-events: none; background: radial-gradient(90% 70% at 0% 0%, var(--glow), transparent 70%); }
 .brandrow { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .brandrow > :first-child { flex: 1; min-width: 0; }
 .railbtn { flex-shrink: 0; width: 30px; height: 30px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); display: grid; place-items: center; cursor: pointer; transition: color .2s, border-color .2s, transform .3s var(--ease); }
@@ -375,7 +374,7 @@ onBeforeUnmount(() => { clearInterval(joinTimer); clearInterval(badgeTimer); mqT
 .kid :deep(svg) { flex-shrink: 0; color: var(--muted); transition: color .2s; }
 .kid .lbl { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kid:hover { background: var(--surface-2); color: var(--ink); } .kid:hover :deep(svg) { color: var(--sc, var(--accent)); }
-.kid.on { background: var(--grad); color: #fff; font-weight: 700; box-shadow: 0 10px 22px -12px var(--accent); }
+.kid.on { background: var(--accent); color: #fff; font-weight: 700; }
 .kid.on :deep(svg) { color: #fff; }
 .kid.on::before { content: ''; position: absolute; left: -12px; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
 .kid.flat { min-height: 46px; } .kid.flat .lbl { display: flex; flex-direction: column; line-height: 1.25; } .kid.flat small { font-size: 11px; color: var(--muted); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -424,7 +423,6 @@ onBeforeUnmount(() => { clearInterval(joinTimer); clearInterval(badgeTimer); mqT
 .crumb:hover { color: var(--accent); }
 .link.jn { border-color: color-mix(in srgb, var(--danger) 40%, var(--line)); color: var(--danger); background: var(--danger-tint); }
 .main { flex: 1; min-width: 0; display: flex; flex-direction: column; position: relative; isolation: isolate; }
-.main::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 520px; z-index: -1; pointer-events: none; background: radial-gradient(55% 80% at 88% 0%, var(--glow), transparent 70%), radial-gradient(40% 60% at 20% 0%, color-mix(in srgb, var(--accent-2) 6%, transparent), transparent 70%); }
 .link.off { gap: 7px; color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, var(--line)); background: color-mix(in srgb, var(--danger) 8%, var(--surface)); }
 .link.off i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: offp 1.6s ease-in-out infinite; }
 .link.off b { min-width: 1.6em; padding: 0 .4em; border-radius: 99px; background: var(--danger); color: #fff; text-align: center; }

@@ -15,9 +15,8 @@
   /* grafik ranglari — holat = rang + yozuv */
   --chart-new: #7C3AED; --chart-active: #EA580C; --chart-review: #2563EB; --chart-done: #059669; --chart-cancel: #94A3B8;
   --chart-bar: #2563EB; --chart-grid: #DCE4F0;
-  --grad: linear-gradient(100deg, #2563EB 0%, #0891B2 100%);
-  --ai: linear-gradient(135deg, #EC4899, #8B5CF6 55%, #6366F1);
-  --glow: rgba(37, 99, 235, .12);
+  --grad: var(--accent); /* v69: gradient olib tashlandi — bir xil, tekis rang */
+  --glow: transparent;
 
   /* shakl va o'lchov */
   --radius-s: 8px; --radius: 12px; --radius-l: 18px; --radius-xl: 24px;
@@ -29,8 +28,8 @@
   --font-brand: 'Unbounded', var(--font);
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
   --shadow-s: 0 1px 2px rgba(15, 30, 60, .05), 0 2px 8px -4px rgba(15, 30, 60, .08);
-  --shadow: 0 1px 2px rgba(15, 30, 60, .05), 0 12px 32px -16px rgba(20, 50, 110, .22);
-  --shadow-l: 0 1px 2px rgba(15, 30, 60, .05), 0 26px 54px -28px rgba(20, 50, 110, .32);
+  --shadow: 0 1px 2px rgba(15, 23, 42, .06), 0 4px 12px -6px rgba(15, 23, 42, .12);
+  --shadow-l: 0 1px 2px rgba(15, 23, 42, .06), 0 12px 28px -12px rgba(15, 23, 42, .18);
   color-scheme: light;
 }
 
@@ -46,8 +45,8 @@
   --series-1: #3D8BFF; --series-2: #22D3EE; --series-3: #34D399; --series-4: #A78BFA;
   --chart-new: #A78BFA; --chart-active: #FB923C; --chart-review: #3D8BFF; --chart-done: #34D399; --chart-cancel: #64748B;
   --chart-bar: #3D8BFF; --chart-grid: #1D2B47;
-  --grad: linear-gradient(100deg, #3D8BFF 0%, #22D3EE 100%);
-  --glow: rgba(61, 139, 255, .18);
+  --grad: var(--accent);
+  --glow: transparent;
   --shadow-s: 0 1px 2px rgba(0, 0, 0, .4);
   --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 16px 40px -22px rgba(0, 0, 0, .8);
   --shadow-l: 0 1px 2px rgba(0, 0, 0, .4), 0 30px 60px -30px rgba(0, 0, 0, .85);
@@ -65,8 +64,8 @@
   --series-1: #3D8BFF; --series-2: #22D3EE; --series-3: #34D399; --series-4: #A78BFA;
   --chart-new: #A78BFA; --chart-active: #FB923C; --chart-review: #3D8BFF; --chart-done: #34D399; --chart-cancel: #64748B;
   --chart-bar: #3D8BFF; --chart-grid: #1D2B47;
-  --grad: linear-gradient(100deg, #3D8BFF 0%, #22D3EE 100%);
-  --glow: rgba(61, 139, 255, .18);
+  --grad: var(--accent);
+  --glow: transparent;
   --shadow-s: 0 1px 2px rgba(0, 0, 0, .4);
   --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 16px 40px -22px rgba(0, 0, 0, .8);
   --shadow-l: 0 1px 2px rgba(0, 0, 0, .4), 0 30px 60px -30px rgba(0, 0, 0, .85);
