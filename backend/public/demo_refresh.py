@@ -9,6 +9,7 @@ Faqat demo restoranlarda ishlaydi (namuna, lazzat yoki settings["demo"] = True).
   • Taomnoma: bo'sh (taomsiz) takroriy kategoriyalar yashiriladi — «Bu kategoriyada taom yo'q» ko'rinmaydi.
   • Ombor: to'langan demo cheklar uchun tex-karta bo'yicha «savdo» sarfi yoziladi (qoldiq o'zgarmaydi) —
     «Eng ko'p sarflangan xomashyo» vidjeti bo'sh turmaydi. Qayta ishga tushirilsa takrorlamaydi.
+  • Bozorlik (v70): o'tgan kunlarning kechki qoldiq hisobi uzilib qolmaydi (oxirgi 6 kun).
 Ishga tushirish: python manage.py refresh_demo   (install.sh har yangilanishda chaqiradi)
 """
 from __future__ import annotations
@@ -36,7 +37,7 @@ def refresh(tenant, *, now=None, seed: int = 7) -> dict:
     """Bitta restoran (sxema allaqachon tanlangan bo'lishi shart). Natija: nima o'zgargani."""
     now = now or timezone.now()
     rnd = random.Random(seed)
-    out = {"orders": 0, "tables": 0, "reservations": 0, "usage": 0, "categories": 0, "checklists": 0}
+    out = {"orders": 0, "tables": 0, "reservations": 0, "usage": 0, "categories": 0, "checklists": 0, "leftovers": 0}
     mods = set(tenant.enabled_modules or [])
     with transaction.atomic():
         if "pos" in mods:
@@ -52,7 +53,20 @@ def refresh(tenant, *, now=None, seed: int = 7) -> dict:
         if "tasks" in mods:                       # chek-listlar: o'tgan kunlar bo'sh qolmasin
             from public.demo_fill import simulate_checklists
             out["checklists"] = simulate_checklists(now)
+        if "inventory" in mods and "procurement" in mods:   # v70: qoldiq hisobi kunlar bo'yicha uzilmasin
+            out["leftovers"] = _leftovers(tenant)
     return out
+
+
+def _leftovers(tenant) -> int:
+    """O'tgan kunlarning kechki qoldiq hisobi bo'lmasa — yoziladi (ombor o'zgarmaydi). Bugungisini jonli demo kechqurun yozadi.
+    Hech qachon to'ldirilmagan restoranga tegmaydi (bu demo_fill «leftovers» qadamining ishi)."""
+    from modules.procurement import demo_leftovers
+    from modules.procurement.models import LeftoverCount
+    if not LeftoverCount.objects.exists():
+        return 0
+    rnd = random.Random(timezone.localdate().toordinal())
+    return demo_leftovers.history(rnd, days=6, tenant=tenant)
 
 
 def _orders(now, rnd) -> int:

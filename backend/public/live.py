@@ -12,7 +12,8 @@ Har 5 daqiqada (serverdagi `ai_tick` timer) oxirgi holatdan hozirgacha bo'lgan b
   • loyihalar: muddati o'tgan vazifalarning ko'pi bajariladi;
   • yetkazib berish: taxtadagi buyurtmalar bosqichma-bosqich siljiydi, kuryerlar navbati; mehmonlar fikri: har kuni yangi baholar,
     eski shikoyatlar yopiladi; kirish tarixi; chek-listlar (soatiga), haftalik audit; aktivlarda ta'mir arizalari;
-  • smena: tanaffuslar, kelmaganlik sababi, har kuni 15:20 da smena almashuvi va 23:10 da kunni yopish dalolati.
+  • smena: tanaffuslar, kelmaganlik sababi, har kuni 15:20 da smena almashuvi va 23:10 da kunni yopish dalolati;
+  • bozorlik (v70): har kuni 22:40 dan keyin oshxona kechki qoldiqni yozadi — «Ertangi ro'yxat» shundan hisoblanadi.
 Faqat `tenant.settings["demo_live"] = True` bo'lgan restoranlarda ishlaydi (haqiqiy mijozlarga hech qachon tegmaydi).
 Yoqish: python manage.py demo_live --slug namuna --on   (deploy/install.sh har o'rnatishda namuna uchun yoqadi)
 """
@@ -98,7 +99,7 @@ def _run(t, now: datetime) -> dict:
         _daily_work(t, now, rnd)
         _learning(t, now, rnd)
     for name, fn in (("delivery", _delivery), ("guest", _guest), ("logins", _logins), ("control", _control), ("repairs", _repairs), ("shift", _smena),
-                     ("losses", _losses), ("acks", _acks), ("kiosk", _kiosk), ("production", _production)):
+                     ("losses", _losses), ("acks", _acks), ("kiosk", _kiosk), ("production", _production), ("leftovers", _leftovers)):
         try:                                             # har biri alohida: bittasi xato bersa, qolganlari va savdo saqlanadi
             with transaction.atomic():
                 r = fn(t, start, now, rnd)
@@ -826,4 +827,20 @@ def _acks(t, start: datetime, now: datetime, rnd) -> int:
                 n += 1
             if n >= 25:
                 return n
+    return n
+
+
+def _leftovers(t, start: datetime, now: datetime, rnd) -> int:
+    """v70: tugagan har kun uchun kechki qoldiq hisobi (ombordagi qoldiq bilan bir xil). Faqat demo_fill to'ldirgan bo'lsa."""
+    if not (t.module_enabled("inventory") and t.module_enabled("procurement")):
+        return 0
+    from modules.procurement import demo_leftovers
+    from modules.procurement.models import LeftoverCount
+    if not LeftoverCount.objects.exists():
+        return 0
+    n, day = 0, max(start.date(), now.date() - timedelta(days=6))
+    while day <= now.date():
+        if day < now.date() or now >= _at(day, 22, 40):
+            n += 1 if demo_leftovers.count_day(day, rnd, t, exact=True) else 0
+        day += timedelta(days=1)
     return n

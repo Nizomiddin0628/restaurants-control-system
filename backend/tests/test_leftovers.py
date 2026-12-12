@@ -84,3 +84,32 @@ def test_round_buy():
     assert round_buy(0, "kg") == 0 and round_buy(-2, "kg") == 0
     assert round_buy(0.23, "kg") == 0.3 and round_buy(1.2, "kg") == 1.5 and round_buy(2.5, "l") == 2.5
     assert round_buy(3.1, "dona") == 4
+
+
+@pytest.mark.django_db
+def test_demo_leftovers_fill_is_idempotent(api, lo, tenant):
+    """Demo: 7 kechki hisob (6 tasi tarix, bugungisi omborni tenglaydi), takror chaqirilsa hech narsa qo'shilmaydi;
+    jonli demo hisobi (exact) ombor qoldig'ini o'zgartirmaydi."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+    with schema_context("lazzat"):
+        from modules.inventory.models import Ingredient
+        from modules.procurement import demo_leftovers
+        from modules.procurement.models import DishNorm, LeftoverCount
+        DishNorm.objects.create(product_id=lo["product"], portions=100)
+        r = demo_leftovers.fill(tenant)
+        assert r["history"] == 6 and r["today"] >= 2
+        assert LeftoverCount.objects.count() == 7
+        rice = Ingredient.objects.get(pk=lo["rice"])
+        assert rice.stock <= Decimal("15") * Decimal("1.6")          # qoldiq ertangi ehtiyojning bir qismi
+        again = demo_leftovers.fill(tenant)
+        assert again == {"norms": 0, "history": 0, "today": 0} and LeftoverCount.objects.count() == 7
+        LeftoverCount.objects.filter(date=timezone.localdate()).delete()
+        before = Ingredient.objects.get(pk=lo["rice"]).stock
+        import random
+        assert demo_leftovers.count_day(timezone.localdate(), random.Random(1), tenant, exact=True) >= 2
+        assert Ingredient.objects.get(pk=lo["rice"]).stock == before
+        assert LeftoverCount.objects.filter(date=timezone.localdate() - timedelta(days=6)).exists()
+    t = api.get("/api/v1/procurement/tomorrow").json()
+    assert t["counted_today"] is True and any(ln["buy"] > 0 for ln in t["lines"])

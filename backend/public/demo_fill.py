@@ -22,6 +22,7 @@ Qadamlar:
   support   — platforma yordamiga murojaatlar (yopilgan, jarayonda, javob kutilmoqda) va yozishmalar
   tasks     — rahbar kuzatadigan vazifalar («Mening vazifalarim») va eski bajarilganlar arxivi
   site      — restoran saytiga «Biz haqimizda» bo'limi (tarix, zal, ish vaqti)
+  leftovers — v70: bozorlik — taomlarning odatdagi kunlik miqdori va oxirgi 7 kechki qoldiq hisobi («Ertangi ro'yxat» to'la chiqadi)
 """
 from __future__ import annotations
 
@@ -682,8 +683,21 @@ def _production(tenant) -> int:
         return demo_v67.fill(tenant)
 
 
+def _leftovers(tenant) -> int:
+    """v70: bozorlik — taomlarning odatdagi kunlik miqdori, oxirgi 7 kechki qoldiq hisobi (bugungisi ham)."""
+    mods = set(tenant.enabled_modules or [])
+    if "inventory" not in mods or "procurement" not in mods:
+        return 0
+    from django.db import transaction
+
+    from modules.procurement import demo_leftovers
+    with transaction.atomic():
+        r = demo_leftovers.fill(tenant)
+    return r["norms"] + r["history"] + (1 if r["today"] else 0)
+
+
 STEPS = ("standards", "audit", "support", "tasks", "site", "kb", "audits", "checklists", "assets", "guest", "logins", "delivery", "shift", "losses",
-         "values", "alerts", "fix65", "kiosk", "production")
+         "values", "alerts", "fix65", "kiosk", "production", "leftovers")
 
 
 def fill(tenant, *, seed: int = 11, steps: tuple = STEPS) -> dict:
@@ -734,6 +748,8 @@ def fill(tenant, *, seed: int = 11, steps: tuple = STEPS) -> dict:
             out[step] = _kiosk(tenant)
         elif step == "production":
             out[step] = _production(tenant)
+        elif step == "leftovers":
+            out[step] = _leftovers(tenant)
         done[step] = True
         # har qadamdan keyin darhol belgilanadi — keyingi qadamda xato bo'lsa ham bajarilgani takrorlanmaydi
         settings = dict(tenant.settings or {})
