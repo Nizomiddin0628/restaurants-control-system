@@ -80,7 +80,7 @@ const nextLesson = computed(() => c.value?.lessons.find((l: any) => !l.done && !
 
 <style scoped>
 .cv { display: flex; flex-direction: column; gap: 14px; max-width: 820px; width: 100%; margin: 0 auto; }
-.hero { border-radius: 22px; padding: 26px; color: #fff; background: linear-gradient(135deg, #3a2f22, #8a6d3b) center / cover no-repeat; display: flex; flex-direction: column; gap: 10px; min-height: 280px; justify-content: flex-end; box-shadow: 0 18px 40px -24px rgba(0, 0, 0, .5); }
+.hero { border-radius: 22px; padding: 26px; color: #fff; background: #5a4630 center / cover no-repeat; display: flex; flex-direction: column; gap: 10px; min-height: 280px; justify-content: flex-end; box-shadow: 0 18px 40px -24px rgba(0, 0, 0, .5); }
 .go-btn { align-self: flex-start; border: 0; border-radius: 14px; padding: 12px 18px; background: #fff; color: #111; font: inherit; font-weight: 800; cursor: pointer; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .go-btn:hover { background: var(--brand); color: var(--brand-ink); }
 .lthumb { width: 104px; aspect-ratio: 16 / 9; border-radius: 10px; background: var(--surface-3) center / cover; flex-shrink: 0; display: grid; place-items: center; }

@@ -2,8 +2,13 @@
 Testlar uchun tenant fixture'lari. django-tenants: test bazasi yaratiladi, public migratsiya, so'ng tenant sxemasi.
 Talab: ishlaydigan PostgreSQL (docker compose up db).
 """
+import os
+
 import pytest
 from django_tenants.utils import schema_context
+
+# v73: webhook'da standart sir yo'q — testlar uchun .env'dagidek aniq sir beriladi
+os.environ.setdefault("TELEGRAM_WEBHOOK_SECRET", "restopos")
 
 
 @pytest.fixture(scope="session")

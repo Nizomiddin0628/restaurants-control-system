@@ -74,11 +74,11 @@ h3 { margin: 0; font-size: var(--fs-b); font-weight: 800; letter-spacing: -.01em
 .rank li:last-child { border-bottom: 0; }
 .n { width: 22px; height: 22px; border-radius: 7px; background: color-mix(in srgb, var(--sc) 10%, var(--surface-2)); display: grid; place-items: center; font-size: 11px; font-weight: 800; color: var(--muted); }
 .t { display: flex; flex-direction: column; min-width: 0; } .t b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; } .t small { color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bar { height: 8px; background: var(--surface-3); border-radius: 99px; overflow: hidden; } .bar i { display: block; height: 100%; background: linear-gradient(90deg, color-mix(in srgb, var(--sc) 55%, transparent), var(--sc)); border-radius: 99px; }
+.bar { height: 8px; background: var(--surface-3); border-radius: 99px; overflow: hidden; } .bar i { display: block; height: 100%; background: var(--sc); border-radius: 99px; }
 .v { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.list li { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 9px 10px; border-radius: 10px; font-size: var(--fs-s); border-left: 3px solid transparent; }
+.list li { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 9px 10px; border-radius: 10px; font-size: var(--fs-s); border: 1px solid transparent; }
 .list li:nth-child(odd) { background: var(--surface-2); }
-.list li.bad { border-left-color: var(--danger); } .list li.warn { border-left-color: #F59E0B; } .list li.ok { border-left-color: var(--ok); }
+.list li.bad { border-color: color-mix(in srgb, var(--danger) 45%, var(--line)); } .list li.warn { border-color: color-mix(in srgb, #F59E0B 45%, var(--line)); } .list li.ok { border-color: color-mix(in srgb, var(--ok) 45%, var(--line)); }
 .list li.bad .r b { color: var(--danger); }
 .r { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex-shrink: 0; } .r b { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .bd { font-style: normal; font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 99px; background: var(--surface-3); color: var(--ink-2); white-space: nowrap; }

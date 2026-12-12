@@ -45,6 +45,12 @@ def _row(at, kind, group, label, amount, method="", note="", route="") -> dict:
             "method": method, "method_label": METHOD.get(method, method), "amount": int(amount), "note": note, "route": route}
 
 
+def _stamp(x):
+    """Yozuv o'sha kuni kiritilgan bo'lsa — aniq vaqti, aks holda (o'tgan sanaga yozilgan) — faqat sanasi.
+    v73: kun mahalliy vaqt bo'yicha solishtiriladi (ilgari UTC bo'yicha edi — yarim tundan 05:00 gacha kiritilgan yozuv 23:59 bo'lib ko'rinardi)."""
+    return x.created_at if timezone.localtime(x.created_at).date() == x.date else x.date
+
+
 # ------------------------------------------------------------------ kassa kitobi
 def cashbook(start: date, end: date, branch_id=None, *, tenant=None) -> dict:
     on = _on(tenant)
@@ -75,20 +81,20 @@ def cashbook(start: date, end: date, branch_id=None, *, tenant=None) -> dict:
     if branch_id:
         eq = eq.filter(branch_id=branch_id)
     for x in eq:
-        rows.append(_row(x.created_at if x.created_at.date() == x.date else x.date, "out", "Xarajat", x.category.name, x.amount,
+        rows.append(_row(_stamp(x), "out", "Xarajat", x.category.name, x.amount,
                          "", x.note, "/reports?tab=expenses"))
     if "procurement" in on:
         from modules.procurement.models import Payment, Trip, TripStatus
         if not branch_id:     # ta'minotchi to'lovi filialga bog'lanmagan
             for p in Payment.objects.filter(date__gte=start, date__lte=end).select_related("supplier"):
-                rows.append(_row(p.created_at if p.created_at.date() == p.date else p.date, "out", "Xomashyo",
+                rows.append(_row(_stamp(p), "out", "Xomashyo",
                                  f"Ta'minotchiga to'lov — {p.supplier.name}", p.amount, p.method, p.note, "/procurement"))
         tq = Trip.objects.filter(date__gte=start, date__lte=end).exclude(status=TripStatus.CANCELLED).select_related("buyer")
         if branch_id:
             tq = tq.filter(branch_id=branch_id)
         for t in tq:
             if t.advance:
-                rows.append(_row(t.created_at if t.created_at.date() == t.date else t.date, "out", "Xomashyo",
+                rows.append(_row(_stamp(t), "out", "Xomashyo",
                                  f"Bozorlik #{t.number} — bozorchiga avans ({t.buyer.full_name})", t.advance, "cash", "", "/market"))
             if t.status == TripStatus.CLOSED and t.returned:
                 rows.append(_row(t.closed_at or t.date, "in", "Xomashyo", f"Bozorlik #{t.number} — qaytgan pul", t.returned, "cash", "", "/market"))
@@ -98,13 +104,13 @@ def cashbook(start: date, end: date, branch_id=None, *, tenant=None) -> dict:
         if branch_id:
             aq = aq.filter(employee__branch_id=branch_id)
         for a in aq:
-            rows.append(_row(a.created_at if a.created_at.date() == a.date else a.date, "out", "Xodimlar",
+            rows.append(_row(_stamp(a), "out", "Xodimlar",
                              f"Avans — {a.employee.user.full_name}", a.amount, a.method, a.note, "/accounting?tab=payroll"))
         pq = Payslip.objects.filter(status=PayrollStatus.PAID, paid_at__date__gte=start, paid_at__date__lte=end).select_related("employee__user")
         if branch_id:
             pq = pq.filter(employee__branch_id=branch_id)
         for p in pq:
-            rows.append(_row(p.paid_at, "out", "Xodimlar", f"Oylik ({p.period:%m.%Y}) — {p.employee.user.full_name}", p.total, "",
+            rows.append(_row(p.paid_at, "out", "Xodimlar", f"Oylik ({p.period:%m.%Y}) — {p.employee.user.full_name}", max(0, p.total), "",
                              "", "/accounting?tab=payroll"))
     if "assets" in on:
         from modules.assets.models import Asset

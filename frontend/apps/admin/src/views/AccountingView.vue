@@ -279,7 +279,7 @@ watch(branch, async () => { await loadSummary(); loadTab() })
               <div class="gr2"><span>Hisoblangan</span><b>{{ s(T.payroll.gross) }}</b></div>
               <div class="gr2"><span>To'langan</span><b>{{ s(T.payroll.paid) }}</b></div>
             </section>
-            <p class="nt">Soliq summasi taxminiy: tushumdan {{ T.tax_percent }}% olinadi. Foizni Sozlamalar → Moliya bo'limida o'zgartirasiz. Rasmiy hisobotni buxgalteringiz bilan tekshiring. Excel faylda kunlik savdo, xarajatlar, oyliklar va kassa kitobi alohida varaqlarda.</p>
+            <p class="nt">Soliq summasi taxminiy: tushumdan {{ T.tax_percent }}% olinadi. Foizni <RouterLink to="/module-settings?m=finance" class="lnk">Modul sozlamalari → Moliya</RouterLink> sahifasida o'zgartirasiz. Rasmiy hisobotni buxgalteringiz bilan tekshiring. Excel faylda kunlik savdo, xarajatlar, oyliklar va kassa kitobi alohida varaqlarda.</p>
           </div>
         </div>
       </template>

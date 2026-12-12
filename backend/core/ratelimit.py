@@ -5,7 +5,10 @@ from django.core.cache import cache
 
 
 def client_ip(request) -> str:
-    return ((request.META.get("HTTP_X_FORWARDED_FOR") or request.META.get("REMOTE_ADDR") or "").split(",")[0].strip())[:64]
+    """Mijoz manzili. v73: X-Forwarded-For'ning BIRINCHI qiymatini mijoz o'zi yozib yubora oladi (cheklovni aylanib o'tish),
+    shuning uchun o'z proksimiz (nginx/Caddy) qo'shgan OXIRGI qiymat olinadi."""
+    fwd = [p.strip() for p in (request.META.get("HTTP_X_FORWARDED_FOR") or "").split(",") if p.strip()]
+    return (fwd[-1] if fwd else (request.META.get("REMOTE_ADDR") or ""))[:64]
 
 
 def hit(key: str, limit: int, window: int) -> bool:

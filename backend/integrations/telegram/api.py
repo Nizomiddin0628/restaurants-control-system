@@ -7,6 +7,7 @@ Telegram webhook — /api/v1/telegram/webhook (restoran domenida).
 """
 from __future__ import annotations
 
+import hmac
 import json
 import logging
 import os
@@ -31,7 +32,15 @@ def _tenant_cfg(tenant) -> dict:
 def set_webhook_view(request):
     require_perm(request, "core.settings.edit")
     base = request.build_absolute_uri("/").rstrip("/")
-    secret = _tenant_cfg(request.tenant).get("webhook_secret") or os.environ.get("TELEGRAM_WEBHOOK_SECRET", "restopos")
+    secret = _tenant_cfg(request.tenant).get("webhook_secret") or (os.environ.get("TELEGRAM_WEBHOOK_SECRET") or "").strip()
+    if not secret:                    # v73: umumiy standart sir yo'q — har restoranga o'zining tasodifiy siri
+        import secrets as _secrets
+        t = request.tenant
+        mods = dict((t.settings or {}).get("modules") or {})
+        secret = _secrets.token_urlsafe(24)
+        mods["telegram"] = {**(mods.get("telegram") or {}), "webhook_secret": secret}
+        t.settings = {**(t.settings or {}), "modules": mods}
+        t.save(update_fields=["settings"])
     return set_webhook(base, secret)
 
 
@@ -39,8 +48,11 @@ def set_webhook_view(request):
 def webhook(request):
     tenant = request.tenant
     given = request.headers.get("X-Telegram-Bot-Api-Secret-Token", "")
-    allowed = {s for s in (_tenant_cfg(tenant).get("webhook_secret"), os.environ.get("TELEGRAM_WEBHOOK_SECRET", "restopos")) if s}
-    if given not in allowed:
+    # v73: ilgari .env'da sir bo'lmasa hammaga ma'lum standart ("restopos") qabul qilinardi — repo ommaviy bo'lgani uchun
+    # istalgan odam soxta Telegram xabari yuborib, «Telegram orqali kirish»ni tasdiqlab, rahbar nomidan kira olardi.
+    # Endi faqat restoranning o'z siri yoki .env'dagi sir; ikkalasi ham yo'q bo'lsa — webhook yopiq.
+    allowed = [s for s in (_tenant_cfg(tenant).get("webhook_secret"), (os.environ.get("TELEGRAM_WEBHOOK_SECRET") or "").strip()) if s]
+    if not given or not any(hmac.compare_digest(given.encode(), str(s).encode()) for s in allowed):
         return JsonResponse({"ok": False}, status=403)
     # Har doim 200 qaytaramiz: xato bo'lsa Telegram shu xabarni qayta-qayta yuborib, keyingilarini to'xtatib qo'yadi
     try:

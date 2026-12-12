@@ -38,7 +38,7 @@ def record(request, action: str, instance=None, *, before=None, after=None, mode
 
 # ------------------------------------------------------------------ odam tushunadigan tavsif
 MODEL_UZ = {
-    "Product": "Taom", "Category": "Kategoriya", "Branch": "Filial", "User": "Foydalanuvchi", "Role": "Rol", "Tenant": "Restoran sozlamalari",
+    "Product": "Taom", "Category": "Kategoriya", "Branch": "Filial", "User": "Foydalanuvchi", "Role": "Rol", "Tenant": "Restoran sozlamalari", "ModuleSettings": "Modul sozlamalari",
     "Task": "Vazifa", "Course": "Kurs", "Lesson": "Dars", "Assignment": "Topshiriq", "Standard": "Standart", "Employee": "Xodim",
     "Ingredient": "Xomashyo", "Recipe": "Tex-karta", "Expense": "Chiqim", "Order": "Buyurtma", "Table": "Stol", "Reservation": "Bron",
     "Shift": "Kassa smenasi", "CashShift": "Kassa smenasi", "Supplier": "Ta'minotchi", "PurchaseOrder": "Zakup", "Trip": "Bozorlik", "MarketTrip": "Bozorlik",

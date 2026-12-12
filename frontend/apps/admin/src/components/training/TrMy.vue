@@ -222,7 +222,7 @@ const dueText = (d?: string | null) => { const n = daysLeft(d); if (n === null) 
 .col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
 .course { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; }
-.cover { position: relative; aspect-ratio: 16 / 9; border: 0; cursor: pointer; background: linear-gradient(135deg, #3a2f22, #8a6d3b) center / cover no-repeat; display: grid; place-items: center; }
+.cover { position: relative; aspect-ratio: 16 / 9; border: 0; cursor: pointer; background: #5a4630 center / cover no-repeat; display: grid; place-items: center; }
 .play { width: 54px; height: 54px; border-radius: 50%; background: rgba(0,0,0,.45); color: #fff; display: grid; place-items: center; border: 2px solid rgba(255,255,255,.8); padding-left: 3px; }
 .done-badge, .late-badge { position: absolute; top: 10px; left: 10px; padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 800; background: var(--tr-green); color: #fff; }
 .late-badge { background: var(--danger); }

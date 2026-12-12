@@ -148,9 +148,9 @@ code { font-family: var(--font-mono); font-size: .92em; background: var(--surfac
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-l); box-shadow: var(--shadow-s); overflow: hidden; }
 .ch { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; padding: 12px 16px; border-bottom: 1px solid var(--line-2); }
 .ch b { font-size: var(--fs-b); } .ch small { color: var(--muted); font-size: var(--fs-xs); }
-.kd { display: grid; grid-template-columns: 2.2em minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; padding: 11px 16px; border: 0; border-top: 1px solid var(--line-2); border-left: 3px solid transparent; background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.kd { display: grid; grid-template-columns: 2.2em minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; padding: 11px 16px; border: 0; border-top: 1px solid var(--line-2); background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .kd:first-of-type { border-top: 0; } .kd:hover { background: var(--surface-2); }
-.kd.on { background: var(--accent-tint); border-left-color: var(--accent); }
+.kd.on { background: var(--accent-tint); }
 .ki { font-size: 1.35em; text-align: center; }
 .kt { display: flex; flex-direction: column; gap: 2px; min-width: 0; } .kt b { font-size: var(--fs-b); }
 .kt small { color: var(--ink-2); font-size: var(--fs-s); line-height: 1.4; } .kt em { font-style: normal; color: var(--muted); font-size: var(--fs-xs); }

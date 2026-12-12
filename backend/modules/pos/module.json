@@ -12,7 +12,7 @@
     "type": "object",
     "properties": {
       "require_shift": {"type": "boolean", "title": "Savdo faqat ochiq smenada", "default": false},
-      "default_order_type": {"type": "string", "title": "Standart buyurtma turi", "enum": ["dine_in", "takeaway", "delivery"], "default": "takeaway"},
+      "default_order_type": {"type": "string", "title": "Standart buyurtma turi", "enum": ["dine_in", "takeaway", "delivery"], "enum_labels": {"dine_in": "Zalda", "takeaway": "Olib ketish", "delivery": "Yetkazib berish"}, "default": "takeaway"},
       "receipt_footer": {"type": "string", "title": "Chek pastidagi yozuv", "default": "Rahmat! Yana kutamiz."},
       "discount_reason_required": {"type": "boolean", "title": "Qo'lda chegirmaga sabab yozish shart", "default": true},
       "alert_discount_percent": {"type": "number", "title": "Chegirma chekning necha foizidan oshsa rahbarga xabar (0 — xabarsiz)", "default": 20},

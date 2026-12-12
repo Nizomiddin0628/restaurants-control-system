@@ -13,7 +13,7 @@
       "warn_minutes": {"type": "integer", "title": "Sariq rang (daqiqa)", "default": 8},
       "late_minutes": {"type": "integer", "title": "Qizil rang (daqiqa)", "default": 15},
       "auto_refresh_seconds": {"type": "integer", "title": "Avtomatik yangilash (soniya)", "default": 5},
-      "create_on": {"type": "string", "title": "Chek qachon oshxonaga tushsin", "enum": ["created", "paid"], "default": "created"}
+      "create_on": {"type": "string", "title": "Chek qachon oshxonaga tushsin", "enum": ["created", "paid"], "enum_labels": {"created": "Buyurtma urilganda", "paid": "To'langandan keyin"}, "default": "created"}
     }
   }
 }

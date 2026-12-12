@@ -213,7 +213,7 @@ const ready = computed(() => S.value?.recipients?.filter((r: any) => r.telegram)
 .ai { display: flex; flex-direction: column; gap: 14px; }
 .ai-hd { display: flex; gap: 14px; align-items: center; padding: 16px 18px; border-radius: 18px; color: var(--ink);
   background: var(--accent-tint); border: 1px solid color-mix(in srgb, #7C3AED 22%, var(--line)); }
-.ai-ic { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; background: linear-gradient(135deg, #7C3AED, #0891B2); color: #fff; flex-shrink: 0; }
+.ai-ic { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; background: var(--accent); color: #fff; flex-shrink: 0; }
 .ai-ht { flex: 1; min-width: 0; } .ai-ht h2 { margin: 0; font-family: var(--font-display); font-size: 22px; } .ai-ht p { margin: 2px 0 0; color: var(--ink-2); font-size: var(--fs-s); }
 .ai-st { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; } .ai-st small { color: var(--muted); font-size: var(--fs-xs); }
 .ai-setup h3 { margin: 0 0 8px; } .ai-setup ol { margin: 0 0 8px; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; } .ai-setup a { color: var(--accent); font-weight: 700; }

@@ -136,10 +136,17 @@ class Order(TimeStamped):
         return f"Buyurtma #{self.number}"
 
     def save(self, *args, **kwargs):
-        if not self.number:
+        if self.number:
+            return super().save(*args, **kwargs)
+        # v73: bir vaqtda urilgan ikki chek bir xil raqam olmasligi uchun raqam berish navbat bilan (tranzaksiya qulfi).
+        # Payme/Click buyurtmani aynan shu raqam bo'yicha topadi — takror raqam pulni boshqa chekka yozib qo'yardi.
+        from django.db import connection, transaction
+        with transaction.atomic():
+            with connection.cursor() as cur:
+                cur.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", [f"pos.order.number:{connection.schema_name}"])
             last = Order.objects.order_by("-number").values_list("number", flat=True).first()
             self.number = (last or 1000) + 1
-        super().save(*args, **kwargs)
+            return super().save(*args, **kwargs)
 
     def recalc(self) -> None:
         items = list(self.items.all())

@@ -65,6 +65,7 @@ export const router = createRouter({
         { path: 'branches', name: 'branches', component: () => import('@/views/BranchesView.vue'), meta: { perm: 'core.branches.manage' } },
         { path: 'users', name: 'users', component: () => import('@/views/UsersView.vue'), meta: { perm: 'core.users.manage', title: 'Xodimlar va kirish' } },
         { path: 'modules', name: 'modules', component: () => import('@/views/ModulesView.vue'), meta: { perm: 'core.modules.manage' } },
+        { path: 'module-settings', name: 'module-settings', component: () => import('@/views/ModuleSettingsView.vue'), meta: { perm: 'core.settings.view', title: 'Modul sozlamalari' } },
         { path: 'settings', name: 'settings', component: () => import('@/views/SettingsView.vue') },
         { path: 'support', name: 'support', component: () => import('@/views/SupportView.vue'), meta: { title: 'Yordam va platforma', perm: 'core.settings.view' } },
         { path: 'security', name: 'security', component: () => import('@/views/SecurityView.vue'), meta: { title: 'Xavfsizlik', perm: 'core.users.manage' } },

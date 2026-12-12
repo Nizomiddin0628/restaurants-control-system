@@ -386,6 +386,17 @@ def accounting_payroll(request, period: Optional[date] = None, branch_id: Option
     return r
 
 
+def _employee_scope(request, employee_id) -> None:
+    """v73: filial direktori faqat o'z filiali xodimiga avans yozadi/o'chiradi (ko'rish allaqachon cheklangan edi)."""
+    sc = request.auth.branch_scope()
+    if sc is None or not employee_id:
+        return
+    from modules.hr.models import Employee
+    emp = Employee.objects.filter(pk=employee_id).first()
+    if emp is not None and emp.branch_id not in sc:
+        raise HttpError(403, "Bu xodim boshqa filialda — unga avans yoza olmaysiz.")
+
+
 class AdvanceIn(Schema):
     employee_id: int
     amount: int
@@ -397,6 +408,7 @@ class AdvanceIn(Schema):
 @router.post("/accounting/advances", auth=auth)
 def accounting_add_advance(request, data: AdvanceIn):
     _payroll_guard(request)
+    _employee_scope(request, data.employee_id)
     try:
         a = accounting.add_advance(employee_id=data.employee_id, amount=data.amount, day=data.date, method=data.method,
                                    note=data.note.strip(), actor=request.auth)
@@ -411,6 +423,7 @@ def accounting_delete_advance(request, aid: int):
     _payroll_guard(request)
     from modules.hr.models import SalaryAdvance
     a = SalaryAdvance.objects.filter(pk=aid).first()
+    _employee_scope(request, a.employee_id if a else None)
     try:
         accounting.delete_advance(aid)
     except ValueError as e:

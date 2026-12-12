@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import hmac
 import json
 import time
 from typing import Optional
@@ -90,7 +91,11 @@ def payment_link(request, data: LinkIn):
     """Buyurtma uchun to'lov havolasi / QR: kassada mijozga ko'rsatiladi yoki Telegramga yuboriladi."""
     require_module(request, "payments"); require_perm(request, "pos.sell")
     c = _cfg(request)
-    o = Order.objects.get(pk=data.order_id)
+    o = Order.objects.filter(pk=data.order_id).first()
+    if o is None:
+        return {"ok": False, "error": "Buyurtma topilmadi."}
+    if o.status != OrderStatus.OPEN:
+        return {"ok": False, "error": "Buyurtma allaqachon to'langan yoki bekor qilingan."}
     if data.provider == Provider.PAYME:
         if not c.get("payme_merchant_id"):
             return {"ok": False, "error": "Payme merchant ID kiritilmagan (Sozlamalar → To'lovlar)."}
@@ -114,7 +119,8 @@ def payment_link(request, data: LinkIn):
 def list_payments(request, limit: int = 100):
     require_module(request, "payments"); require_perm(request, "finance.view")
     return [{"id": p.id, "order_number": p.order.number, "provider": p.provider, "external_id": p.external_id, "amount": p.amount,
-             "state": p.state, "created_at": p.created_at, "perform_time": p.perform_time} for p in Payment.objects.select_related("order")[:limit]]
+             "state": p.state, "created_at": p.created_at, "perform_time": p.perform_time}
+            for p in Payment.objects.select_related("order")[:max(1, min(limit, 500))]]
 
 
 # ------------------------------------------------------------------ PAYME Merchant API
@@ -129,7 +135,8 @@ def _payme_auth(request, cfg: dict) -> None:
     if hdr.startswith("Basic "):
         try:
             login, _, pwd = base64.b64decode(hdr[6:]).decode().partition(":")
-            ok = login == "Paycom" and pwd and pwd == cfg.get("payme_key")
+            key = str(cfg.get("payme_key") or "")
+            ok = login == "Paycom" and bool(pwd) and bool(key) and hmac.compare_digest(pwd.encode(), key.encode())
         except Exception:
             ok = False
     if not ok:
@@ -186,9 +193,12 @@ def _payme_dispatch(request, method: str, params: dict) -> dict:
         p = _payme_tx(params)
         if p.state == PaymeState.CREATED:
             with transaction.atomic():
+                o = Order.objects.select_for_update().get(pk=p.order_id)
+                if o.status != OrderStatus.OPEN:      # v73: kassir yopgan yoki bekor qilgan chek Payme orqali qayta «to'lanmaydi»
+                    raise PaymeError(-31008, "Tranzaksiyani bajarib bo'lmaydi")
                 p.state, p.perform_time = PaymeState.PERFORMED, _now_ms()
                 p.save()
-                _mark_paid(request, p.order, "payme")
+                _mark_paid(request, o, "payme")
         elif p.state != PaymeState.PERFORMED:
             raise PaymeError(-31008, "Tranzaksiyani bajarib bo'lmaydi")
         return {"transaction": str(p.pk), "perform_time": p.perform_time, "state": p.state}
@@ -243,8 +253,10 @@ def payme_endpoint(request):
         if e.data:
             err["data"] = e.data
         return JsonResponse({"jsonrpc": "2.0", "id": rid, "error": err})
-    except Exception as e:  # noqa: BLE001
-        return JsonResponse({"jsonrpc": "2.0", "id": rid, "error": {"code": -32400, "message": str(e)}})
+    except Exception:  # noqa: BLE001
+        import logging
+        logging.getLogger("payments").exception("payme xato")      # ichki xato matni tashqariga chiqmaydi
+        return JsonResponse({"jsonrpc": "2.0", "id": rid, "error": {"code": -32400, "message": "Ichki xato"}})
 
 
 # ------------------------------------------------------------------ CLICK SHOP API
@@ -254,6 +266,15 @@ def _click_sign(cfg: dict, d: dict, with_prepare: bool) -> str:
         parts.append(str(d.get("merchant_prepare_id", "")))
     parts += [str(d.get("amount", "")), str(d.get("action", "")), str(d.get("sign_time", ""))]
     return hashlib.md5("".join(parts).encode()).hexdigest()
+
+
+def _click_sign_ok(cfg: dict, d: dict, with_prepare: bool) -> bool:
+    """v73: maxfiy kalit kiritilmagan bo'lsa imzo HAR DOIM noto'g'ri. Ilgari bo'sh kalit bilan imzoni istalgan odam
+    o'zi hisoblab, to'lovsiz «to'landi» qila olardi (modul yoqilgan, lekin Click hali sozlanmagan restoranlarda)."""
+    if not str(cfg.get("click_secret_key") or "").strip():
+        return False
+    given = str(d.get("sign_string", "")).lower()
+    return hmac.compare_digest(_click_sign(cfg, d, with_prepare).encode(), given.encode())
 
 
 def _click_resp(d: dict, error: int, note: str, **extra) -> JsonResponse:
@@ -276,7 +297,9 @@ def click_prepare(request):
     except Exception:
         return _click_resp(d, -8, "Modul yoqilmagan")
     cfg = _cfg(request)
-    if _click_sign(cfg, d, False) != str(d.get("sign_string", "")).lower():
+    if not _click_sign_ok(cfg, d, False):
+        return _click_resp(d, -1, "SIGN CHECK FAILED!")
+    if cfg.get("click_service_id") and str(d.get("service_id", "")) != str(cfg["click_service_id"]):
         return _click_resp(d, -1, "SIGN CHECK FAILED!")
     if str(d.get("action")) != "0":
         return _click_resp(d, -3, "Action not found")
@@ -290,7 +313,7 @@ def click_prepare(request):
     try:
         if abs(float(d.get("amount", 0)) - o.total) > 0.01:
             return _click_resp(d, -2, "Summa noto'g'ri")
-    except ValueError:
+    except (TypeError, ValueError):
         return _click_resp(d, -2, "Summa noto'g'ri")
     p, _ = Payment.objects.get_or_create(provider=Provider.CLICK, external_id=str(d.get("click_trans_id")),
                                          defaults={"order": o, "amount": o.total, "state": 1, "create_time": _now_ms(), "raw": d})
@@ -307,7 +330,7 @@ def click_complete(request):
     except Exception:
         return _click_resp(d, -8, "Modul yoqilmagan")
     cfg = _cfg(request)
-    if _click_sign(cfg, d, True) != str(d.get("sign_string", "")).lower():
+    if not _click_sign_ok(cfg, d, True):
         return _click_resp(d, -1, "SIGN CHECK FAILED!")
     if str(d.get("action")) != "1":
         return _click_resp(d, -3, "Action not found")
@@ -315,12 +338,25 @@ def click_complete(request):
     if not p or str(p.prepare_id) != str(d.get("merchant_prepare_id")):
         return _click_resp(d, -6, "Tranzaksiya topilmadi")
     if str(d.get("error", "0")) not in ("0", "0.0"):
-        p.state = -1; p.save(update_fields=["state"])
+        if p.state != 2:              # bajarilgan to'lov keyingi xato xabari bilan «bekor» bo'lib qolmaydi
+            p.state = -1; p.save(update_fields=["state"])
         return _click_resp(d, -9, "Bekor qilindi", merchant_confirm_id=p.pk)
-    if p.order.status == OrderStatus.PAID and p.state == 2:
+    if p.state == 2:
         return _click_resp(d, -4, "Allaqachon to'langan", merchant_confirm_id=p.pk)
+    if p.state == -1:
+        return _click_resp(d, -9, "Tranzaksiya bekor qilingan", merchant_confirm_id=p.pk)
+    try:                              # v73: yakunlashda ham summa tekshiriladi (prepare'dan keyin chek o'zgargan bo'lishi mumkin)
+        if abs(float(d.get("amount", 0)) - p.order.total) > 0.01:
+            return _click_resp(d, -2, "Summa noto'g'ri")
+    except (TypeError, ValueError):
+        return _click_resp(d, -2, "Summa noto'g'ri")
     with transaction.atomic():
+        o = Order.objects.select_for_update().get(pk=p.order_id)
+        if o.status == OrderStatus.CANCELLED:
+            return _click_resp(d, -9, "Buyurtma bekor qilingan")
+        if o.status == OrderStatus.PAID:          # kassir boshqa usulda yopib bo'lgan — ikki marta «to'landi» hodisasi chiqmaydi
+            return _click_resp(d, -4, "Allaqachon to'langan", merchant_confirm_id=p.pk)
         p.state, p.perform_time = 2, _now_ms()
         p.save(update_fields=["state", "perform_time"])
-        _mark_paid(request, p.order, "click")
+        _mark_paid(request, o, "click")
     return _click_resp(d, 0, "Success", merchant_confirm_id=p.pk)

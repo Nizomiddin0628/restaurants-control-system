@@ -253,7 +253,7 @@ button.kpi { cursor: pointer; } button.kpi:hover { border-color: var(--accent); 
 .cell { min-height: 104px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 4px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .cell.empty { background: transparent; border: 0; } .cell.today { border: 2px solid var(--accent); }
 .dn { font-size: var(--fs-xs); font-weight: 800; color: var(--muted); padding: 0 2px; }
-.ev { display: block; width: 100%; text-align: left; border: 0; border-left: 3px solid var(--c); background: color-mix(in srgb, var(--c) 10%, var(--surface)); border-radius: 4px; padding: 2px 5px;
+.ev { display: block; width: 100%; text-align: left; border: 1px solid color-mix(in srgb, var(--c) 45%, var(--line)); background: color-mix(in srgb, var(--c) 10%, var(--surface)); border-radius: 4px; padding: 2px 5px;
   font: inherit; font-size: 11px; color: var(--ink); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ev.done { opacity: .5; text-decoration: line-through; } .ev.late { background: var(--danger-tint); }
 .more { font-size: 10px; color: var(--muted); padding-left: 4px; }

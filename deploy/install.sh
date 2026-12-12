@@ -209,6 +209,7 @@ $SITE {
 	}
 	handle /media/* {
 		root * $APP/backend
+		header X-Content-Type-Options nosniff
 		file_server
 	}
 	handle {

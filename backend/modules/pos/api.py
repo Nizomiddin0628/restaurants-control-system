@@ -308,20 +308,46 @@ def shift_helpers(request, branch_id: Optional[int] = None):
 @router.get("/shifts", response=list[ShiftOut], auth=auth)
 def list_shifts(request, limit: int = 30):
     _guard(request, "pos.shift")
-    return CashShift.objects.select_related("opened_by")[:limit]
+    return CashShift.objects.select_related("opened_by")[:max(1, min(limit, 200))]
 
 
 # ------------------------------------------------------------------ buyurtmalar
+def clean_modifiers(product: Product, mods: list) -> list[dict]:
+    """v73: qo'shimchalar (modifikator) narxi BAZADAN olinadi. Ilgari kassa yuborgan narx o'zicha yozilardi —
+    manfiy narxli «qo'shimcha» bilan chek summasini chegirma nazoratisiz kamaytirish mumkin edi.
+    id bo'lsa — shu taomning faol qo'shimchasi; id'siz (erkin matn) bo'lsa — faqat nomi qoladi, narxi 0."""
+    mods = [m for m in (mods or []) if isinstance(m, dict)][:20]
+    ids = {int(m["id"]) for m in mods if str(m.get("id") or "").isdigit()}
+    known = {}
+    if ids:
+        for g in product.modifier_groups.filter(is_active=True).prefetch_related("options"):
+            for opt in g.options.all():
+                if opt.is_active and opt.pk in ids:
+                    known[opt.pk] = {"id": opt.pk, "name": (opt.name.get("uz") if isinstance(opt.name, dict) else str(opt.name)) or "", "price": max(0, int(opt.price or 0))}
+    out = []
+    for m in mods:
+        if str(m.get("id") or "").isdigit():
+            if int(m["id"]) in known:
+                out.append(known[int(m["id"])])
+        elif str(m.get("name") or "").strip():
+            out.append({"name": str(m["name"]).strip()[:60], "price": 0})
+    return out
+
+
 def _build_items(order: Order, items: list[ItemIn]) -> None:
     order.items.all().delete()
-    for it in items:
+    for it in items[:200]:
         p = get_object_or_404(Product, pk=it.product_id, deleted_at__isnull=True)
         if p.in_stop_list:
             raise HttpError(400, f"«{p.name.get('uz')}» stop-listda.")
-        OrderItem.objects.create(order=order, product=p, name=p.name.get("uz") or str(p), qty=max(1, it.qty),
-                                 price=p.price, cost=p.cost, modifiers=it.modifiers, note=it.note)
+        OrderItem.objects.create(order=order, product=p, name=p.name.get("uz") or str(p), qty=max(1, min(int(it.qty), 1000)),
+                                 price=p.price, cost=p.cost, modifiers=clean_modifiers(p, it.modifiers), note=(it.note or "")[:120])
     order.recalc()
     order.save()
+
+
+def _order_type(v: str) -> str:
+    return v if v in OrderType.values else OrderType.TAKEAWAY
 
 
 def _manual_discount(request, o: Order, new: int, reason: str, *, at=None) -> None:
@@ -351,8 +377,8 @@ def create_order(request, data: OrderIn):
             or CashShift.objects.filter(closed_at__isnull=True).first()
         branch_id = data.branch_id or (shift.branch_id if shift else None) \
             or Branch.objects.filter(deleted_at__isnull=True, is_active=True).values_list("id", flat=True).first()
-        o = Order(branch_id=branch_id, shift=shift, type=data.type, table_no=data.table_no,
-                  customer_phone=data.customer_phone, customer_name=data.customer_name, note=data.note,
+        o = Order(branch_id=branch_id, shift=shift, type=_order_type(data.type), table_no=data.table_no[:12],
+                  customer_phone=data.customer_phone[:20], customer_name=data.customer_name[:80], note=data.note[:200],
                   cashier=request.auth, source=data.source[:12] or "pos", client_id=cid)
         _manual_discount(request, o, data.discount, data.discount_reason)
         o.discount = max(0, data.discount)
@@ -378,7 +404,7 @@ def list_orders(request, status: Optional[str] = None, branch_id: Optional[int] 
         qs = qs.filter(branch_id=branch_id)
     if today:
         qs = qs.filter(created_at__date=timezone.localdate())
-    return qs[:limit]
+    return qs[:max(1, min(limit, 500))]
 
 
 @router.get("/orders/{oid}", response=OrderOut, auth=auth)
@@ -395,8 +421,8 @@ def update_order(request, oid: int, data: OrderIn):
         o = get_object_or_404(Order.objects.select_for_update(), pk=oid, status=OrderStatus.OPEN)
         before, old_discount = control.items_snapshot(o), o.discount
         _manual_discount(request, o, data.discount, data.discount_reason)
-        o.type, o.table_no, o.note, o.discount = data.type, data.table_no, data.note, max(0, data.discount)
-        o.customer_phone, o.customer_name = data.customer_phone, data.customer_name
+        o.type, o.table_no, o.note, o.discount = _order_type(data.type), data.table_no[:12], data.note[:200], max(0, data.discount)
+        o.customer_phone, o.customer_name = data.customer_phone[:20], data.customer_name[:80]
         _build_items(o, data.items)
         amount, cost, what = control.voided(before, control.items_snapshot(o))
         if amount:
@@ -411,7 +437,8 @@ def pay_order(request, oid: int, data: PayIn):
     with transaction.atomic():
         """To'lov: naqd/karta/Click/Payme. Hodisa → ombor yechiladi, moliya savdoni oladi."""
         _guard(request, "pos.sell")
-        o = get_object_or_404(Order.objects.prefetch_related("items"), pk=oid, status=OrderStatus.OPEN)
+        # v73: qulf — ikki marta bosilgan «To'lash» (yoki ayni paytda kelgan Payme/Click) omborni ikki marta yechmaydi
+        o = get_object_or_404(Order.objects.select_for_update(), pk=oid, status=OrderStatus.OPEN)
         if data.payment_method not in PayMethod.values:
             raise HttpError(400, "Noto'g'ri to'lov usuli.")
         if data.discount is not None:
@@ -449,14 +476,14 @@ def mark_cancelled(o: Order, reason: str, *, user=None, tenant=None) -> Order:
 @router.post("/orders/{oid}/cancel", response=OrderOut, auth=auth)
 def cancel_order(request, oid: int, data: CancelIn):
     _guard(request, "pos.sell")
-    o = get_object_or_404(Order, pk=oid)
-    if o.status == OrderStatus.CANCELLED:
-        raise HttpError(400, "Chek allaqachon bekor qilingan.")
-    if o.status == OrderStatus.PAID and not request.auth.has_perm_code("pos.refund"):
-        raise HttpError(403, "To'langan buyurtmani bekor qilish uchun `pos.refund` ruxsati kerak.")
     if len((data.reason or "").strip()) < 3:
         raise HttpError(400, "Bekor qilish sababini yozing.")
     with transaction.atomic():
+        o = get_object_or_404(Order.objects.select_for_update(), pk=oid)
+        if o.status == OrderStatus.CANCELLED:
+            raise HttpError(400, "Chek allaqachon bekor qilingan.")
+        if o.status == OrderStatus.PAID and not request.auth.has_perm_code("pos.refund"):
+            raise HttpError(403, "To'langan buyurtmani bekor qilish uchun `pos.refund` ruxsati kerak.")
         mark_cancelled(o, data.reason, user=request.auth, tenant=request.tenant)
         record(request, "cancel", o, after={"reason": data.reason})
         emit("pos.order_cancelled", {"order_id": o.pk, "number": o.number}, tenant=request.tenant)

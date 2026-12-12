@@ -339,7 +339,7 @@ const NP_STATE: Record<string, string> = { overdue: 'Muddati o\'tgan', today: 'B
 .tar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
 .tar button { border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); padding: 12px; text-align: left; cursor: pointer; font: inherit; color: var(--ink); display: flex; flex-direction: column; }
 .tar button.on { border-color: #2563EB; background: #EFF4FF; } .tar button.ai.on { border-color: #8B5CF6; background: #F5F0FF; } .tar small { color: var(--muted); font-size: var(--fs-xs); }
-.pay { border-radius: 14px; background: linear-gradient(135deg, #EFF4FF, #F5F0FF); padding: 14px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 2px; }
+.pay { border-radius: 14px; background: #EFF4FF; padding: 14px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 2px; }
 .pay small { color: var(--muted); font-size: var(--fs-xs); font-weight: 700; } .pay b { font-family: var(--font-display); font-size: 28px; color: #1D4ED8; } .pay b em { font-style: normal; font-size: 14px; color: var(--muted); } .pay span { font-size: var(--fs-xs); color: var(--muted); }
 .np { border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 2px; background: var(--surface-2); border: 1px solid var(--line); }
 .np small { font-size: var(--fs-xs); font-weight: 700; color: var(--muted); } .np span { font-size: var(--fs-xs); color: var(--muted); }

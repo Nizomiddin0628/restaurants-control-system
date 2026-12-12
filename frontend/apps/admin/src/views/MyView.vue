@@ -91,7 +91,7 @@ const multiBranch = computed(() => new Set((h.value?.checklists ?? []).map(c => 
 <style scoped>
 .my { display: flex; flex-direction: column; gap: 14px; max-width: 1200px; }
 .hi { display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 18px 20px; border-radius: var(--radius-l, 16px);
-  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 16%, var(--surface)), var(--surface)); border: 1px solid var(--line); }
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface)); border: 1px solid var(--line); }
 .hi h2 { margin: 0; font-size: var(--fs-xl, 24px); } .hi p { margin: 4px 0 0; color: var(--ink-2); font-size: var(--fs-s); }
 .sh { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; }
 .sh span { display: flex; flex-direction: column; } .sh small { color: var(--muted); font-size: var(--fs-xs); }

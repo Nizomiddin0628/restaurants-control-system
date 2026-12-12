@@ -264,7 +264,8 @@ def feedback(request, token):
         if not 1 <= rating <= 5:
             ctx["error"] = T["need"]
             return render(request, "site/feedback.html", ctx)
-        ip = (request.META.get("HTTP_X_FORWARDED_FOR") or "").split(",")[0].strip() or request.META.get("REMOTE_ADDR") or "-"
+        from core.ratelimit import client_ip
+        ip = client_ip(request) or "-"
         key = f"guestfb:{request.tenant.schema_name}:{ip}"
         n = cache.get(key, 0)
         if n >= FB_LIMIT:

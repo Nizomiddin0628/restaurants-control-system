@@ -101,6 +101,7 @@ const KEYS: Record<string, string> = {
   '/ai': 'ai kotib suniy intellekt ovoz hisobot ии ассистент',
   '/branches': 'filial manzil ish vaqti филиал адрес',
   '/modules': 'modul yoqish ochirish модуль',
+  '/module-settings': 'modul sozlamalari qoida foiz soliq aylanma zaxira kechikish ogohlantirish food cost keshbek настройки модулей процент налог',
   '/integrations': 'integratsiya payme click sms eskiz telegram token api ulash интеграция подключение',
   '/settings': 'sozlama til tema pin parol profil настройки язык тема пароль',
   '/support': 'yordam murojaat texnik tikket поддержка помощь',
@@ -174,6 +175,10 @@ const DEEP: { route: string; parent: string; title: string; kind: HitKind; keys:
   { route: '/settings', parent: '/settings', title: 'PIN kod va parol', kind: 'setting', keys: 'pin kod parol tasdiqlash пароль пин' },
   { route: '/settings', parent: '/settings', title: 'Restoran sozlamalari (soliq, valyuta)', kind: 'setting', keys: 'soliq qqs nds aylanma restoran nomi налог' },
   { route: '/branches', parent: '/branches', title: 'Filial qo\'shish, ish vaqti', kind: 'setting', keys: 'yangi filial ish vaqti manzil добавить филиал' },
+  { route: '/module-settings?m=finance', parent: '/module-settings', title: "Aylanma solig'i foizi va maqsadli food cost", kind: 'setting', keys: 'soliq foiz aylanma food cost mehnat xarajati налог процент' },
+  { route: '/module-settings?m=procurement', parent: '/module-settings', title: "Ertangi ro'yxat zaxirasi, bozorlik limiti", kind: 'setting', keys: 'ertangi royxat zaxira bozorlik limit narx ogohlantirish закупка запас' },
+  { route: '/module-settings?m=pos', parent: '/module-settings', title: 'Kassa qoidalari (chegirma sababi, ogohlantirishlar)', kind: 'setting', keys: 'kassa chegirma sabab ogohlantirish smena chek matni касса скидка' },
+  { route: '/module-settings?m=hr', parent: '/module-settings', title: 'Kechikishga ruxsat, oylik kuni', kind: 'setting', keys: 'kechikish daqiqa oylik kuni davomat опоздание зарплата' },
   { route: '/modules', parent: '/modules', title: 'Modulni yoqish yoki o\'chirish', kind: 'setting', keys: 'modul yoqish ochirish включить модуль' },
   { route: '/security?tab=logins', parent: '/security', title: 'Kirish tarixi', kind: 'tab', keys: 'kim kirdi qachon qurilma входы' },
   // hali yo'q imkoniyatlar — ochiq aytamiz va so'rov qoldirish joyiga olib boramiz

@@ -471,7 +471,7 @@ const hourPts = computed(() => hourly.value.map((h: any) => ({ label: `${String(
 .legend i { width: 16px; height: 0; border-top: 2.5px solid var(--accent); border-radius: 2px; } .legend i.l2 { border-top: 2px dashed var(--muted); }
 
 /* xulosalar */
-.pulse { background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 7%, var(--surface)), var(--surface) 55%); }
+.pulse { background: color-mix(in srgb, var(--accent) 4%, var(--surface)); }
 .pulse ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .pulse li { animation: up .55s calc(.15s + var(--i) * 70ms) cubic-bezier(.2,.8,.2,1) both; }
 .pin { width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 11px; color: var(--ink); font: inherit; text-align: left; cursor: pointer; background: color-mix(in srgb, var(--surface-2) 70%, transparent); border: 1px solid var(--line-2); transition: border-color .2s, transform .2s; }

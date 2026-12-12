@@ -128,8 +128,8 @@ def system(platform: str, lang: str = "uz") -> str:
 
 # ------------------------------------------------------------------ cheklovlar
 def _ip(request) -> str:
-    fwd = (request.META.get("HTTP_X_FORWARDED_FOR") or "").split(",")[0].strip()
-    return (fwd or request.META.get("REMOTE_ADDR") or "")[:64]
+    from core.ratelimit import client_ip
+    return client_ip(request)
 
 
 def allow(request) -> str | None:

@@ -92,7 +92,7 @@ void props
 .arch { display: inline-flex; gap: 6px; align-items: center; font-weight: 700; color: var(--muted); font-size: 14px; }
 .rows { display: flex; flex-direction: column; gap: 10px; }
 .row { display: grid; grid-template-columns: 120px 1fr 160px auto; gap: 14px; align-items: center; padding: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
-.cov { aspect-ratio: 16/9; border-radius: 10px; border: 0; cursor: pointer; text-decoration: none; background: linear-gradient(135deg, #3a2f22, #8a6d3b) center / cover; color: #fff; display: grid; place-items: center; }
+.cov { aspect-ratio: 16/9; border-radius: 10px; border: 0; cursor: pointer; text-decoration: none; background: #5a4630 center / cover; color: #fff; display: grid; place-items: center; }
 .cinfo { text-align: left; border: 0; background: none; cursor: pointer; font: inherit; color: inherit; text-decoration: none; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .cinfo b { font-size: 16px; } .cinfo small { color: var(--muted); }
 .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }

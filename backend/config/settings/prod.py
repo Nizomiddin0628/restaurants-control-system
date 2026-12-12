@@ -6,6 +6,10 @@ from .base import *  # noqa
 DEBUG = False
 SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
 JWT_SECRET = os.environ["JWT_SECRET"]
+# v73: bo'sh yoki dasturchi kaliti bilan ishga tushmaydi (aks holda kirish tokenlarini istalgan odam yasay olardi)
+for _name, _val in (("DJANGO_SECRET_KEY", SECRET_KEY), ("JWT_SECRET", JWT_SECRET)):
+    if not _val.strip() or _val == "dev-only-secret-change-me":
+        raise RuntimeError(f"{_name} bo'sh yoki standart qiymatda — .env da tasodifiy kalit bering")
 ALLOWED_HOSTS = os.environ.get("ALLOWED_HOSTS", "*").split(",")
 CSRF_TRUSTED_ORIGINS = os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",") if os.environ.get("CSRF_TRUSTED_ORIGINS") else []
 CORS_ALLOWED_ORIGIN_REGEXES = [r"^https://([a-z0-9-]+\.)?" + os.environ.get("PLATFORM_DOMAIN", "restopos.uz").replace(".", r"\.") + "$"]

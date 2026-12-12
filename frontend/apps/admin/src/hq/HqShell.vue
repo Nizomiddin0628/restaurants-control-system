@@ -56,7 +56,7 @@ function search() { if (q.value.trim()) router.push({ path: '/tenants', query: {
 .hq { --side: #0E1726; --side-2: #16223A; --side-ink: #C8D2E3; display: grid; grid-template-columns: 250px minmax(0, 1fr); min-height: var(--vh100); background: var(--bg); }
 .side { background: var(--side); color: var(--side-ink); display: flex; flex-direction: column; padding: 16px 12px; position: sticky; top: 0; height: var(--vh100); }
 .brand { display: flex; gap: 10px; align-items: center; padding: 4px 8px 18px; }
-.lg { width: 38px; height: 38px; border-radius: 10px; background: linear-gradient(135deg, #3B82F6, #1D4ED8); color: #fff; display: grid; place-items: center; font-weight: 900; font-size: 20px; }
+.lg { width: 38px; height: 38px; border-radius: 10px; background: #2563EB; color: #fff; display: grid; place-items: center; font-weight: 900; font-size: 20px; }
 .brand b { color: #fff; font-family: var(--font-display); letter-spacing: .02em; display: block; } .brand small { font-size: 11px; opacity: .7; }
 nav { display: flex; flex-direction: column; gap: 2px; flex: 1; }
 .ni { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 10px; color: var(--side-ink); text-decoration: none; font-weight: 600; font-size: var(--fs-s); }

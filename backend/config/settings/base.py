@@ -17,7 +17,7 @@ try:
 except ImportError:  # pragma: no cover
     pass
 
-SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "dev-only-secret-change-me")
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY") or "dev-only-secret-change-me"   # prod.py da majburiy (os.environ[...])
 DEBUG = False
 ALLOWED_HOSTS = ["*"]  # domenlar django-tenants Domain jadvalida tekshiriladi
 
@@ -168,7 +168,7 @@ STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STATICFILES_DIRS = [BASE_DIR / "website" / "static"]
 STORAGES = {
-    "default": {"BACKEND": "django_tenants.files.storage.TenantFileSystemStorage"},
+    "default": {"BACKEND": "core.storage.SafeTenantStorage"},   # v73: xavfli turdagi fayllar (html, svg, js…) qabul qilinmaydi
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
 }
 MEDIA_URL = "/media/"
@@ -176,7 +176,7 @@ MEDIA_ROOT = BASE_DIR / "media"
 MULTITENANT_RELATIVE_MEDIA_ROOT = "%s"  # media/<schema>/...
 
 # ------------------------------------------------------------------ auth / api
-JWT_SECRET = os.environ.get("JWT_SECRET", SECRET_KEY)
+JWT_SECRET = os.environ.get("JWT_SECRET") or SECRET_KEY
 JWT_ACCESS_MINUTES = int(os.environ.get("JWT_ACCESS_MINUTES", "43200"))   # 30 kun — har kuni qayta kirish shart emas
 OTP_TTL_SECONDS = 300
 OTP_DEV_ECHO = False  # dev.py da True: OTP kodi javobda qaytariladi (SMS shart emas)

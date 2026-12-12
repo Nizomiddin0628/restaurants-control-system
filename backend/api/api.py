@@ -19,10 +19,16 @@ from core import modules as modreg
 from core.audit import record
 from core.auth import auth, issue_token, require_perm
 from core.models import AuditLog, Branch, Membership, OtpCode, Role, User
+from core.storage import UnsafeUpload
 from integrations.sms import send_otp
 from public.services import set_modules
 
 api = NinjaAPI(title="RestoPOS API", version="1.0", urls_namespace="tenant_api")
+
+
+@api.exception_handler(UnsafeUpload)
+def _unsafe_upload(request, exc):
+    return api.create_response(request, {"detail": str(exc)}, status=400)
 
 
 # ------------------------------------------------------------------ auth (telefon + OTP)
@@ -113,7 +119,8 @@ def join_request(request, data: JoinIn):
         raise HttpError(400, "Parol kamida 6 ta belgi bo'lsin")
     if User.objects.filter(phone=phone, is_active=True, memberships__is_active=True).exists():
         raise HttpError(400, "Siz allaqachon ro'yxatdasiz — «Kirish» bo'limidan kiring")
-    ip = (request.META.get("HTTP_X_FORWARDED_FOR") or request.META.get("REMOTE_ADDR") or "").split(",")[0].strip()[:64]
+    from core.ratelimit import client_ip
+    ip = client_ip(request)
     key = f"join:ip:{ip}"
     if (cache.get(key) or 0) >= 5:
         raise HttpError(429, "Juda ko'p so'rov — birozdan keyin urinib ko'ring")
@@ -160,13 +167,17 @@ def verify_otp(request, data: OtpVerify):
     otp = OtpCode.objects.filter(phone=phone, used_at__isnull=True).order_by("-created_at").first()
     if not otp or not otp.is_valid(settings.OTP_TTL_SECONDS):
         raise HttpError(400, "Kod muddati tugagan, qaytadan so'rang")
-    if otp.code != data.code:
+    import secrets as _secrets
+    if not _secrets.compare_digest(str(otp.code), str(data.code or "").strip()):
         otp.attempts += 1
         otp.save(update_fields=["attempts"])
         raise HttpError(400, "Kod noto'g'ri")
     otp.used_at = timezone.now()
     otp.save(update_fields=["used_at"])
-    user = User.objects.get(phone=phone)
+    # v73: kod so'ralgandan keyin ishdan bo'shatilgan (o'chirilgan) xodim kira olmaydi
+    user = User.objects.filter(phone=phone, is_active=True).first()
+    if user is None:
+        raise HttpError(404, "Bu raqam ushbu restoranda ro'yxatdan o'tmagan")
     security.record_login(request, user, "code")
     return {"token": issue_token(user, request.tenant.schema_name), "user": _me(request, user), "reset_token": _reset_token(user)}
 
@@ -302,7 +313,7 @@ def _me(request, user: User) -> dict:
         "role_names": [m.role.name for m in user.memberships.filter(is_active=True).select_related("role")],
         "permissions": perms,
         "tenant": {"name": tenant.name, "slug": tenant.slug, "preset": tenant.preset, "schema": tenant.schema_name,
-                   "enabled_modules": tenant.enabled_modules, "settings": tenant.settings,
+                   "enabled_modules": tenant.enabled_modules, "settings": _public_settings(tenant, user),
                    "trial_ends_at": tenant.trial_ends_at.isoformat() if tenant.trial_ends_at else None},
         "nav": [n for n in modreg.nav_for(tenant.enabled_modules) if user.has_perm_code(n.get("perm", "core.*"))],
         "branches": _my_branches(user),
@@ -314,6 +325,21 @@ def _me(request, user: User) -> dict:
         "bot_username": _bot_username(tenant),
         "has_password": _has_pw(user),
     }
+
+
+# v73: tenant.settings ichida sirlar saqlanadi (Payme/Click kalitlari, bot tokeni, webhook siri, AI kaliti).
+# Ilgari /me butun settings'ni har bir xodimga qaytarardi — endi faqat shu umumiy kalitlar chiqadi va faqat shular o'zgaradi.
+PUBLIC_SETTINGS = ("tax_mode", "default_language", "receipt_footer", "menu_board_rotate_seconds")
+
+
+def _public_settings(tenant, user=None) -> dict:
+    s = tenant.settings or {}
+    out = {k: s[k] for k in PUBLIC_SETTINGS if k in s}
+    if user is not None and user.has_perm_code("core.settings.edit"):
+        req = (s.get("platform") or {}).get("access_request")      # platforma yordami so'rovi — faqat rahbarga
+        if req:
+            out["platform"] = {"access_request": req}
+    return out
 
 
 def _joins_pending(user) -> int:
@@ -566,6 +592,44 @@ def list_permissions(request):
     return modreg.all_permissions(request.tenant.enabled_modules)
 
 
+# ------------------------------------------------------------------ v73: modul sozlamalari (bitta sahifa — /module-settings)
+def _module_card(tenant, m) -> dict:
+    from core import modsettings
+    return {"code": m.code, "name": m.name, "route": (m.nav[0]["route"] if m.nav else None), "fields": modsettings.fields(tenant, m.code)}
+
+
+@api.get("/modules/settings", auth=auth, tags=["modules"])
+def list_module_settings(request):
+    """Yoqilgan modullarning sozlamalari (module.json → settings_schema). Sirlar (token, kalit) bu ro'yxatda yo'q."""
+    require_perm(request, "core.settings.view")
+    from core import modsettings
+    enabled = set(request.tenant.enabled_modules)
+    return {"can_edit": request.auth.has_perm_code("core.settings.edit"),
+            "modules": [_module_card(request.tenant, m) for m in modreg.all_modules() if m.code in enabled and modsettings.has_settings(m)]}
+
+
+class ModuleSettingsIn(Schema):
+    values: dict
+
+
+@api.put("/modules/{code}/settings", auth=auth, tags=["modules"])
+def update_module_settings(request, code: str, data: ModuleSettingsIn):
+    require_perm(request, "core.settings.edit")
+    from core import modsettings
+    m = modreg.get(code)
+    if m is None or code not in request.tenant.enabled_modules or not modsettings.has_settings(m):
+        raise HttpError(404, "Modul yoqilmagan yoki unda sozlama yo'q")
+    try:
+        values = modsettings.clean(code, data.values)
+    except ValueError as e:
+        raise HttpError(400, str(e)) from None
+    changes = modsettings.save(request.tenant, code, values)
+    if changes:
+        record(request, "update", model="ModuleSettings", object_id=code,
+               before={k: c["old"] for k, c in changes.items()}, after={k: c["new"] for k, c in changes.items()})
+    return {**_module_card(request.tenant, m), "changed": sorted(changes)}
+
+
 # ------------------------------------------------------------------ tenant sozlamalari
 class TenantSettingsIn(Schema):
     name: Optional[str] = None
@@ -576,15 +640,16 @@ class TenantSettingsIn(Schema):
 def update_tenant(request, data: TenantSettingsIn):
     require_perm(request, "core.settings.edit")
     t = request.tenant
-    before = {"name": t.name, "settings": t.settings}
-    if data.name:
-        t.name = data.name
+    before = {"name": t.name, "settings": _public_settings(t)}
+    if data.name and data.name.strip():
+        t.name = data.name.strip()[:120]
     if data.settings is not None:
-        # platforma chegaralari (hq) va rozilik (platform) — bu yerdan o'zgarmaydi
-        t.settings = {**t.settings, **{k: v for k, v in data.settings.items() if k not in ("hq", "platform")}}
+        # v73: faqat umumiy kalitlar. Modul sozlamalari — /modules/{code}/settings, to'lov kalitlari — /payments/settings;
+        # platforma chegaralari (hq), rozilik (platform), demo belgilari bu yerdan o'zgarmaydi.
+        t.settings = {**(t.settings or {}), **{k: v for k, v in data.settings.items() if k in PUBLIC_SETTINGS}}
     t.save(update_fields=["name", "settings"])
-    record(request, "update", model="Tenant", before=before, after={"name": t.name, "settings": t.settings})
-    return {"name": t.name, "settings": t.settings}
+    record(request, "update", model="Tenant", before=before, after={"name": t.name, "settings": _public_settings(t)})
+    return {"name": t.name, "settings": _public_settings(t, request.auth)}
 
 
 # ------------------------------------------------------------------ filiallar
@@ -656,6 +721,14 @@ class RoleOut(RoleIn):
     description: str = ""
 
 
+def _roles_write_guard(request):
+    """v73: rol yaratish/o'zgartirish — /access/roles bilan bir xil qoida. Ilgari «Kirish berish» ruxsati bor istalgan xodim
+    «*» (hamma ruxsat) rol yaratib, o'z darajasidan yuqori huquq tarqata olardi."""
+    require_perm(request, "core.users.manage")
+    if request.auth.access_level() < 80:
+        raise HttpError(403, "Rollarni faqat Superadmin va Bosh menejer o'zgartiradi")
+
+
 @api.get("/roles", response=list[RoleOut], auth=auth, tags=["users"])
 def list_roles(request):
     return Role.objects.exclude(code="platform_support")
@@ -663,22 +736,31 @@ def list_roles(request):
 
 @api.post("/roles", response=RoleOut, auth=auth, tags=["users"])
 def create_role(request, data: RoleIn):
-    require_perm(request, "core.users.manage")
-    r = Role.objects.create(**data.dict())
+    _roles_write_guard(request)
+    from core.access import check_perms
+    if Role.objects.filter(code=data.code).exists():
+        raise HttpError(400, "Bunday kodli rol bor")
+    r = Role.objects.create(code=data.code, name=data.name, permissions=check_perms(request.auth, data.permissions),
+                            requires_pin_for=data.requires_pin_for)
     record(request, "create", r)
     return r
 
 
 @api.put("/roles/{rid}", response=RoleOut, auth=auth, tags=["users"])
 def update_role(request, rid: int, data: RoleIn):
-    require_perm(request, "core.users.manage")
+    _roles_write_guard(request)
     r = get_object_or_404(Role, pk=rid)
     if "*" in (r.permissions or []) or r.code == "platform_support":
         raise HttpError(400, "Bu rolni o'zgartirib bo'lmaydi (hamma ruxsatli rol)")
     if r.level >= request.auth.access_level():
         raise HttpError(403, "O'zingizdan yuqori yoki teng darajadagi rolni o'zgartira olmaysiz")
-    for k, v in data.dict().items():
-        setattr(r, k, v)
+    from core.access import check_perms
+    old = set(r.permissions or [])
+    # mavjud ruxsatlar qoladi; yangi qo'shilayotganlari — faqat o'zida bor bo'lsa («*» hech qachon qo'shilmaydi)
+    r.permissions = sorted({p for p in data.permissions if p in old} | set(check_perms(request.auth, [p for p in data.permissions if p not in old])))
+    r.name, r.requires_pin_for = data.name, data.requires_pin_for
+    if not r.is_system and data.code != r.code and not Role.objects.filter(code=data.code).exists():
+        r.code = data.code
     r.save()
     record(request, "update", r)
     return r
@@ -804,11 +886,18 @@ def set_user_password(request, uid: str, data: PasswordSet):
             "telegram_linked": bool(u.telegram_id), "telegram_sent": sent, "restaurant": request.tenant.name}
 
 
+def _avatar_guard(request, u) -> None:
+    from core.access import can_manage_user
+    if u.pk != request.auth.pk and not can_manage_user(request.auth, u):
+        raise HttpError(403, "Bu xodimning rasmini o'zgartira olmaysiz (sizdan yuqori daraja yoki boshqa filial)")
+
+
 @api.post("/users/{uid}/avatar", response=UserOut, auth=auth, tags=["users"])
 def upload_user_avatar(request, uid: str, file: UploadedFile = File(...)):
     """Egasi / administrator istalgan xodimning rasmini qo'yadi."""
     require_perm(request, "core.users.manage")
     u = get_object_or_404(User, pk=uid)
+    _avatar_guard(request, u)
     avatars.set_avatar(u, file)
     record(request, "update", u, after={"avatar": u.avatar.name})
     return u
@@ -818,6 +907,7 @@ def upload_user_avatar(request, uid: str, file: UploadedFile = File(...)):
 def delete_user_avatar(request, uid: str):
     require_perm(request, "core.users.manage")
     u = get_object_or_404(User, pk=uid)
+    _avatar_guard(request, u)
     avatars.clear_avatar(u)
     return u
 
@@ -838,6 +928,24 @@ def deactivate_user(request, uid: str):
 
 
 # ------------------------------------------------------------------ audit / dashboard
+SECRET_KEYS = {"payme_key", "click_secret_key", "api_key"}
+SECRET_PARTS = {"password", "secret", "token", "pin"}
+
+
+def _is_secret(key) -> bool:
+    k = str(key).lower()
+    return k in SECRET_KEYS or bool(SECRET_PARTS & set(k.split("_")))
+
+
+def _scrub(v):
+    """v73: tarixda eski yozuvlar ichida sirlar qolgan bo'lishi mumkin (ilgari butun settings yozilardi) — ko'rsatishda yashiriladi."""
+    if isinstance(v, dict):
+        return {k: ("•••" if x and _is_secret(k) and not isinstance(x, (dict, list, bool)) else _scrub(x)) for k, x in v.items()}
+    if isinstance(v, list):
+        return [_scrub(x) for x in v]
+    return v
+
+
 @api.get("/audit", auth=auth, tags=["audit"])
 def list_audit(request, model: Optional[str] = None, limit: int = 50):
     require_perm(request, "core.settings.view")
@@ -848,7 +956,7 @@ def list_audit(request, model: Optional[str] = None, limit: int = 50):
     return [{"id": a.id, "at": a.at.isoformat(), "actor": (a.actor.full_name or a.actor.phone) if a.actor else None,
              "actor_id": str(a.actor_id) if a.actor_id else None, "action": a.action, "action_label": ACTION_UZ.get(a.action, a.action),
              "model": a.model, "model_label": MODEL_UZ.get(a.model, a.model), "object_id": a.object_id, "summary": describe(a),
-             "before": a.before, "after": a.after} for a in qs[: min(limit, 300)]]
+             "before": _scrub(a.before), "after": _scrub(a.after)} for a in qs[: max(1, min(limit, 300))]]
 
 
 def _delta(cur, prev):
