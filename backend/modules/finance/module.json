@@ -5,6 +5,7 @@
   "depends": ["pos"],
   "permissions": ["finance.view", "finance.edit", "finance.*"],
   "nav": [
+    {"route": "/accounting", "label": {"uz": "Buxgalteriya", "ru": "Бухгалтерия", "en": "Accounting"}, "icon": "receipt", "order": 89, "perm": "finance.view"},
     {"route": "/reports", "label": {"uz": "Hisobotlar", "ru": "Отчёты", "en": "Reports"}, "icon": "chart", "order": 90, "perm": "finance.view"},
     {"route": "/losses", "label": {"uz": "Yo'qotishlar nazorati", "ru": "Контроль потерь", "en": "Loss control"}, "icon": "shield", "order": 91, "perm": "finance.view"}
   ],
@@ -13,7 +14,8 @@
     "properties": {
       "target_food_cost_percent": {"type": "number", "title": "Maqsadli food cost, %", "default": 32},
       "target_labor_percent": {"type": "number", "title": "Maqsadli mehnat xarajati, %", "default": 20},
-      "auto_expense_from_purchases": {"type": "boolean", "title": "Ombor kirimini chiqim sifatida ham yozish (kassa usuli)", "default": false}
+      "auto_expense_from_purchases": {"type": "boolean", "title": "Ombor kirimini chiqim sifatida ham yozish (kassa usuli)", "default": false},
+      "turnover_tax_percent": {"type": "number", "title": "Aylanma solig'i, % (buxgalteriya hisobotidagi taxmin uchun)", "default": 4}
     }
   }
 }

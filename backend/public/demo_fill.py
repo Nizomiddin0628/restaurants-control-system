@@ -23,6 +23,7 @@ Qadamlar:
   tasks     — rahbar kuzatadigan vazifalar («Mening vazifalarim») va eski bajarilganlar arxivi
   site      — restoran saytiga «Biz haqimizda» bo'limi (tarix, zal, ish vaqti)
   leftovers — v70: bozorlik — taomlarning odatdagi kunlik miqdori va oxirgi 7 kechki qoldiq hisobi («Ertangi ro'yxat» to'la chiqadi)
+  accounting — v71: buxgalteriya — shu oyning avans kuni xodimlarning yarmiga avans («Oylik va avans» bo'sh turmaydi)
 """
 from __future__ import annotations
 
@@ -696,8 +697,19 @@ def _leftovers(tenant) -> int:
     return r["norms"] + r["history"] + (1 if r["today"] else 0)
 
 
+def _accounting(tenant) -> int:
+    """v71: buxgalteriya — shu oyning avanslari (oylik qoralamasidan ayriladi)."""
+    if "hr" not in set(tenant.enabled_modules or []):
+        return 0
+    from django.db import transaction
+
+    from modules.finance import demo_accounting
+    with transaction.atomic():
+        return demo_accounting.advances()
+
+
 STEPS = ("standards", "audit", "support", "tasks", "site", "kb", "audits", "checklists", "assets", "guest", "logins", "delivery", "shift", "losses",
-         "values", "alerts", "fix65", "kiosk", "production", "leftovers")
+         "values", "alerts", "fix65", "kiosk", "production", "leftovers", "accounting")
 
 
 def fill(tenant, *, seed: int = 11, steps: tuple = STEPS) -> dict:
@@ -750,6 +762,8 @@ def fill(tenant, *, seed: int = 11, steps: tuple = STEPS) -> dict:
             out[step] = _production(tenant)
         elif step == "leftovers":
             out[step] = _leftovers(tenant)
+        elif step == "accounting":
+            out[step] = _accounting(tenant)
         done[step] = True
         # har qadamdan keyin darhol belgilanadi — keyingi qadamda xato bo'lsa ham bajarilgani takrorlanmaydi
         settings = dict(tenant.settings or {})

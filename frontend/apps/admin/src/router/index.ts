@@ -38,6 +38,7 @@ export const router = createRouter({
         { path: 'hr/employee/:id', name: 'hr-employee', component: () => import('@/views/EmployeeProfileView.vue'), meta: { module: 'hr', title: 'Xodim profili' } },
         { path: 'recruiting', name: 'recruiting', component: () => import('@/views/RecruitView.vue'), meta: { module: 'hr', title: 'Ishga olish' } },
         { path: 'kpi', name: 'kpi', component: () => import('@/views/KpiView.vue'), meta: { module: 'hr', title: 'Baholash va KPI' } },
+        { path: 'accounting', name: 'accounting', component: () => import('@/views/AccountingView.vue'), meta: { module: 'finance' } },
         { path: 'reports', name: 'reports', component: () => import('@/views/ReportsView.vue'), meta: { module: 'finance' } },
         { path: 'losses', name: 'losses', component: () => import('@/views/LossesView.vue'), meta: { module: 'finance', title: "Yo'qotishlar nazorati" } },
         { path: 'ai', name: 'ai', component: () => import('@/views/AiView.vue'), meta: { module: 'ai', title: 'AI Kotib' } },

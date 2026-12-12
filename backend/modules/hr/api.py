@@ -16,7 +16,17 @@ from core.auth import auth, require_module, require_perm
 from core.events import emit
 from core.models import Branch, Membership, Role, User
 
-from .models import Attendance, Employee, PayrollStatus, Payslip, Position, SalaryType, ShiftPlan, month_start
+from .models import (
+    Attendance,
+    Employee,
+    PayrollStatus,
+    Payslip,
+    Position,
+    SalaryType,
+    ShiftPlan,
+    advances_total,
+    month_start,
+)
 
 router = Router(tags=["hr"])
 
@@ -524,6 +534,9 @@ def compute_payroll(request, period: Optional[date] = None):
             slip.hours = round(sum(a.hours for a in att), 2)
             slip.shifts = att.values("check_in__date").distinct().count() or ShiftPlan.objects.filter(employee=e, date__gte=p, date__lt=nxt).count()
             slip.sales_base = sales_total
+            adv = advances_total(e.pk, p)        # v71: buxgalteriyada yozilgan avanslar
+            if adv:
+                slip.advance = adv
             slip.compute()
             slip.save()
             out.append(slip)

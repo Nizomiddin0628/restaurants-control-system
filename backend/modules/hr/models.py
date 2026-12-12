@@ -165,6 +165,28 @@ def month_start(d: date) -> date:
     return d.replace(day=1)
 
 
+class SalaryAdvance(TimeStamped):
+    """v71 (buxgalteriya): oy davomida xodimga berilgan avans. Oylik hisoblanganda shu oy avanslari jami Payslip.advance ga tushadi."""
+
+    METHODS = [("cash", "Naqd"), ("card", "Karta"), ("transfer", "O'tkazma")]
+    employee = models.ForeignKey(Employee, on_delete=models.CASCADE, related_name="advances")
+    date = models.DateField(default=timezone.localdate, db_index=True)
+    amount = models.BigIntegerField()
+    method = models.CharField(max_length=10, choices=METHODS, default="cash")
+    note = models.CharField(max_length=160, blank=True)
+    created_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+
+    class Meta:
+        ordering = ["-date", "-id"]
+
+
+def advances_total(employee_id, period: date) -> int:
+    p = month_start(period)
+    nxt = (p.replace(day=28) + timedelta(days=4)).replace(day=1)
+    return int(SalaryAdvance.objects.filter(employee_id=employee_id, date__gte=p, date__lt=nxt)
+               .aggregate(s=models.Sum("amount"))["s"] or 0)
+
+
 
 # ================================================================== XODIM PROFILI
 class WorkHistory(TimeStamped):

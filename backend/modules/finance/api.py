@@ -15,7 +15,7 @@ from ninja.files import UploadedFile
 from core.audit import record
 from core.auth import auth, require_module, require_perm
 
-from . import control, money, reports
+from . import accounting, control, money, reports
 from .models import Expense, ExpenseCategory, ensure_categories
 
 router = Router(tags=["finance"])
@@ -315,6 +315,140 @@ def upload_receipt(request, xid: int, file: UploadedFile = File(...)):
     x = get_object_or_404(Expense, pk=xid)
     x.receipt.save(file.name, file, save=True)
     return x
+
+
+# ------------------------------------------------------------------ buxgalteriya (v71)
+def _payroll_guard(request):
+    """Oylik — maxfiy: buxgalter (finance.edit) yoki oylik bilan ishlaydigan (hr.payroll)."""
+    _guard(request, "finance.view")
+    u = request.auth
+    if not (u.has_perm_code("finance.edit") or u.has_perm_code("hr.payroll")):
+        raise HttpError(403, "Oylik ma'lumotlari faqat buxgalter yoki oylik bilan ishlaydigan xodimga ochiq.")
+    if not request.tenant.module_enabled("hr"):
+        raise HttpError(400, "Xodimlar moduli yoqilmagan.")
+
+
+def _tax_percent(request) -> float:
+    cfg = ((request.tenant.settings or {}).get("modules") or {}).get("finance") or {}
+    try:
+        return max(0.0, float(cfg.get("turnover_tax_percent", 4)))
+    except (TypeError, ValueError):
+        return 4.0
+
+
+@router.get("/accounting/summary", auth=auth)
+def accounting_summary(request, branch_id: Optional[int] = None):
+    """Buxgalteriya bosh sahifasi: bugun va shu oy pul harakati, kassadagi naqd, qarzlar, oylik holati."""
+    _guard(request, "finance.view")
+    branch_id = _bid(request, branch_id)
+    today = timezone.localdate()
+    ms, _ = accounting.month_bounds(today)
+    t = accounting.cashbook(today, today, branch_id, tenant=request.tenant)
+    m = accounting.cashbook(ms, today, branch_id, tenant=request.tenant)
+    cash_total, cash_rows = money._cash_in_kassa(branch_id)
+    d = money.debts(branch_id, tenant=request.tenant)
+    u = request.auth
+    pay = None
+    if request.tenant.module_enabled("hr") and (u.has_perm_code("finance.edit") or u.has_perm_code("hr.payroll")):
+        pay = accounting.payroll_month(today, branch_id)["totals"]
+    return {"today": {k: t[k] for k in ("total_in", "total_out", "net", "transfer", "count")},
+            "month": {k: m[k] for k in ("total_in", "total_out", "net", "transfer", "count")} | {"start": ms, "groups": m["groups"]},
+            "cash": {"total": cash_total, "rows": cash_rows}, "debts": d, "payroll": pay,
+            "tax_percent": _tax_percent(request), "can_edit": u.has_perm_code("finance.edit"),
+            "can_payroll": pay is not None, "can_pay": request.tenant.module_enabled("hr") and u.has_perm_code("hr.payroll")}
+
+
+@router.get("/accounting/cashbook", auth=auth)
+def accounting_cashbook(request, start: Optional[date] = None, end: Optional[date] = None, branch_id: Optional[int] = None):
+    _guard(request, "finance.view")
+    branch_id = _bid(request, branch_id)
+    s, e = _period(start, end or timezone.localdate())
+    if not start:
+        s = e - timedelta(days=6)
+    if (e - s).days > 92:
+        raise HttpError(400, "Kassa kitobi uchun eng ko'pi 3 oylik davr tanlang.")
+    cb = accounting.cashbook(s, e, branch_id, tenant=request.tenant)
+    if not (request.auth.has_perm_code("finance.edit") or request.auth.has_perm_code("hr.payroll")):
+        for d in cb["days"]:          # oylik va avans summasi maxfiy — kim olgani ko'rinmaydi
+            for r in d["rows"]:
+                if r["group"] == "Xodimlar":
+                    r["label"] = "Oylik / avans"
+                    r["note"] = ""
+    return accounting.cashbook_out(cb)
+
+
+@router.get("/accounting/payroll", auth=auth)
+def accounting_payroll(request, period: Optional[date] = None, branch_id: Optional[int] = None):
+    _payroll_guard(request)
+    branch_id = _bid(request, branch_id)
+    r = accounting.payroll_month(period or timezone.localdate(), branch_id)
+    r["can_pay"] = request.auth.has_perm_code("hr.payroll")
+    return r
+
+
+class AdvanceIn(Schema):
+    employee_id: int
+    amount: int
+    date: Optional[date] = None
+    method: str = "cash"
+    note: str = ""
+
+
+@router.post("/accounting/advances", auth=auth)
+def accounting_add_advance(request, data: AdvanceIn):
+    _payroll_guard(request)
+    try:
+        a = accounting.add_advance(employee_id=data.employee_id, amount=data.amount, day=data.date, method=data.method,
+                                   note=data.note.strip(), actor=request.auth)
+    except ValueError as e:
+        raise HttpError(400, str(e)) from e
+    record(request, "create", a, after={"employee_id": a.employee_id, "amount": a.amount, "date": str(a.date)})
+    return {"id": a.pk, "employee_id": a.employee_id, "date": a.date, "amount": a.amount, "method": a.method, "note": a.note}
+
+
+@router.delete("/accounting/advances/{aid}", auth=auth)
+def accounting_delete_advance(request, aid: int):
+    _payroll_guard(request)
+    from modules.hr.models import SalaryAdvance
+    a = SalaryAdvance.objects.filter(pk=aid).first()
+    try:
+        accounting.delete_advance(aid)
+    except ValueError as e:
+        raise HttpError(400, str(e)) from e
+    if a:
+        record(request, "delete", a, before={"employee_id": a.employee_id, "amount": a.amount, "date": str(a.date)})
+    return {"ok": True}
+
+
+@router.get("/accounting/tax", auth=auth)
+def accounting_tax(request, month: Optional[date] = None, branch_id: Optional[int] = None):
+    _guard(request, "finance.view")
+    branch_id = _bid(request, branch_id)
+    r = accounting.tax_summary(month or timezone.localdate(), branch_id, tenant=request.tenant, tax_percent=_tax_percent(request))
+    u = request.auth
+    if not (u.has_perm_code("finance.edit") or u.has_perm_code("hr.payroll")):
+        r["payroll"] = None
+    r.pop("days", None)
+    return r
+
+
+@router.get("/accounting/tax.xlsx", auth=auth)
+def accounting_tax_xlsx(request, month: Optional[date] = None, branch_id: Optional[int] = None):
+    """Soliq va buxgalter uchun oylik Excel: umumiy, kunlik savdo (to'lov usuli bo'yicha), xarajatlar, oyliklar, kassa kitobi."""
+    _guard(request, "finance.view")
+    u = request.auth
+    if not (u.has_perm_code("finance.edit") or u.has_perm_code("hr.payroll")):
+        raise HttpError(403, "Oylik hisobotini yuklab olish faqat buxgalterga ochiq.")
+    branch_id = _bid(request, branch_id)
+    m = (month or timezone.localdate()).replace(day=1)
+    bname = ""
+    if branch_id:
+        from core.models import Branch
+        bname = Branch.objects.filter(pk=branch_id).values_list("name", flat=True).first() or ""
+    data = accounting.tax_xlsx(m, branch_id, tenant=request.tenant, tax_percent=_tax_percent(request), branch_name=bname)
+    resp = HttpResponse(data, content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    resp["Content-Disposition"] = f'attachment; filename="buxgalteriya_{m:%Y_%m}.xlsx"'
+    return resp
 
 
 # ------------------------------------------------------------------ valyuta (Markaziy bank — real API)

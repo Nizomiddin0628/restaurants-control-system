@@ -558,6 +558,9 @@ def _monthly(t, d: date, rnd):
             s = Payslip(employee=e, period=first, salary_type=e.salary_type, rate=e.rate, hours=160, shifts=22, sales_base=0)
             s.compute()
             s.save()
+    # v71: avans kuni (10-sana) — xodimlarning yarmiga avans (oy ichida bir marta)
+    from modules.finance import demo_accounting
+    demo_accounting.advances(rnd)
 
 
 # ------------------------------------------------------------------ bron
