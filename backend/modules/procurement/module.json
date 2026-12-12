@@ -14,7 +14,8 @@
       "city": {"type": "string", "title": "Shahar (bozorlar ro'yxati uchun)", "default": "Toshkent"},
       "overhead_to_cost": {"type": "boolean", "title": "Bozor xarajatini (taksi, hammol) mahsulot tannarxiga qo'shish", "default": true, "description": "Yoqiq: food cost aniqroq. O'chiq: Moliya bo'limida alohida xarajat bo'ladi"},
       "trip_limit": {"type": "integer", "title": "Bitta bozorlik uchun avans limiti (so'm, 0 — cheksiz)", "default": 0},
-      "price_alert_percent": {"type": "integer", "title": "Narx necha foiz oshsa ogohlantirish", "default": 10}
+      "price_alert_percent": {"type": "integer", "title": "Narx necha foiz oshsa ogohlantirish", "default": 10},
+      "tomorrow_safety_percent": {"type": "integer", "title": "Ertangi ro'yxatga zaxira, %", "default": 5, "description": "Kerakli miqdorga shuncha foiz qo'shib hisoblanadi (to'kilish, kutilmagan mehmon)"}
     }
   }
 }

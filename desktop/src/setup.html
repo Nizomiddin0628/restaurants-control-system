@@ -10,15 +10,16 @@
 html, body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 "Segoe UI", system-ui, sans-serif; }
 main { padding: 28px 30px 24px; display: flex; flex-direction: column; gap: 18px; }
 .hd { display: flex; align-items: center; gap: 14px; }
-.lg { width: 52px; height: 52px; border-radius: 16px; background: linear-gradient(135deg, var(--p), var(--t)); display: grid; place-items: center; font-size: 26px; font-weight: 800; }
+.lg { width: 52px; height: 52px; border-radius: 16px; background: var(--p); display: grid; place-items: center; font-size: 26px; font-weight: 800; }
 h1 { margin: 0; font-size: 22px; } .hd p { margin: 2px 0 0; color: var(--mut); font-size: 13px; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
 label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: var(--mut); }
-input[type=text], select { min-height: 44px; border-radius: 12px; border: 1px solid var(--line); background: #0B1120; color: var(--ink); padding: 0 12px; font: inherit; }
-input[type=text]:focus, select:focus { outline: 0; border-color: var(--p); box-shadow: 0 0 0 3px rgba(59,130,246,.25); }
+input[type=text], input[type=password], select { min-height: 44px; border-radius: 12px; border: 1px solid var(--line); background: #0B1120; color: var(--ink); padding: 0 12px; font: inherit; }
+input[type=text]:focus, input[type=password]:focus, select:focus { outline: 0; border-color: var(--p); box-shadow: 0 0 0 3px rgba(59,130,246,.25); }
 .row { display: flex; gap: 8px; } .row input { flex: 1; }
 button { min-height: 44px; border-radius: 12px; border: 1px solid var(--line); background: #1C2640; color: var(--ink); font: inherit; font-weight: 700; padding: 0 16px; cursor: pointer; }
-button.pri { background: linear-gradient(135deg, var(--p), var(--t)); border: 0; }
+button.pri { background: var(--p); border: 0; }
+.hide { display: none !important; }
 button:disabled { opacity: .5; cursor: default; }
 .seg { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: #0B1120; border: 1px solid var(--line); }
 .seg button { flex: 1; border: 0; background: transparent; color: var(--mut); min-height: 40px; }
@@ -35,6 +36,14 @@ footer { display: flex; gap: 10px; align-items: center; } footer span { flex: 1;
 <main>
   <div class="hd"><div class="lg">R</div><div><h1>RestoPOS Kassa</h1><p>Kassa kompyuteri uchun dastur — internet uzilsa ham ishlaydi</p></div></div>
 
+  <section id="lock" class="card hide">
+    <label>Kiosk himoyalangan — sozlamalar va chiqish uchun PIN kiriting
+      <div class="row"><input id="pin1" type="password" inputmode="numeric" autocomplete="off" maxlength="8"><button id="unlock" type="button" class="pri">Ochish</button></div>
+    </label>
+    <div id="lmsg" class="msg"></div>
+  </section>
+
+  <div id="form">
   <section class="card">
     <label>Restoran manzili
       <div class="row"><input id="server" type="text" placeholder="namuna.restopos.uz" spellcheck="false" autocomplete="off"><button id="test" type="button">Tekshirish</button></div>
@@ -49,6 +58,9 @@ footer { display: flex; gap: 10px; align-items: center; } footer span { flex: 1;
     <label id="kbox" style="display:none">Kiosk havolasi
       <input id="kiosk" type="text" placeholder="https://…/kiosk/…/" spellcheck="false" autocomplete="off">
     </label>
+    <label id="pbox" style="display:none">Kiosk PIN (4–8 raqam) — sozlamalar va chiqish shu bilan ochiladi
+      <input id="pin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="8" placeholder="">
+    </label>
     <p id="khint" class="hint">Kassir o'z telefon raqami bilan kiradi, keyin kassa sahifasi o'zi ochiladi.</p>
   </section>
 
@@ -58,18 +70,33 @@ footer { display: flex; gap: 10px; align-items: center; } footer span { flex: 1;
     </label>
     <label class="chk"><input id="fullscreen" type="checkbox"> To'liq ekranda ochilsin</label>
     <label class="chk"><input id="autostart" type="checkbox" checked> Kompyuter yoqilganda o'zi ochilsin</label>
-    <p class="hint">Tugmalar: <kbd>F5</kbd> yangilash · <kbd>F11</kbd> to'liq ekran · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> shu oyna · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Q</kbd> chiqish</p>
+    <p class="hint">Tugmalar: <kbd>F5</kbd> yangilash · <kbd>F11</kbd> to'liq ekran · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> shu oyna · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Q</kbd> chiqish (kioskda — PIN bilan)</p>
   </section>
 
   <div id="smsg" class="msg"></div>
-  <footer><span id="ver"></span><button id="save" class="pri" type="button">Saqlash va ochish</button></footer>
+  <footer><span id="ver"></span><button id="quit" type="button">Dasturdan chiqish</button><button id="save" class="pri" type="button">Saqlash va ochish</button></footer>
+  </div>
 </main>
 <script>
 (async () => {
   const $ = (id) => document.getElementById(id)
   let mode = 'pos'
-  const c = await window.setup.get()
+  let c = await window.setup.get()
   $('ver').textContent = 'Versiya ' + (c.version || '')
+  if (c.locked) {
+    // kiosk himoyalangan: avval PIN, keyin sozlamalar ko'rinadi
+    $('lock').classList.remove('hide'); $('form').classList.add('hide'); $('pin1').focus()
+    await new Promise((resolve) => {
+      const go = async () => {
+        const r = await window.setup.unlock($('pin1').value)
+        if (r.ok) { $('lock').classList.add('hide'); $('form').classList.remove('hide'); resolve() }
+        else { $('lmsg').textContent = r.error; $('lmsg').className = 'msg bad'; $('pin1').value = '' }
+      }
+      $('unlock').addEventListener('click', go)
+      $('pin1').addEventListener('keydown', (e) => { if (e.key === 'Enter') go() })
+    })
+    c = await window.setup.get()
+  }
   if (c.server) $('server').value = c.server.replace(/^https:\/\//, '')
   if (c.kioskUrl) $('kiosk').value = c.kioskUrl
   $('fullscreen').checked = !!c.fullscreen
@@ -78,6 +105,8 @@ footer { display: flex; gap: 10px; align-items: center; } footer span { flex: 1;
     mode = m
     document.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('on', b.dataset.mode === m))
     $('kbox').style.display = m === 'kiosk' ? '' : 'none'
+    $('pbox').style.display = m === 'kiosk' ? '' : 'none'
+    $('pin').placeholder = c.hasPin ? "o'zgartirmasangiz bo'sh qoldiring" : '4–8 raqam'
     $('khint').textContent = m === 'kiosk'
       ? "Kiosk to'liq ekranda, mehmon chiqib keta olmaydi. Havola: panel → Savdo va xizmat → Kiosk → «Havolani nusxalash»."
       : "Kassir o'z telefon raqami bilan kiradi, keyin kassa sahifasi o'zi ochiladi."
@@ -99,10 +128,11 @@ footer { display: flex; gap: 10px; align-items: center; } footer span { flex: 1;
     $('save').disabled = true
     const t = await window.setup.test($('server').value)
     if (!t.ok) { say('smsg', t.error, false); $('save').disabled = false; return }
-    const r = await window.setup.save({ server: $('server').value, mode, kioskUrl: $('kiosk').value, printer: $('printer').value, fullscreen: $('fullscreen').checked, autostart: $('autostart').checked })
+    const r = await window.setup.save({ server: $('server').value, mode, kioskUrl: $('kiosk').value, pin: $('pin').value, printer: $('printer').value, fullscreen: $('fullscreen').checked, autostart: $('autostart').checked })
     if (!r.ok) say('smsg', r.error, false)
     $('save').disabled = false
   })
+  $('quit').addEventListener('click', async () => { const r = await window.setup.quit(); if (r && !r.ok) say('smsg', r.error, false) })
 })()
 </script>
 </body>

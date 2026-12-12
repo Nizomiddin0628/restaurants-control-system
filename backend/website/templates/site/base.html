@@ -46,7 +46,7 @@
 <main>{% block content %}{% endblock %}</main>
 <footer class="container ftr">
   <span>© {{ site.title|default:tenant.name }}{% if site.address %} · {{ site.address }}{% endif %}</span>
-  <span>{% if site.phone %}<a href="tel:{{ site.phone }}">{{ site.phone }}</a>{% endif %}{% if site.instagram %} · <a href="https://instagram.com/{{ site.instagram|cut:'@' }}">Instagram</a>{% endif %}{% if jobs_count %} · <a href="/vacancies/">Vakansiyalar</a>{% endif %} · <a href="/tv/menu-board/">TV</a> · <a href="/admin/">Boshqaruv</a></span>
+  <span>{% if site.phone %}<a href="tel:{{ site.phone }}">{{ site.phone }}</a>{% endif %}{% if site.instagram %} · <a href="https://instagram.com/{{ site.instagram|cut:'@' }}">Instagram</a>{% endif %}{% if jobs_count %} · <a href="/vacancies/">Vakansiyalar</a>{% endif %}</span>
 </footer>
 <script>
   // Mavjud tema tanlovi (mijoz brauzeri) — localStorage bo'lmasa ham ishlaydi

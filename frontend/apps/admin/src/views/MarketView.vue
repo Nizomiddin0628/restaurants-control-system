@@ -8,10 +8,13 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { api } from '@restopos/api'
 import { UiButton, UiCard, UiChip, UiDrawer, UiEmpty, UiIcon, UiInput, UiSelect, money, toast } from '@restopos/ui'
+import LeftoverTab from '@/components/procurement/LeftoverTab.vue'
+import TomorrowTab from '@/components/procurement/TomorrowTab.vue'
 
 const route = useRoute()
-type Tab = 'trips' | 'stats' | 'help'
-const tab = ref<Tab>('trips')
+type Tab = 'trips' | 'leftover' | 'tomorrow' | 'stats' | 'help'
+const TABS: Tab[] = ['trips', 'leftover', 'tomorrow', 'stats', 'help']
+const tab = ref<Tab>(TABS.includes(route.query.tab as Tab) ? (route.query.tab as Tab) : 'trips')
 const M = ref<any>(null)
 const trips = ref<any[]>([])
 const T = ref<any>(null)             // ochiq bozorlik (to'liq)
@@ -59,6 +62,7 @@ onMounted(async () => {
   else if (route.query.trip) openTrip(Number(route.query.trip))
 })
 watch(tab, (t) => { if (t === 'stats') loadStats() })
+watch(() => route.query.tab, (v) => { if (TABS.includes(v as Tab)) tab.value = v as Tab })
 watch(days, loadStats)
 
 async function openTrip(id: number) { it.value = ex.value = closing.value = null; T.value = await api.get(`/procurement/trips/${id}`) }
@@ -80,6 +84,9 @@ async function saveTrip() {
   if (!b.plan.length && !confirm("Ro'yxat bo'sh. Ro'yxatsiz bozorlik ochilsinmi? (bozorda olinganini keyin yozasiz)")) return
   if (await run(() => api.post('/procurement/trips', b), 'Bozorlik ochildi')) nt.value = null
 }
+
+/** Ertangi ro'yxatdan bozorlik: ro'yxat tayyor holda «Yangi bozorlik» oynasi ochiladi */
+function fromPlan(plan: any[]) { tab.value = 'trips'; newTrip(plan) }
 
 // ---- mahsulot
 function buy(i?: any) {
@@ -135,6 +142,8 @@ const kindMax = computed(() => Math.max(1, ...(S.value?.by_kind ?? []).map((k: a
   <div v-if="M" class="mk">
     <nav class="tabs">
       <button :class="{ on: tab === 'trips' }" @click="tab = 'trips'">🧺 Bozorliklar</button>
+      <button :class="{ on: tab === 'leftover' }" @click="tab = 'leftover'">📝 Qoldiq</button>
+      <button :class="{ on: tab === 'tomorrow' }" @click="tab = 'tomorrow'">📋 Ertangi ro'yxat</button>
       <button v-if="canClose" :class="{ on: tab === 'stats' }" @click="tab = 'stats'">📊 Xarajat tahlili</button>
       <button :class="{ on: tab === 'help' }" @click="tab = 'help'">❓ Qanday ishlaydi</button>
     </nav>
@@ -176,6 +185,12 @@ const kindMax = computed(() => Math.max(1, ...(S.value?.by_kind ?? []).map((k: a
       </div>
     </template>
 
+    <!-- QOLDIQ (v70) -->
+    <LeftoverTab v-else-if="tab === 'leftover'" @done="tab = 'tomorrow'" />
+
+    <!-- ERTANGI RO'YXAT (v70) -->
+    <TomorrowTab v-else-if="tab === 'tomorrow'" @trip="fromPlan" @count="tab = 'leftover'" />
+
     <!-- TAHLIL -->
     <template v-else-if="tab === 'stats'">
       <div class="per"><button v-for="n in [7, 30, 90]" :key="n" :class="{ on: days === n }" @click="days = n">{{ n }} kun</button></div>
@@ -209,6 +224,8 @@ const kindMax = computed(() => Math.max(1, ...(S.value?.by_kind ?? []).map((k: a
     <!-- YORDAM -->
     <template v-else>
       <ol class="how">
+        <li><b>Qoldiq yoziladi.</b> Kun boshida xodim «Qoldiq» bo'limida ortib qolgan mahsulotlarni sanab yozadi: miqdorni kiritadi yoki + / − bilan o'zgartiradi. Bo'sh qoldirilgani o'zgarmaydi, 0 — tugagan.</li>
+        <li><b>Ertangi ro'yxat.</b> «Ertangi ro'yxat»da har taom uchun ertaga nechta porsiya tayyorlanishi ko'rinadi (masalan, osh — 120). Tizim tex-karta bo'yicha har mahsulotdan qancha kerakligini hisoblaydi, qoldiqni ayiradi va nima, qancha olish kerakligini chiqaradi. «Bozorlik ochish» — shu ro'yxat bilan yangi bozorlik.</li>
         <li><b>Bozorlik ochiladi.</b> Menejer (yoki bozorchining o'zi) «Yangi bozorlik»ni bosadi: kim boradi, qancha avans berildi, qaysi bozor va nima olish kerak. Ro'yxatni Ombor → «Xarid rejasi»dan bir tugma bilan olish mumkin.</li>
         <li><b>Bozorda — telefondan.</b> Har bir mahsulotni olganda «Oldim» ni bosing: miqdor va <i>1 kg narxi</i> yoki <i>jami to'lagan summa</i>. Sotuvchi ismi va chek/tarozi rasmini qo'shsangiz — keyin tekshirish oson.</li>
         <li><b>Bozor xarajatlari.</b> Taksi 🚕, hammol 💪, yoqilg'i ⛽, joy to'lovi 🅿️, qop/paket 🛍️ — bittadan tugma. Summani yozing, tamom. Ekranning tepasida doim <i>«Qo'lda qolishi kerak»</i> summa ko'rinib turadi.</li>

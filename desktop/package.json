@@ -1,7 +1,7 @@
 {
   "name": "restopos-kassa",
   "productName": "RestoPOS Kassa",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "RestoPOS kassa dasturi: internet uzilsa ham ishlaydi, chek printerga oynasiz chiqadi, kiosk rejimi",
   "author": "RestoPOS",
   "license": "UNLICENSED",

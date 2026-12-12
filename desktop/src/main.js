@@ -10,6 +10,7 @@
  * Sozlamalar: Ctrl+Shift+S (yoki birinchi ochilganda). Chiqish: Ctrl+Shift+Q. Yangilash: F5. To'liq ekran: F11.
  */
 const { app, BrowserWindow, Menu, ipcMain, net, shell } = require('electron')
+const crypto = require('crypto')
 const fs = require('fs')
 const path = require('path')
 
@@ -18,6 +19,12 @@ const ICON = path.join(__dirname, 'icon.png')
 let cfg = {}
 let win = null
 let setup = null
+let unlocked = false              // kiosk PIN shu sozlamalar oynasi uchun kiritilganmi
+let pinFails = 0, pinWaitUntil = 0
+
+/** Kiosk PIN: sozlamalar va chiqish faqat PIN bilan (mehmon klaviaturadan sozlamani o'zgartira olmasin). */
+const hashPin = (p) => crypto.createHash('sha256').update('restopos-kassa:' + String(p)).digest('hex')
+const locked = () => isKiosk() && !!cfg.pinHash && !unlocked
 
 function loadCfg() { try { cfg = JSON.parse(fs.readFileSync(CFG(), 'utf8')) } catch { cfg = {} } }
 function saveCfg(c) {
@@ -68,6 +75,8 @@ function openMain() {
   win.webContents.on('did-fail-load', (_e, code, _desc, _url, isMain) => {
     if (isMain && code !== -3) win.loadFile(path.join(__dirname, 'offline.html'))
   })
+  // kioskda tekshiruv oynasi (DevTools) ochilmaydi
+  win.webContents.on('devtools-opened', () => { if (isKiosk()) win.webContents.closeDevTools() })
   win.on('closed', () => { win = null })
   win.loadURL(target())
 }
@@ -79,14 +88,33 @@ function openSetup() {
     title: 'RestoPOS Kassa — sozlamalar', autoHideMenuBar: true, parent: win && !win.isKiosk() ? win : undefined,
     webPreferences: { preload: path.join(__dirname, 'setup-preload.js'), contextIsolation: true, sandbox: true },
   })
-  if (win && win.isKiosk()) win.setKiosk(false)
+  // PIN kiritilmaguncha kiosk o'chmaydi: PIN oynasi kiosk ustida turadi, mehmon ish stoliga chiqa olmaydi
+  if (locked()) setup.setAlwaysOnTop(true, 'screen-saver')
+  else if (win && win.isKiosk()) win.setKiosk(false)
   setup.once('ready-to-show', () => setup.show())
-  setup.on('closed', () => { setup = null; if (win && isKiosk()) win.setKiosk(true); if (!win && !cfg.server) app.quit() })
+  setup.on('closed', () => { setup = null; unlocked = false; if (win && isKiosk()) win.setKiosk(true); if (!win && !cfg.server) app.quit() })
   setup.loadFile(path.join(__dirname, 'setup.html'))
 }
 
 // ------------------------------------------------------------------ oynalardan keladigan so'rovlar
-ipcMain.handle('cfg:get', () => ({ ...cfg, version: app.getVersion() }))
+ipcMain.handle('cfg:get', () => {
+  const { pinHash, ...rest } = cfg
+  return locked() ? { locked: true, version: app.getVersion() } : { ...rest, hasPin: !!pinHash, locked: false, version: app.getVersion() }
+})
+ipcMain.handle('cfg:unlock', (_e, pin) => {
+  if (!locked()) return { ok: true }
+  if (Date.now() < pinWaitUntil) return { ok: false, error: "Ko'p marta xato kiritildi — 30 soniyadan keyin urinib ko'ring" }
+  if (cfg.pinHash && hashPin(pin) === cfg.pinHash) {
+    unlocked = true; pinFails = 0
+    if (setup) setup.setAlwaysOnTop(false)
+    if (win && win.isKiosk()) win.setKiosk(false)
+    return { ok: true }
+  }
+  pinFails += 1
+  if (pinFails >= 5) { pinFails = 0; pinWaitUntil = Date.now() + 30000 }
+  return { ok: false, error: "PIN noto'g'ri" }
+})
+ipcMain.handle('app:quit', () => { if (locked()) return { ok: false, error: 'Avval PIN kiriting' }; app.quit(); return { ok: true } })
 ipcMain.handle('cfg:printers', async () => {
   const w = win || setup
   if (!w) return []
@@ -104,13 +132,17 @@ ipcMain.handle('cfg:test', async (_e, raw) => {
   } catch { return { ok: false, error: "Ulanib bo'lmadi — internetni va manzilni tekshiring" } }
 })
 ipcMain.handle('cfg:save', (_e, c) => {
+  if (locked()) return { ok: false, error: 'Avval PIN kiriting' }
   const server = origin(c.server)
   if (!server) return { ok: false, error: 'Restoran manzilini yozing' }
   const mode = c.mode === 'kiosk' ? 'kiosk' : 'pos'
   const kioskUrl = mode === 'kiosk' ? kioskLink(c.kioskUrl) : ''
   if (mode === 'kiosk' && !kioskUrl) return { ok: false, error: "Kiosk havolasini to'liq qo'ying (panel: Savdo va xizmat → Kiosk)" }
   if (kioskUrl && origin(kioskUrl) !== server) return { ok: false, error: 'Kiosk havolasi boshqa restoranniki' }
-  saveCfg({ server, mode, kioskUrl, printer: String(c.printer || ''), fullscreen: !!c.fullscreen, autostart: !!c.autostart })
+  const pin = String(c.pin || '').trim()
+  if (pin && !/^\d{4,8}$/.test(pin)) return { ok: false, error: "PIN 4–8 ta raqamdan iborat bo'lsin" }
+  if (mode === 'kiosk' && !pin && !cfg.pinHash) return { ok: false, error: "Kiosk uchun PIN o'ylab toping: sozlamalar va chiqish shu PIN bilan ochiladi" }
+  saveCfg({ server, mode, kioskUrl, printer: String(c.printer || ''), fullscreen: !!c.fullscreen, autostart: !!c.autostart, ...(pin ? { pinHash: hashPin(pin) } : {}) })
   if (setup) setup.close()
   if (win) { win.setKiosk(isKiosk()); if (!isKiosk()) win.setFullScreen(!!cfg.fullscreen) }
   openMain()
@@ -142,8 +174,9 @@ function menu() {
       { label: 'Yangilash', accelerator: 'F5', click: () => win && win.webContents.reload() },
       { label: "To'liq ekran", accelerator: 'F11', click: () => win && !win.isKiosk() && win.setFullScreen(!win.isFullScreen()) },
       { label: 'Sozlamalar', accelerator: 'CmdOrCtrl+Shift+S', click: () => openSetup() },
-      { label: 'Tekshiruv oynasi', accelerator: 'CmdOrCtrl+Shift+I', click: () => win && win.webContents.toggleDevTools() },
-      { label: 'Chiqish', accelerator: 'CmdOrCtrl+Shift+Q', click: () => app.quit() },
+      { label: 'Tekshiruv oynasi', accelerator: 'CmdOrCtrl+Shift+I', click: () => win && !isKiosk() && win.webContents.toggleDevTools() },
+      // kioskda chiqish — sozlamalar oynasi orqali, PIN bilan
+      { label: 'Chiqish', accelerator: 'CmdOrCtrl+Shift+Q', click: () => (isKiosk() && cfg.pinHash ? openSetup() : app.quit()) },
     ],
   }]))
 }

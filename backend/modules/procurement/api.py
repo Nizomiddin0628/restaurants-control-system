@@ -20,6 +20,7 @@ from .models import (
     CAT_CODES,
     CATEGORIES,
     ExpenseKind,
+    LeftoverCount,
     Market,
     MarketKind,
     Order,
@@ -682,3 +683,91 @@ def trip_stats(request, days: int = 30):
     _guard(request, "procurement.view")
     end = timezone.localdate()
     return services.trip_stats(end - timedelta(days=max(1, min(365, days)) - 1), end)
+
+
+# ------------------------------------------------------------------ qoldiq hisobi va ertangi ro'yxat (v70)
+def _count_guard(request):
+    """Qoldiqni bozorchi, omborchi yoki menejer yozadi."""
+    require_module(request, "procurement")
+    if not (_can(request, "procurement.buy") or _can(request, "inventory.edit")):
+        raise HttpError(403, "Qoldiq yozish uchun ruxsat yo'q.")
+
+
+@router.get("/leftovers", auth=auth)
+def leftovers(request):
+    _count_guard(request)
+    from . import planning
+    return {"items": planning.sheet(),
+            "counts": [planning.count_out(c) for c in LeftoverCount.objects.select_related("branch", "created_by").prefetch_related("lines")[:10]]}
+
+
+class LeftoverLineIn(Schema):
+    ingredient_id: int
+    qty: Optional[float] = None
+
+
+class LeftoverIn(Schema):
+    date: Optional[date] = None
+    branch_id: Optional[int] = None
+    note: str = ""
+    lines: list[LeftoverLineIn] = []
+
+
+@router.post("/leftovers", auth=auth)
+def save_leftovers(request, data: LeftoverIn):
+    """Ortib qolgan mahsulotlarni yozish: ombordagi qoldiq shu raqamlarga tenglanadi."""
+    _count_guard(request)
+    from core.models import Branch
+
+    from . import planning
+    try:
+        c = planning.save_count([ln.dict() for ln in data.lines], day=data.date, note=data.note, actor=request.auth, tenant=request.tenant,
+                                branch=Branch.objects.filter(pk=data.branch_id).first() if data.branch_id else None)
+    except ValueError as e:
+        raise HttpError(400, str(e)) from None
+    record(request, "create", c, after={"lines": len(data.lines)})
+    return planning.count_out(c, full=True)
+
+
+@router.get("/leftovers/{int:cid}", auth=auth)
+def leftover(request, cid: int):
+    _count_guard(request)
+    from . import planning
+    return planning.count_out(get_object_or_404(LeftoverCount, pk=cid), full=True)
+
+
+@router.get("/tomorrow", auth=auth)
+def tomorrow(request, day: Optional[date] = None, branch_id: Optional[int] = None):
+    """Ertangi xarid ro'yxati: taomlar odatdagi miqdori → kerakli mahsulot − qoldiq = olish kerak."""
+    _guard(request, "procurement.buy")
+    from . import planning
+    out = planning.tomorrow(request.tenant, d=day, branch_id=branch_id)
+    out["can_edit"] = _can(request, "procurement.edit")
+    return out
+
+
+class DishPortionIn(Schema):
+    product_id: int
+    portions: float
+
+
+class TomorrowIn(Schema):
+    day: Optional[date] = None
+    branch_id: Optional[int] = None
+    dishes: list[DishPortionIn] = []
+    save: bool = False
+
+
+@router.post("/tomorrow", auth=auth)
+def tomorrow_calc(request, data: TomorrowIn):
+    """Taomlar miqdorini o'zgartirib qayta hisoblash; save=true — shu miqdorlar odatdagi me'yor bo'lib saqlanadi."""
+    _guard(request, "procurement.buy")
+    from . import planning
+    portions = {d.product_id: max(0.0, d.portions) for d in data.dishes}
+    if data.save:
+        if not _can(request, "procurement.edit"):
+            raise HttpError(403, "Me'yorni menejer o'zgartiradi.")
+        planning.save_norms(portions, actor=request.auth)
+    out = planning.tomorrow(request.tenant, d=data.day, branch_id=data.branch_id, portions=portions)
+    out["can_edit"] = _can(request, "procurement.edit")
+    return out

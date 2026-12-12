@@ -235,3 +235,45 @@ class TripExpense(TimeStamped):
 
     class Meta:
         ordering = ["id"]
+
+
+# ------------------------------------------------------------------ qoldiq hisobi va ertangi ro'yxat
+class LeftoverCount(TimeStamped):
+    """Qoldiq hisobi: xodim kun boshida (yoki kechqurun) ortib qolgan mahsulotlarni sanab yozadi.
+
+    Saqlanganda ombordagi qoldiq shu raqamlarga tenglanadi (farqi «Inventarizatsiya» harakati bo'lib yoziladi),
+    ertangi xarid ro'yxati esa shu qoldiqni hisobga oladi.
+    """
+
+    number = models.PositiveIntegerField(unique=True, editable=False)
+    date = models.DateField(default=timezone.localdate, db_index=True)
+    branch = models.ForeignKey(Branch, null=True, blank=True, on_delete=models.SET_NULL)
+    note = models.CharField(max_length=200, blank=True)
+    created_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+
+    class Meta:
+        ordering = ["-date", "-number"]
+
+    def save(self, *args, **kwargs):
+        if not self.number:
+            last = LeftoverCount.objects.order_by("-number").values_list("number", flat=True).first()
+            self.number = (last or 0) + 1
+        super().save(*args, **kwargs)
+
+
+class LeftoverLine(models.Model):
+    count = models.ForeignKey(LeftoverCount, on_delete=models.CASCADE, related_name="lines")
+    ingredient = models.ForeignKey("inventory.Ingredient", on_delete=models.CASCADE, related_name="leftover_lines")
+    qty = models.DecimalField(max_digits=14, decimal_places=3, help_text="sanab topilgani, bazaviy birlikda")
+    system_qty = models.DecimalField(max_digits=14, decimal_places=3, default=0, help_text="hisob paytida tizimda ko'ringan qoldiq")
+
+    class Meta:
+        ordering = ["id"]
+
+
+class DishNorm(TimeStamped):
+    """Taomning odatdagi kunlik miqdori (masalan: osh — 120 porsiya). Ertangi ro'yxat shundan boshlanadi."""
+
+    product = models.OneToOneField("catalog.Product", on_delete=models.CASCADE, related_name="daily_norm")
+    portions = models.DecimalField(max_digits=10, decimal_places=2, default=0, help_text="kuniga necha porsiya tayyorlanadi")
+    updated_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
