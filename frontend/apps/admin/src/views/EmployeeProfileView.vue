@@ -102,8 +102,8 @@ const crit = (k: string) => P.value?.criteria.find((c: any) => c.key === k)?.lab
         <div class="chips">
           <UiChip tone="neutral">Ishda: {{ P.profile.tenure_text }}</UiChip>
           <UiChip v-if="P.employee.telegram_id" tone="ok">Telegram ulangan</UiChip>
-          <button v-if="canEdit" type="button" class="acc" @click="openAccess">🔐 Kirish va ruxsatlar</button>
-          <UiChip v-if="P.profile.medical_expired" tone="danger">⚠ Tibbiy daftarcha muddati o'tgan</UiChip>
+          <button v-if="canEdit" type="button" class="acc" @click="openAccess">Kirish va ruxsatlar</button>
+          <UiChip v-if="P.profile.medical_expired" tone="danger">Tibbiy daftarcha muddati o'tgan</UiChip>
           <UiChip v-else-if="P.profile.medical_expiring" tone="warn">Tibbiy daftarcha tugayapti: {{ dmy(P.profile.medical_book_until) }}</UiChip>
           <UiChip v-if="!P.employee.is_active" tone="danger">Ishdan ketgan · {{ dmy(P.profile.fire_date) }}</UiChip>
           <UiChip v-if="P.kpi.risk" tone="danger">Ketib qolish xavfi</UiChip>
@@ -175,7 +175,7 @@ const crit = (k: string) => P.value?.criteria.find((c: any) => c.key === k)?.lab
         <div v-for="r in P.reviews" :key="r.id" class="rv">
           <header><b>{{ r.period }}</b><UiChip tone="info">{{ r.average }} / 5</UiChip><small>{{ r.reviewer }}</small></header>
           <div class="sc"><span v-for="(v, k) in r.scores" :key="k">{{ crit(String(k)) }}: <b>{{ '★'.repeat(v) }}</b></span></div>
-          <p v-if="r.strengths">💪 {{ r.strengths }}</p><p v-if="r.improve">🔧 {{ r.improve }}</p><p v-if="r.goals">🎯 {{ r.goals }}</p>
+          <p v-if="r.strengths">{{ r.strengths }}</p><p v-if="r.improve">{{ r.improve }}</p><p v-if="r.goals">{{ r.goals }}</p>
         </div>
         <UiEmpty v-if="!P.reviews.length" title="Hali baho yo'q" text="Oyiga bir marta baholang — KPI ning 20%." />
       </UiCard>

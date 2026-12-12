@@ -35,7 +35,7 @@ const nextLesson = computed(() => c.value?.lessons.find((l: any) => !l.done && !
       </div>
       <h2>{{ c.course.title }}</h2>
       <p v-if="c.course.description">{{ c.course.description }}</p>
-      <button v-if="nextLesson" type="button" class="go-btn" @click="openLesson(nextLesson)">▶ {{ c.lessons_done ? 'Davom ettirish' : 'Boshlash' }}: {{ nextLesson.title }}</button>
+      <button v-if="nextLesson" type="button" class="go-btn" @click="openLesson(nextLesson)">{{ c.lessons_done ? 'Davom ettirish' : 'Boshlash' }}: {{ nextLesson.title }}</button>
       <div class="prow"><div class="tr-bar"><i :style="{ width: c.progress + '%' }"></i></div><b>{{ c.progress }}%</b></div>
       <div class="facts">
         <span>{{ c.lessons_done }}/{{ c.lessons_total }} dars</span>
@@ -45,7 +45,7 @@ const nextLesson = computed(() => c.value?.lessons.find((l: any) => !l.done && !
       </div>
     </header>
 
-    <RouterLink v-if="c.certificate_no" :to="`/training/certificate/${c.enrollment_id}`" class="certbar">🏆 <b>Sertifikat tayyor</b> · № {{ c.certificate_no }} <UiIcon name="chevron" :size="16" style="transform: rotate(-90deg)" /></RouterLink>
+    <RouterLink v-if="c.certificate_no" :to="`/training/certificate/${c.enrollment_id}`" class="certbar"><b>Sertifikat tayyor</b> · № {{ c.certificate_no }} <UiIcon name="chevron" :size="16" style="transform: rotate(-90deg)" /></RouterLink>
 
     <section class="block">
       <h3>Darslar</h3>
@@ -55,9 +55,9 @@ const nextLesson = computed(() => c.value?.lessons.find((l: any) => !l.done && !
           <svg v-else-if="l.locked" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
           <template v-else>{{ i + 1 }}</template>
         </span>
-        <span v-if="thumb(l)" class="lthumb" :style="{ backgroundImage: `url(${thumb(l)})` }"><i>▶</i></span>
+        <span v-if="thumb(l)" class="lthumb" :style="{ backgroundImage: `url(${thumb(l)})` }"><i><UiIcon name="play" :size="16" /></i></span>
         <span class="lt"><b>{{ l.title }}</b>
-          <small>{{ l.has_video ? '🎬 Video' : '📄 Matn' }}<template v-if="l.duration_seconds"> · {{ fmtDur(l.duration_seconds) }}</template><template v-if="l.opened && !l.done && l.has_video"> · {{ l.percent }}% ko'rildi</template></small>
+          <small>{{ l.has_video ? 'Video' : 'Matn' }}<template v-if="l.duration_seconds"> · {{ fmtDur(l.duration_seconds) }}</template><template v-if="l.opened && !l.done && l.has_video"> · {{ l.percent }}% ko'rildi</template></small>
         </span>
         <UiIcon name="chevron" :size="16" style="transform: rotate(-90deg)" />
       </button>

@@ -79,7 +79,7 @@ defineExpose({ load })
     <template v-else>
       <div class="dsel" role="tablist"><button v-for="(d, i) in W.days" :key="d" type="button" role="tab" :aria-selected="dayIdx === i" :class="{ on: dayIdx === i, now: d === today }" @click="dayIdx = i">{{ WD[i] }}<small>{{ parseDay(d).getDate() }}</small></button></div>
       <p class="sum"><b>{{ dayName(W.days[dayIdx]) }}</b> · {{ W.totals[dayIdx].people }} kishi · {{ fx(W.totals[dayIdx].hours) }} soat</p>
-      <p v-for="x in W.warnings[dayIdx]" :key="x" class="wl">⚠ {{ x }}</p>
+      <p v-for="x in W.warnings[dayIdx]" :key="x" class="wl">{{ x }}</p>
       <section class="card ls">
         <template v-for="g in groups" :key="g.kind">
           <div class="gk">{{ KIND[g.kind]?.icon }} {{ KIND[g.kind]?.label }}</div>

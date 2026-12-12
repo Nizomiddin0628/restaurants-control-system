@@ -30,8 +30,8 @@ watch([cur, branch], loadPrev)
 
 const kinds = computed<any[]>(() => D.value?.kinds ?? [])
 const groups = computed(() => [
-  { title: '🔔 Ogohlantirishlar', sub: 'voqea bo\'lishi bilan keladi', list: kinds.value.filter(k => k.group === 'alert') },
-  { title: '📋 Hisobotlar', sub: 'jadval bo\'yicha keladi', list: kinds.value.filter(k => k.group === 'report') },
+  { title: 'Ogohlantirishlar', sub: 'voqea bo\'lishi bilan keladi', list: kinds.value.filter(k => k.group === 'alert') },
+  { title: 'Hisobotlar', sub: 'jadval bo\'yicha keladi', list: kinds.value.filter(k => k.group === 'report') },
 ])
 const subs = computed<any[]>(() => D.value?.subs ?? [])
 const nOn = (code: string) => subs.value.filter(s => s.kind === code && s.enabled).length
@@ -87,7 +87,7 @@ async function sendMe() {
           <header class="ch"><b>{{ g.title }}</b><small>{{ g.sub }}</small></header>
           <button v-for="k in g.list" :key="k.code" type="button" class="kd" :class="{ on: cur === k.code }" @click="cur = k.code">
             <span class="ki">{{ k.icon }}</span>
-            <span class="kt"><b>{{ k.title }}</b><small>{{ k.desc }}</small><em>🕘 {{ k.when }}</em></span>
+            <span class="kt"><b>{{ k.title }}</b><small>{{ k.desc }}</small><em>{{ k.when }}</em></span>
             <span v-if="nOn(k.code)" class="kn" :title="`${nOn(k.code)} ta chatga ulangan`">{{ nOn(k.code) }} chat</span>
           </button>
         </section>

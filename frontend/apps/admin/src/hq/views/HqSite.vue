@@ -12,7 +12,7 @@ const O = ref<any>(null), inc = ref(''), incRu = ref(''), busy = ref(false), tes
 const L = ref<{ items: any[]; new: number } | null>(null), fs = ref('')
 const C = ref<any[]>([]), openChat = ref<number | null>(null), newKey = ref('')
 const STATUS: Record<string, string> = { new: 'Yangi', contacted: "Bog'lanildi", won: "Mijoz bo'ldi", lost: 'Rad etdi' }
-const SRC: Record<string, string> = { ai_chat: '🤖 AI suhbat', form: '📝 Forma' }
+const SRC: Record<string, string> = { ai_chat: 'AI suhbat', form: 'Forma' }
 async function load() {
   O.value = await api.get('/hq/offer'); inc.value = (O.value.includes || []).join('\n'); incRu.value = (O.value.includes_ru || []).join('\n')
   try { L.value = await api.get('/hq/leads', fs.value ? { status: fs.value } : {}) } catch { L.value = null }
@@ -84,7 +84,7 @@ async function testNotify() {
       <UiEmpty v-if="!L.items.length" title="Hozircha ariza yo'q" text="Saytdagi AI maslahatchi yoki forma orqali kelgan arizalar shu yerda ko'rinadi." />
       <div v-for="l in L.items" :key="l.id" class="ld" :class="l.status">
         <div class="who"><b>{{ l.name || '—' }}</b><a :href="`tel:${l.phone}`">{{ l.phone }}</a><small>{{ SRC[l.source] || l.source }} · {{ dt(l.created_at) }}</small></div>
-        <div class="what"><span v-if="l.business">🏪 {{ l.business }}</span><span v-if="l.note" class="nt">{{ l.note }}</span></div>
+        <div class="what"><span v-if="l.business">{{ l.business }}</span><span v-if="l.note" class="nt">{{ l.note }}</span></div>
         <select :value="l.status" aria-label="Holat" @change="setStatus(l, ($event.target as HTMLSelectElement).value)">
           <option v-for="(v, k) in STATUS" :key="k" :value="k">{{ v }}</option></select>
       </div>
@@ -95,7 +95,7 @@ async function testNotify() {
         <button type="button" class="chh" :aria-expanded="openChat === c.id" @click="openChat = openChat === c.id ? null : c.id">
           <span class="cq">{{ c.first || '(rasm)' }}</span>
           <span class="cm">{{ c.count }} savol · {{ dt(c.updated_at) }}</span>
-          <b v-if="c.lead" class="cl">📞 {{ c.lead.name || '' }} {{ c.lead.phone }}</b>
+          <b v-if="c.lead" class="cl">{{ c.lead.name || '' }} {{ c.lead.phone }}</b>
         </button>
         <div v-if="openChat === c.id" class="cb">
           <p v-for="(m, i) in c.messages" :key="i" :class="m.role">{{ m.text }}</p>

@@ -17,7 +17,7 @@ onMounted(async () => { try { c.value = await api.get(`/training/my/certificates
   <div v-if="c" class="cw">
     <div class="acts no-print">
       <button class="tr-back" type="button" @click="router.back()"><UiIcon name="chevron" :size="16" style="transform: rotate(90deg)" /> Orqaga</button>
-      <button class="tr-btn" type="button" @click="print">🖨 Chop etish / PDF</button>
+      <button class="tr-btn" type="button" @click="print">Chop etish / PDF</button>
     </div>
     <article class="cert">
       <div class="frame">

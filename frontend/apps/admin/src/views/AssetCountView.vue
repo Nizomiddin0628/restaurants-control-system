@@ -247,7 +247,7 @@ const printAct = () => window.open(router.resolve({ path: `/print/act/${C.value.
             <p class="agr">{{ agreeText }}</p>
             <UiInput v-model="sig.name" label="To'liq ismingiz (profildagidek)" :placeholder="myName" />
             <label class="cb"><input v-model="sig.agree" type="checkbox" /> Natija bilan tanishdim va tasdiqlayman</label>
-            <div class="sb"><UiButton variant="brand" :loading="busy" :disabled="!sig.agree || !sig.name.trim()" @click="sign">✍️ Elektron imzo qo'yish</UiButton></div>
+            <div class="sb"><UiButton variant="brand" :loading="busy" :disabled="!sig.agree || !sig.name.trim()" @click="sign">Elektron imzo qo'yish</UiButton></div>
             <small class="mut2">Imzo vaqti, ismingiz va natija izi saqlanadi. Imzodan keyin dalolatnoma o'zgarmaydi.</small>
           </template>
           <p v-else class="mut2">Tomonlar imzosi kutilmoqda. Ular panelga kirganda dalolatnoma «Imzoyingiz kutilmoqda» deb chiqadi va Telegram'ga xabar boradi.</p>
@@ -319,8 +319,8 @@ const printAct = () => window.open(router.resolve({ path: `/print/act/${C.value.
 .ch { display: flex; gap: 4px; flex-wrap: wrap; } .ch button { min-height: 36px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); font: inherit; font-size: var(--fs-s); font-weight: 700; cursor: pointer; white-space: nowrap; }
 .ch button.on { background: var(--ink); border-color: var(--ink); color: var(--surface); }
 .sec { display: flex; flex-direction: column; gap: 8px; } .sec h2 { margin: 6px 0 0; font-size: var(--fs-l); font-weight: 800; display: flex; gap: 8px; align-items: baseline; } .sec h2 small { font-size: var(--fs-s); color: var(--muted); }
-.it { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border-radius: var(--radius-l); background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--line); transition: box-shadow .3s; }
-.it.ok { border-left-color: var(--ok); } .it.miss { border-left-color: var(--danger); } .it.broken { border-left-color: var(--warn); } .it.extra { border-left-color: var(--info); }
+.it { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border-radius: var(--radius-l); background: var(--surface); border: 1px solid var(--line); transition: box-shadow .3s; }
+.it.ok { border-color: color-mix(in srgb, var(--ok) 45%, var(--line)); } .it.miss { border-color: color-mix(in srgb, var(--danger) 45%, var(--line)); } .it.broken { border-color: color-mix(in srgb, var(--warn) 45%, var(--line)); } .it.extra { border-color: color-mix(in srgb, var(--info) 45%, var(--line)); }
 .it.hl { box-shadow: 0 0 0 4px var(--accent-tint), var(--shadow-s); border-color: var(--accent); }
 .ih { display: flex; gap: 10px; align-items: flex-start; } .in { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; } .in b { overflow-wrap: anywhere; } .in small { color: var(--muted); font-size: var(--fs-xs); line-height: 1.4; }
 .ex { display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0; } .ex small { font-size: var(--fs-xs); color: var(--muted); font-weight: 700; } .ex b { font: 700 var(--fs-xl)/1 var(--font-display); }

@@ -88,7 +88,7 @@ const STAMP: Record<string, string> = { done: 'bajarildi', late_done: 'kechikib'
     </div>
     <div v-if="R.completed" class="fin"><UiIcon name="check" :size="18" /><span><b>Chek-list yakunlandi</b> {{ R.completed }}<template v-if="R.completed_by"> · {{ R.completed_by }}</template>{{ R.status === 'late_done' ? ' — muddatdan keyin' : '' }}</span></div>
     <p v-else-if="!edit" class="note">Bu chek-listni endi belgilab bo'lmaydi — faqat bugungi chek-listlar belgilanadi.</p>
-    <p v-else-if="!R.done && !R.problems" class="hint">Bandni bosing — «bajarildi» bo'ladi. 📷 belgili bandlar rasm bilan tasdiqlanadi.</p>
+    <p v-else-if="!R.done && !R.problems" class="hint">Bandni bosing — «bajarildi» bo'ladi. belgili bandlar rasm bilan tasdiqlanadi.</p>
 
     <section class="list">
       <template v-for="i in R.items" :key="i.id">
@@ -98,7 +98,7 @@ const STAMP: Record<string, string> = { done: 'bajarildi', late_done: 'kechikib'
             <span class="ck"><UiIcon v-if="i.state === 'done'" name="check" :size="18" /><b v-else-if="i.state === 'problem'">!</b></span>
             <span class="tx"><span>{{ i.text }}</span>
               <small v-if="i.state && i.at">{{ i.state === 'done' ? '✓' : '⚠' }} {{ i.at }}<template v-if="i.by"> · {{ i.by }}</template></small>
-              <small v-else-if="i.photo_required" class="rq">📷 rasm bilan tasdiqlanadi</small></span>
+              <small v-else-if="i.photo_required" class="rq">rasm bilan tasdiqlanadi</small></span>
           </button>
           <div v-if="i.photos.length" class="ph">
             <a v-for="p in i.photos" :key="p.id" :href="p.url" target="_blank" rel="noopener" class="pt">

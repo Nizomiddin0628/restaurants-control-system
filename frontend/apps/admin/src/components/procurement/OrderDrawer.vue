@@ -102,12 +102,12 @@ function onIng(l: any) { const i = ingMap.value[l.ingredient_id]; if (i && !Numb
       <details class="txt"><summary>Ta'minotchiga yuboriladigan matn</summary><pre>{{ O.text }}</pre></details>
       <div class="acts">
         <template v-if="['draft', 'sent'].includes(O.status)">
-          <a class="btn tg" :href="shareUrl" target="_blank" rel="noopener" @click="O.status === 'draft' && status('sent')">✈️ Telegram</a>
-          <a v-if="O.phone" class="btn" :href="`tel:${O.phone}`">📞 Qo'ng'iroq</a>
-          <UiButton size="s" variant="ghost" @click="copySend()">📋 Nusxalash</UiButton>
+          <a class="btn tg" :href="shareUrl" target="_blank" rel="noopener" @click="O.status === 'draft' && status('sent')">Telegram</a>
+          <a v-if="O.phone" class="btn" :href="`tel:${O.phone}`">Qo'ng'iroq</a>
+          <UiButton size="s" variant="ghost" @click="copySend()">Nusxalash</UiButton>
         </template>
         <UiButton v-if="O.status === 'sent'" size="s" variant="ghost" :disabled="busy" @click="status('confirmed')">✓ Tasdiqladi</UiButton>
-        <UiButton v-if="['sent', 'confirmed'].includes(O.status)" variant="brand" :loading="busy" @click="receive()">📦 Qabul qilish (omborga)</UiButton>
+        <UiButton v-if="['sent', 'confirmed'].includes(O.status)" variant="brand" :loading="busy" @click="receive()">Qabul qilish (omborga)</UiButton>
         <UiButton v-if="['draft', 'sent', 'confirmed'].includes(O.status)" size="s" variant="danger" :disabled="busy" @click="status('cancelled')">Bekor</UiButton>
       </div>
       <div v-if="O.status === 'received'" class="rate"><span>Sifat va o'z vaqtida kelishi:</span>

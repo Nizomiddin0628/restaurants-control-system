@@ -29,7 +29,7 @@ const doClose = () => window.close()
 
 <template>
   <div class="pa">
-    <div class="bar no-print"><button type="button" @click="doPrint">🖨 Chop etish / PDF</button><button type="button" class="g" @click="doClose">Yopish</button>
+    <div class="bar no-print"><button type="button" @click="doPrint">Chop etish / PDF</button><button type="button" class="g" @click="doClose">Yopish</button>
       <span v-if="C && C.status !== 'signed'" class="wn">Dalolatnoma hali imzolanmagan — bu qoralama.</span></div>
     <p v-if="err" class="er">{{ err }}</p>
     <article v-else-if="C" class="sheet">

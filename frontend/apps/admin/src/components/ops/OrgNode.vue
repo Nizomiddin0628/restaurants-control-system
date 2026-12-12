@@ -4,7 +4,7 @@
  * mode='list' — ichma-ich ro'yxat (telefon). Lavozimni boshqasining ustiga sudrab tashlash = kimga bo'ysunishini o'zgartirish.
  */
 import { computed, ref } from 'vue'
-import { UiAvatar } from '@restopos/ui'
+import { UiAvatar, UiIcon } from '@restopos/ui'
 
 defineOptions({ name: 'OrgNode' })
 const props = defineProps<{ n: any; mode: 'tree' | 'list'; selected?: number | null; canEdit?: boolean; depth?: number; collapse?: boolean }>()
@@ -45,7 +45,7 @@ function onDrop(e: DragEvent) {
         <span class="hc" :class="{ bad: short }" :title="n.headcount ? 'Bor / shtat' : 'Xodimlar'">{{ n.count }}<template v-if="n.headcount">/{{ n.headcount }}</template></span>
       </span>
     </div>
-    <div v-else class="br" :class="{ shut: !open }" role="button" tabindex="0" :aria-expanded="open" @click="flip" @keydown.enter="flip">🏪 <b>{{ n.name }}</b><small>{{ n.count }} xodim</small><span class="cv">{{ open ? '−' : '+' }}</span></div>
+    <div v-else class="br" :class="{ shut: !open }" role="button" tabindex="0" :aria-expanded="open" @click="flip" @keydown.enter="flip"><UiIcon name="store" :size="16" /> <b>{{ n.name }}</b><small>{{ n.count }} xodim</small><span class="cv">{{ open ? '−' : '+' }}</span></div>
     <div v-if="stack" class="stk">
       <button v-for="c in n.children" :key="`s${c.id}-${c.branch_id ?? ''}`" type="button" class="sc" :class="{ sel: selected === c.id, short: c.headcount && c.count < c.headcount }"
               :style="{ '--c': c.department?.color ?? 'var(--line)' }" @click="emit('pick', c)">

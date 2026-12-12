@@ -104,23 +104,23 @@ async function delRole() {
     </header>
 
     <div class="tabs" role="tablist">
-      <button type="button" role="tab" :aria-selected="tab === 'people'" :class="{ on: tab === 'people' }" @click="tab = 'people'">👥 Xodimlar <small>{{ people.filter(p => p.is_active).length }}</small></button>
-      <button type="button" role="tab" :aria-selected="tab === 'roles'" :class="{ on: tab === 'roles' }" @click="tab = 'roles'">🏷️ Lavozimlar (rollar) <small>{{ meta?.roles.length ?? 0 }}</small></button>
+      <button type="button" role="tab" :aria-selected="tab === 'people'" :class="{ on: tab === 'people' }" @click="tab = 'people'">Xodimlar <small>{{ people.filter(p => p.is_active).length }}</small></button>
+      <button type="button" role="tab" :aria-selected="tab === 'roles'" :class="{ on: tab === 'roles' }" @click="tab = 'roles'">Lavozimlar (rollar) <small>{{ meta?.roles.length ?? 0 }}</small></button>
     </div>
 
     <section v-if="joins.length" class="joins">
       <h3>🆕 Ro'yxatdan o'tish so'rovlari <small>{{ joins.length }}</small></h3>
       <p class="jn">Bu odamlar o'zi ro'yxatdan o'tdi. Tasdiqlamaguningizcha tizimga kira olmaydi. «Tasdiqlash» — lavozim, filial, qaysi bo'limlarni ko'rishi/o'zgartirishi va AI Kotib ruxsatini belgilaysiz.</p>
       <div v-for="j in joins" :key="j.id" class="jr">
-        <span class="who"><b>{{ j.full_name }}</b><small>{{ j.phone }}{{ j.verified ? ' · ✈️ raqam tasdiqlangan' : ' · raqam tasdiqlanmagan' }}{{ j.has_password ? ' · 🔑 parol qo\'ygan' : '' }}</small></span>
-        <span class="jm">{{ j.note || '—' }}<small>{{ j.branch ? '📍 ' + j.branch : '' }} · {{ dmHm(j.created_at) }}</small></span>
-        <span class="ja"><UiButton size="s" variant="brand" @click="approveJoin(j)">✅ Tasdiqlash</UiButton><UiButton size="s" variant="ghost" @click="rejectJoin(j)">Rad etish</UiButton></span>
+        <span class="who"><b>{{ j.full_name }}</b><small>{{ j.phone }}{{ j.verified ? ' · raqam tasdiqlangan' : ' · raqam tasdiqlanmagan' }}{{ j.has_password ? ' · parol qo\'ygan' : '' }}</small></span>
+        <span class="jm">{{ j.note || '—' }}<small>{{ j.branch || '' }} · {{ dmHm(j.created_at) }}</small></span>
+        <span class="ja"><UiButton size="s" variant="brand" @click="approveJoin(j)">Tasdiqlash</UiButton><UiButton size="s" variant="ghost" @click="rejectJoin(j)">Rad etish</UiButton></span>
       </div>
     </section>
 
     <template v-if="tab === 'people'">
       <div class="bar">
-        <input v-model="q" class="inp" type="search" placeholder="🔍 Ism yoki telefon" aria-label="Qidirish" />
+        <input v-model="q" class="inp" type="search" placeholder="Ism yoki telefon" aria-label="Qidirish" />
         <select v-model="fRole" class="inp" aria-label="Lavozim bo'yicha"><option value="">Barcha lavozimlar</option><option v-for="r in meta?.roles" :key="r.code" :value="r.code">{{ r.name }}</option></select>
         <select v-if="multiBranch" v-model="fBranch" class="inp" aria-label="Filial bo'yicha"><option value="">Barcha filiallar</option><option v-for="b in meta?.branches" :key="b.id" :value="String(b.id)">{{ b.name }}</option></select>
       </div>
@@ -133,12 +133,12 @@ async function delRole() {
             <span class="who"><b>{{ p.full_name || 'Ismsiz' }}<em v-if="p.is_me"> (siz)</em></b><small>{{ p.phone }}</small></span>
             <span class="rl">
               <UiChip v-for="r in p.roles" :key="r.code" :tone="levelTone(r.level)">{{ r.name }}</UiChip>
-              <UiChip v-if="p.ai" tone="accent">🤖 AI Kotib</UiChip>
+              <UiChip v-if="p.ai" tone="accent">AI Kotib</UiChip>
             </span>
             <span class="sc"><small>Ko'radi:</small> {{ sees(p) }}<br /><small>Filial:</small> {{ p.all_branches ? 'barchasi' : p.branch_ids.map(bname).join(', ') }}</span>
             <span class="st">
-              <span :class="p.telegram_linked ? 'ok' : 'wa'">{{ p.telegram_linked ? '✈️ Telegram ulangan' : '✈️ Telegram ulanmagan' }}</span>
-              <span :class="p.has_password ? 'mu' : 'mu'">{{ p.has_password ? '🔑 parol bor' : 'parolsiz' }}</span>
+              <span :class="p.telegram_linked ? 'ok' : 'wa'">{{ p.telegram_linked ? 'Telegram ulangan' : 'Telegram ulanmagan' }}</span>
+              <span :class="p.has_password ? 'mu' : 'mu'">{{ p.has_password ? 'parol bor' : 'parolsiz' }}</span>
               <span class="mu">{{ seen(p.last_seen_at) }}</span>
             </span>
           </button>
@@ -162,7 +162,7 @@ async function delRole() {
         <button v-for="r in meta?.roles" :key="r.id" type="button" class="rc" @click="openRole(r)">
           <span class="rt"><b>{{ r.name }}</b><UiChip :tone="levelTone(r.level)">{{ levelName(r.level) }}</UiChip></span>
           <small>{{ r.description || (r.permissions.includes('*') ? 'Hamma bo\'limlar' : `${r.permissions.length} ta ruxsat`) }}</small>
-          <span class="rm">👥 {{ r.members }} kishi</span>
+          <span class="rm">{{ r.members }} kishi</span>
         </button>
         <button v-if="meta?.me.can_roles" type="button" class="rc add" @click="openRole()"><UiIcon name="plus" /> Yangi lavozim</button>
       </div>

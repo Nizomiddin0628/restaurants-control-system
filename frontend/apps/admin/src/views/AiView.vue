@@ -58,7 +58,7 @@ async function testKey() {
   testing.value = true
   try {
     const r = await api.post('/ai/test')
-    r.ok ? toast(`✅ AI ishlayapti (${r.model}, ${(r.ms / 1000).toFixed(1)} s)`) : toast(r.error, 'danger')
+    r.ok ? toast(`AI ishlayapti (${r.model}, ${(r.ms / 1000).toFixed(1)} s)`) : toast(r.error, 'danger')
     loadLogs(); loadStatus()
   } finally { testing.value = false }
 }
@@ -76,9 +76,9 @@ async function ask(text?: string) {
   answer.value = { q: question, html: '', ok: true }
   try {
     const r = await api.post('/ai/ask', { question })
-    answer.value = { q: question, html: r.ok ? r.answer : `⚠️ ${r.error}`, ok: r.ok, charts: r.charts }
+    answer.value = { q: question, html: r.ok ? r.answer : `${r.error}`, ok: r.ok, charts: r.charts }
     if (r.ok) q.value = ''
-  } catch (e: any) { answer.value = { q: question, html: `⚠️ ${e.detail ?? 'Xato'}`, ok: false } } finally { asking.value = false; loadLogs(); loadStatus() }
+  } catch (e: any) { answer.value = { q: question, html: `${e.detail ?? 'Xato'}`, ok: false } } finally { asking.value = false; loadLogs(); loadStatus() }
 }
 const KIND: Record<string, string> = { ask: 'Savol', voice: 'Ovoz', report: 'Hisobot', test: 'Sinov' }
 const CH: Record<string, string> = { telegram: 'Telegram', panel: 'Panel', morning: 'Ertalab' }
@@ -128,7 +128,7 @@ const ready = computed(() => S.value?.recipients?.filter((r: any) => r.telegram)
           <div v-if="R" class="ai-bubble" v-html="R.html"></div>
           <div v-else class="ai-skel"></div>
         </div>
-        <p v-if="R?.ai?.error && R.ai.error !== 'o\'chirilgan'" class="ai-warn">⚠️ AI xulosasi qo'shilmadi: {{ R.ai.error }} — «Birinchi navbatda» qoidalar bo'yicha tuzildi.</p>
+        <p v-if="R?.ai?.error && R.ai.error !== 'o\'chirilgan'" class="ai-warn">AI xulosasi qo'shilmadi: {{ R.ai.error }} — «Birinchi navbatda» qoidalar bo'yicha tuzildi.</p>
       </UiCard>
 
       <div class="ai-side">
@@ -142,7 +142,7 @@ const ready = computed(() => S.value?.recipients?.filter((r: any) => r.telegram)
             <UiButton type="submit" variant="brand" :loading="asking" :disabled="!q.trim() || !S.has_key">So'rash</UiButton>
           </form>
           <div v-if="answer" class="ai-ans" :class="{ bad: !answer.ok }">
-            <small>❓ {{ answer.q }}</small>
+            <small>{{ answer.q }}</small>
             <div v-if="asking" class="ai-typing"><i></i><i></i><i></i> <span>Tahlil qilyapman… javob kelguncha yangi savol berilmaydi</span></div>
             <div v-else class="ai-bubble sm" v-html="answer.html"></div>
             <img v-for="(c, k) in answer.charts ?? []" :key="k" class="ai-chart" :src="c.src" :alt="c.title" />
@@ -174,12 +174,12 @@ const ready = computed(() => S.value?.recipients?.filter((r: any) => r.telegram)
     <UiCard v-if="S.can_manage && seats" title="Kimlar foydalanadi" :subtitle="seatLine">
       <div class="ai-seat">
         <div v-for="u in seats.users" :key="u.id" class="ai-seat-i" :class="{ on: u.on }">
-          <span class="nm"><b>{{ u.name }}</b><small>{{ u.role }}<template v-if="u.by_role"> · lavozimi bo'yicha</template> · {{ u.telegram ? '✈️ Telegram ulangan' : 'Telegram ulanmagan' }}</small></span>
+          <span class="nm"><b>{{ u.name }}</b><small>{{ u.role }}<template v-if="u.by_role"> · lavozimi bo'yicha</template> · {{ u.telegram ? 'Telegram ulangan' : 'Telegram ulanmagan' }}</small></span>
           <UiToggle :model-value="u.on" :disabled="!u.editable || seatBusy === u.id" :aria-label="`${u.name} — AI Kotib`" @update:model-value="(v: boolean) => toggleSeat(u, v)" />
         </div>
       </div>
       <p class="ai-note">Yoqilgan xodim: Telegram botda «🤖 AI Kotib» tugmasi, ertalabki hisobot va saytda o'ng pastdagi chat. Ertalabki hisobot faqat Telegram'ga ulanganlarga boradi.</p>
-      <p v-if="!S.bot_connected" class="ai-warn">⚠️ Telegram bot ulanmagan — «Telegram bot» sahifasida tokenni kiriting.</p>
+      <p v-if="!S.bot_connected" class="ai-warn">Telegram bot ulanmagan — «Telegram bot» sahifasida tokenni kiriting.</p>
     </UiCard>
 
     <!-- OLUVCHILAR -->
@@ -192,7 +192,7 @@ const ready = computed(() => S.value?.recipients?.filter((r: any) => r.telegram)
         </div>
       </div>
       <UiEmpty v-else title="Hali oluvchi yo'q" text="Rahbar va menejerlar botga /start yozib, telefon raqamini ulashsin." />
-      <p v-if="!S.bot_connected" class="ai-warn">⚠️ Telegram bot ulanmagan — «Telegram bot» sahifasida tokenni kiriting.</p>
+      <p v-if="!S.bot_connected" class="ai-warn">Telegram bot ulanmagan — «Telegram bot» sahifasida tokenni kiriting.</p>
     </UiCard>
 
     <!-- JURNAL -->

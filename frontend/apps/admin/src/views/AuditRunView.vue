@@ -184,8 +184,8 @@ async function makeTask(r: any) {
 .note { margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--surface-2); color: var(--ink-2); font-size: var(--fs-s); }
 .sec { display: flex; flex-direction: column; gap: 10px; }
 .sec h2 { margin: 6px 0 0; font-size: var(--fs-l); font-weight: 800; letter-spacing: -.01em; display: flex; align-items: baseline; gap: 8px; } .sec h2 small { font-size: var(--fs-s); color: var(--muted); font-weight: 700; }
-.ck { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: var(--radius-l); background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--line); }
-.ck.ok { border-left-color: var(--ok); } .ck.fail { border-left-color: var(--danger); } .ck.na { border-left-color: var(--muted); }
+.ck { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: var(--radius-l); background: var(--surface); border: 1px solid var(--line); }
+.ck.ok { border-color: color-mix(in srgb, var(--ok) 45%, var(--line)); } .ck.fail { border-color: color-mix(in srgb, var(--danger) 45%, var(--line)); } .ck.na { border-color: color-mix(in srgb, var(--muted) 45%, var(--line)); }
 .ct { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; } .ct b { font-size: var(--fs-b); line-height: 1.35; overflow-wrap: anywhere; }
 .lv { flex-shrink: 0; font-size: var(--fs-xs); font-weight: 800; padding: 3px 9px; border-radius: 99px; white-space: nowrap; background: var(--info-tint); color: var(--info); }
 .lv.l2 { background: var(--warn-tint); color: var(--warn-ink); } .lv.l3 { background: var(--danger-tint); color: var(--danger); } .lv b { margin-left: 4px; }

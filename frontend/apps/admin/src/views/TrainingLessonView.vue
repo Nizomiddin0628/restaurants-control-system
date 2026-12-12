@@ -156,7 +156,7 @@ const nextLabel = computed(() => {
              @loadedmetadata="onMeta" @timeupdate="onTime" @seeking="onSeeking" @play="start" @pause="pause" @ended="pause"></video>
       <div v-else-if="ytId" class="yt"><div ref="ytBox"></div></div>
       <div v-else-if="embed" class="yt"><iframe :src="embed" allow="autoplay; encrypted-media; fullscreen" allowfullscreen title="Video"></iframe></div>
-      <a v-else-if="otherUrl" :href="otherUrl" target="_blank" rel="noopener" class="ext">▶ Videoni ochish</a>
+      <a v-else-if="otherUrl" :href="otherUrl" target="_blank" rel="noopener" class="ext">Videoni ochish</a>
       <img v-else-if="L.image" :src="L.image" alt="" />
       <div v-else class="ph"><UiIcon name="book" :size="40" /></div>
     </div>
@@ -188,7 +188,7 @@ const nextLabel = computed(() => {
       <div v-else class="files">
         <a v-for="f in L.files" :key="f.id" :href="f.url" target="_blank" rel="noopener" class="file">
           <img v-if="f.is_image" :src="f.url" alt="" /><span v-else class="fi"><UiIcon name="paperclip" :size="18" /></span>
-          <span class="fn">{{ f.title }}<small>{{ f.is_link ? '🔗 havola' : (f.size_bytes / 1024 / 1024).toFixed(1) + ' MB' }}</small></span>
+          <span class="fn">{{ f.title }}<small>{{ f.is_link ? 'havola' : (f.size_bytes / 1024 / 1024).toFixed(1) + ' MB' }}</small></span>
         </a>
         <p v-if="!L.files.length" class="tr-muted">Bu darsda qo'shimcha fayl yo'q.</p>
       </div>

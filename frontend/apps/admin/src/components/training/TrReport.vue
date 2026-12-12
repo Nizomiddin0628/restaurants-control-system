@@ -58,7 +58,7 @@ const hours = (s: number) => (s >= 3600 ? `${(s / 3600).toFixed(1)} soat` : `${M
     </div>
     <div ref="listEl" class="bar">
       <UiInput v-model="q" placeholder="Xodimni qidirish" />
-      <div class="acts"><UiButton size="s" variant="secondary" :loading="reminding" @click="remind">🔔 Eslatma yuborish</UiButton><UiButton size="s" variant="secondary" @click="exportXlsx">⬇ Excel</UiButton></div>
+      <div class="acts"><UiButton size="s" variant="secondary" :loading="reminding" @click="remind">Eslatma yuborish</UiButton><UiButton size="s" variant="secondary" @click="exportXlsx">Excel</UiButton></div>
       <div class="tr-seg f">
         <button :class="{ on: filter === 'all' }" @click="filter = 'all'">Hammasi</button>
         <button :class="{ on: filter === 'overdue' }" @click="filter = 'overdue'">Kechikkan</button>
@@ -73,7 +73,7 @@ const hours = (s: number) => (s >= 3600 ? `${(s / 3600).toFixed(1)} soat` : `${M
         <span class="u"><UiAvatar :name="r.user.full_name" :src="r.user.avatar" /><span><b>{{ r.user.full_name }}</b><small>{{ r.roles.join(', ') }}</small></span></span>
         <span class="p"><div class="tr-bar"><i :style="{ width: r.progress + '%' }"></i></div><b>{{ r.progress }}%</b></span>
         <span data-l="Kurs"><b>{{ r.courses_done }}</b>/{{ r.courses_total }}<em v-if="r.courses_overdue" class="late"> · {{ r.courses_overdue }} kechikkan</em></span>
-        <span data-l="Dars"><b>{{ r.lessons_done }}</b>/{{ r.lessons_total }}<small v-if="r.videos_total"> · 🎬 {{ r.videos_watched }}/{{ r.videos_total }}</small></span>
+        <span data-l="Dars"><b>{{ r.lessons_done }}</b>/{{ r.lessons_total }}<small v-if="r.videos_total"> · {{ r.videos_watched }}/{{ r.videos_total }}</small></span>
         <span data-l="Test"><b>{{ r.quizzes_passed }}</b>/{{ r.quizzes_total }}<small v-if="r.avg_score !== null"> · {{ r.avg_score }}%</small></span>
         <span data-l="Topshiriq"><b>{{ r.assignments_done }}</b>/{{ r.assignments_total }}<em v-if="r.assignments_review" class="rv"> · {{ r.assignments_review }} tekshiruvda</em></span>
         <span data-l="Standart" :class="{ late: r.standards_acked < r.standards_total }"><b>{{ r.standards_acked }}</b>/{{ r.standards_total }}</span>
@@ -96,10 +96,10 @@ const hours = (s: number) => (s >= 3600 ? `${(s / 3600).toFixed(1)} soat` : `${M
           <div v-for="l in c.lessons" :key="l.id" class="dl">
             <span class="dot" :class="{ ok: l.done, mid: !l.done && l.percent > 0 }"></span>
             <span class="lt">{{ l.title }}</span>
-            <span class="lm">{{ l.has_video ? `🎬 ${l.percent}%` : l.done ? '📄 o\'qidi' : '📄 —' }}<template v-if="l.watched_seconds"> · {{ fmtDur(l.watched_seconds) }}</template><template v-if="l.views"> · {{ l.views }} marta ochgan</template></span>
+            <span class="lm">{{ l.has_video ? `${l.percent}%` : l.done ? 'o\'qidi' : '—' }}<template v-if="l.watched_seconds"> · {{ fmtDur(l.watched_seconds) }}</template><template v-if="l.views"> · {{ l.views }} marta ochgan</template></span>
           </div>
           <div v-for="qz in c.quizzes" :key="'q' + qz.id" class="dl">
-            <span class="dot" :class="{ ok: qz.passed, bad: !qz.passed && qz.attempts }"></span><span class="lt">❓ {{ qz.title }}</span>
+            <span class="dot" :class="{ ok: qz.passed, bad: !qz.passed && qz.attempts }"></span><span class="lt">{{ qz.title }}</span>
             <span class="lm">{{ qz.attempts ? `eng yaxshi ${qz.best}% · ${qz.attempts} urinish` : 'topshirmagan' }}</span>
           </div>
         </section>

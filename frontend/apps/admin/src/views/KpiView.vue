@@ -116,7 +116,7 @@ async function applyBonus() {
           <UiEmpty v-if="!rows.length" title="Xodim yo'q" />
         </div>
       </UiCard>
-      <p class="note">💡 {{ isCurrent ? 'Joriy oy — ball kun sayin yangilanadi.' : 'O\'tgan oy natijasi.' }} Xavf belgisi: smenadan keyingi kayfiyat o'rtachasi 2.5 dan past yoki davomat 70% dan kam — xodim bilan suhbatlashing.</p>
+      <p class="note">{{ isCurrent ? 'Joriy oy — ball kun sayin yangilanadi.' : 'O\'tgan oy natijasi.' }} Xavf belgisi: smenadan keyingi kayfiyat o'rtachasi 2.5 dan past yoki davomat 70% dan kam — xodim bilan suhbatlashing.</p>
     </template>
 
     <UiDrawer :open="!!rv" :title="`Baholash · ${rv?.row.full_name ?? ''}`" @close="rv = null">

@@ -153,9 +153,9 @@ watch(branch, async () => { await loadSummary(); loadTab() })
     <div v-else class="sk"><i></i></div>
 
     <nav class="tabs">
-      <button :class="{ on: tab === 'cash' }" @click="tab = 'cash'">📒 Kassa kitobi</button>
-      <button v-if="S?.can_payroll" :class="{ on: tab === 'payroll' }" @click="tab = 'payroll'">💵 Oylik va avans</button>
-      <button :class="{ on: tab === 'tax' }" @click="tab = 'tax'">🧾 Soliq hisoboti</button>
+      <button :class="{ on: tab === 'cash' }" @click="tab = 'cash'">Kassa kitobi</button>
+      <button v-if="S?.can_payroll" :class="{ on: tab === 'payroll' }" @click="tab = 'payroll'">Oylik va avans</button>
+      <button :class="{ on: tab === 'tax' }" @click="tab = 'tax'">Soliq hisoboti</button>
     </nav>
 
     <!-- KASSA KITOBI -->

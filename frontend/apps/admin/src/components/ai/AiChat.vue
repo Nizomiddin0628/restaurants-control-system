@@ -42,9 +42,9 @@ async function decide(a: Act, ok: boolean) {
   if (actBusy.value) return
   actBusy.value = a.id
   try {
-    if (ok) { const r = await api.post<{ result: string }>(`/ai/actions/${a.id}/confirm`); push({ role: 'ai', html: `✅ <b>Bajarildi:</b> ${esc(r.result)}`, text: `Bajarildi: ${r.result}` }) }
+    if (ok) { const r = await api.post<{ result: string }>(`/ai/actions/${a.id}/confirm`); push({ role: 'ai', html: `<b>Bajarildi:</b> ${esc(r.result)}`, text: `Bajarildi: ${r.result}` }) }
     else { await api.post(`/ai/actions/${a.id}/cancel`); push({ role: 'ai', html: `✖️ Bekor qilindi: ${esc(a.summary)}`, text: 'Bekor qilindi' }) }
-  } catch (e: any) { push({ role: 'ai', html: `⚠️ ${esc(e.detail ?? 'Xato')}`, text: '', err: true }) }
+  } catch (e: any) { push({ role: 'ai', html: `${esc(e.detail ?? 'Xato')}`, text: '', err: true }) }
   finally { actBusy.value = 0; loadActs() }
 }
 loadActs()
@@ -91,15 +91,15 @@ async function send(text?: string) {
       else if (x.done) {
         m.live = false
         if (x.ok) { m.html = x.answer; m.text = String(x.answer).replace(/<[^>]+>/g, ''); m.charts = x.charts?.length ? x.charts : undefined }
-        else { m.html = `⚠️ ${esc(x.error || 'Xato')}`; m.text = x.error || ''; m.err = true }
+        else { m.html = `${esc(x.error || 'Xato')}`; m.text = x.error || ''; m.err = true }
         scroll()
       }
     }, ctrl.signal)
-    if (m.live) { m.live = false; if (!m.html) { m.html = '⚠️ Javob kelmadi — qayta urinib ko\'ring'; m.err = true } }
+    if (m.live) { m.live = false; if (!m.html) { m.html = 'Javob kelmadi — qayta urinib ko\'ring'; m.err = true } }
   } catch (e: any) {
     m.live = false
-    if (e?.name === 'AbortError') { m.html = (raw ? fmt(raw) + '\n\n' : '') + '⏹ <i>To\'xtatildi.</i>'; m.err = true }
-    else { m.html = `⚠️ ${esc(e.detail ?? 'Xato')}`; m.err = true }
+    if (e?.name === 'AbortError') { m.html = (raw ? fmt(raw) + '\n\n' : '') + '<i>To\'xtatildi.</i>'; m.err = true }
+    else { m.html = `${esc(e.detail ?? 'Xato')}`; m.err = true }
   } finally { busy.value = false; ctrl = null; loadActs().then(scroll); nextTick(() => inputEl.value?.focus()) }
 }
 /** ⏹ To'xtatish: AI ishi to'xtaydi, savol maydonga qaytadi — o'zgartirib qayta yuborish mumkin */
@@ -107,14 +107,14 @@ function stop() {
   if (!ctrl) return
   ctrl.abort()
   q.value = lastQ
-  hint.value = '⏹ To\'xtatildi. Savolingiz maydonda — o\'zgartirib yuboring yoki yangisini yozing.'
+  hint.value = 'To\'xtatildi. Savolingiz maydonda — o\'zgartirib yuboring yoki yangisini yozing.'
 }
 async function report() {
   if (busy.value) return
-  push({ role: 'user', html: '📊 Bugungi hisobot', text: 'Bugungi hisobot' })
+  push({ role: 'user', html: 'Bugungi hisobot', text: 'Bugungi hisobot' })
   busy.value = true
   try { const r = await api.get('/ai/report', { ai: 1 }); push({ role: 'ai', html: r.html, text: r.html.replace(/<[^>]+>/g, '').slice(0, 1500) }) }
-  catch (e: any) { push({ role: 'ai', html: `⚠️ ${esc(e.detail ?? 'Xato')}`, text: '', err: true }) } finally { busy.value = false }
+  catch (e: any) { push({ role: 'ai', html: `${esc(e.detail ?? 'Xato')}`, text: '', err: true }) } finally { busy.value = false }
 }
 function clear() { if (!busy.value) { msgs.value = []; hint.value = '' } }
 
@@ -140,8 +140,8 @@ async function mic() {
       const f = new File([blob], `ovoz.${(r.mimeType || 'audio/webm').includes('mp4') ? 'm4a' : 'webm'}`, { type: (r.mimeType || 'audio/webm').split(';')[0] })
       const res = await api.upload('/ai/transcribe', f)
       transcribing.value = false
-      send(res.text)            // tasdiqsiz: eshitilgan matn darhol yuboriladi (xato bo'lsa — ⏹ va tuzatish)
-    } catch (e: any) { hint.value = `⚠️ ${e.detail ?? 'Ovozni o\'qib bo\'lmadi'}` } finally { transcribing.value = false }
+      send(res.text)            // tasdiqsiz: eshitilgan matn darhol yuboriladi (xato bo'lsa — va tuzatish)
+    } catch (e: any) { hint.value = `${e.detail ?? 'Ovozni o\'qib bo\'lmadi'}` } finally { transcribing.value = false }
   }
   r.start(); rec.value = r
   timer = window.setInterval(() => { secs.value++; if (secs.value >= 120) r.stop() }, 1000)
@@ -166,16 +166,16 @@ const lifted = computed(() => route.path.startsWith('/tasks'))     // telefonda 
     <section v-if="open" class="aic" role="dialog" aria-label="AI Kotib chati">
       <header class="aic-hd">
         <span class="aic-av"><UiIcon name="spark" :size="18" /></span>
-        <div class="aic-t"><b>AI Kotib</b><small>{{ busy ? 'yozmoqda…' : 'Savol bering yoki 🎙 gapiring' }}</small></div>
+        <div class="aic-t"><b>AI Kotib</b><small>{{ busy ? 'yozmoqda…' : 'Savol bering yoki gapiring' }}</small></div>
         <button type="button" class="aic-ib" title="Bugungi hisobot" :disabled="busy" @click="report"><UiIcon name="chart" :size="17" /></button>
         <button type="button" class="aic-ib" title="Yangi suhbat" :disabled="busy || !msgs.length" @click="clear"><UiIcon name="trash" :size="17" /></button>
         <button type="button" class="aic-ib" title="Yopish" @click="open = false"><UiIcon name="x" :size="17" /></button>
       </header>
 
       <div ref="listEl" class="aic-list">
-        <div v-if="status && !status.has_key" class="aic-note">⚠️ AI kaliti hali kiritilmagan. <RouterLink to="/ai" @click="open = false">AI Kotib sahifasida</RouterLink> kalitni qo'ying.</div>
+        <div v-if="status && !status.has_key" class="aic-note">AI kaliti hali kiritilmagan. <RouterLink to="/ai" @click="open = false">AI Kotib sahifasida</RouterLink> kalitni qo'ying.</div>
         <div v-if="!msgs.length" class="aic-empty">
-          <p v-if="mode === 'web'">🌐 <b>Global qidiruv:</b> internetdan (Google) izlab, restoraningiz raqamlari bilan birlashtirib javob beraman — narxlar, trendlar, aksiya g'oyalari. Manbalarni ham ko'rsataman.</p>
+          <p v-if="mode === 'web'"><UiIcon name="globe" :size="16" /> <b>Global qidiruv:</b> internetdan (Google) izlab, restoraningiz raqamlari bilan birlashtirib javob beraman — narxlar, trendlar, aksiya g'oyalari. Manbalarni ham ko'rsataman.</p>
           <p v-else>Salom! Savollarga tizimdagi haqiqiy raqamlar bilan javob beraman, diagramma chizaman, vazifa beraman. Xodimlarga kirish, lavozim, filial, stop-list, parolni tiklash — ham qila olaman (siz <b>tasdiqlagach</b>). Pul va kassaga tegmayman.</p>
           <div class="aic-sug"><button v-for="s in (mode === 'web' ? SUG_WEB : SUG)" :key="s" type="button" :disabled="busy" @click="send(s)">{{ s }}</button></div>
         </div>
@@ -186,11 +186,11 @@ const lifted = computed(() => route.path.startsWith('/tasks'))     // telefonda 
           <small>{{ m.at }}</small>
         </div>
         <div v-for="a in acts" :key="'a' + a.id" class="aic-act" :class="{ wait: !a.can_confirm }">
-          <b>{{ a.kind === 'password' ? '🔐 Parolni yangilash' : '🛠 Tasdiqlaysizmi?' }}</b>
+          <b>{{ a.kind === 'password' ? 'Parolni yangilash' : 'Tasdiqlaysizmi?' }}</b>
           <p>{{ a.summary }}</p>
-          <small v-if="!a.can_confirm">⏳ {{ a.kind === 'password' ? 'Xodim Telegram botda yangi parolni yozishini kutyapmiz' : a.status_label }}</small>
+          <small v-if="!a.can_confirm">{{ a.kind === 'password' ? 'Xodim Telegram botda yangi parolni yozishini kutyapmiz' : a.status_label }}</small>
           <div class="aic-act-b">
-            <button v-if="a.can_confirm" type="button" class="ok" :disabled="!!actBusy" @click="decide(a, true)">✅ Tasdiqlash</button>
+            <button v-if="a.can_confirm" type="button" class="ok" :disabled="!!actBusy" @click="decide(a, true)">Tasdiqlash</button>
             <button type="button" :disabled="!!actBusy" @click="decide(a, false)">✖ Bekor</button>
           </div>
         </div>
@@ -198,8 +198,8 @@ const lifted = computed(() => route.path.startsWith('/tasks'))     // telefonda 
 
       <p v-if="hint" class="aic-hint">{{ hint }}</p>
       <div class="aic-modes" role="radiogroup" aria-label="Qidiruv rejimi">
-        <button type="button" role="radio" :aria-checked="mode === 'local'" :class="{ on: mode === 'local' }" :disabled="busy" @click="mode = 'local'">🏠 Restoran</button>
-        <button type="button" role="radio" :aria-checked="mode === 'web'" :class="{ on: mode === 'web', web: true }" :disabled="busy" @click="mode = 'web'">🌐 Global qidiruv</button>
+        <button type="button" role="radio" :aria-checked="mode === 'local'" :class="{ on: mode === 'local' }" :disabled="busy" @click="mode = 'local'">Restoran</button>
+        <button type="button" role="radio" :aria-checked="mode === 'web'" :class="{ on: mode === 'web', web: true }" :disabled="busy" @click="mode = 'web'">Global qidiruv</button>
         <small>{{ mode === 'web' ? 'restoran + internet' : 'faqat restoran ma\'lumotlari' }}</small>
       </div>
       <form class="aic-in" @submit.prevent="send()">
@@ -208,7 +208,7 @@ const lifted = computed(() => route.path.startsWith('/tasks'))     // telefonda 
           <UiIcon name="mic" :size="18" />
         </button>
         <div v-if="rec" class="aic-recbar"><span class="aic-rdot"></span>Yozilmoqda… <b>{{ secs }}s</b><small>✓ — yuborish · ✖ — bekor</small></div>
-        <textarea v-if="!rec" ref="inputEl" v-model="q" rows="1" :placeholder="rec ? 'Gapiring… tugatgach ⏹ bosing' : transcribing ? 'Eshityapman…' : busy ? 'Javob yozilyapti… (⏹ — to\'xtatish)' : 'Savol yozing yoki 🎙 gapiring…'"
+        <textarea v-if="!rec" ref="inputEl" v-model="q" rows="1" :placeholder="rec ? 'Gapiring… tugatgach bosing' : transcribing ? 'Eshityapman…' : busy ? 'Javob yozilyapti… (— to\'xtatish)' : 'Savol yozing yoki gapiring…'"
                   :disabled="busy || transcribing" @keydown.enter.exact.prevent="send()"></textarea>
         <button v-if="rec" type="button" class="aic-send aic-ok" title="Tayyor — yuborish" aria-label="Tasdiqlash va yuborish" @click="confirmRec"><UiIcon name="check" :size="20" /></button>
         <button v-else-if="busy" type="button" class="aic-send aic-stop" aria-label="To'xtatish" title="To'xtatish" @click="stop"><span class="aic-sq"></span></button>

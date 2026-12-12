@@ -103,7 +103,7 @@ async function hire() {
   const x = act.value
   try {
     const r = await api.post(`/hr/applications/${C.value.id}/hire`, { role_code: x.role_code, branch_id: x.branch_id || null, position_id: x.position_id || null, salary_type: x.salary_type, rate: Number(x.rate) || 0 })
-    toast('Xodim kartasi ochildi 🎉'); C.value = null; act.value = null; await load(); router.push(`/hr/employee/${r.employee_id}`)
+    toast('Xodim kartasi ochildi'); C.value = null; act.value = null; await load(); router.push(`/hr/employee/${r.employee_id}`)
   } catch (e: any) { toast(e.detail ?? 'Xato', 'danger') }
 }
 async function send() {
@@ -319,7 +319,7 @@ const nextStages = computed(() => {
 .colm.hl { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent); background: color-mix(in srgb, var(--accent) 6%, var(--surface-2)); }
 .colm header { display: flex; justify-content: space-between; align-items: center; padding: 2px 4px 6px; }
 .card { text-align: left; border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 4px; cursor: pointer; font: inherit; color: var(--ink); }
-.card:hover { border-color: var(--accent); } .card.ko { border-left: 3px solid var(--danger); }
+.card:hover { border-color: var(--accent); } .card.ko { border: 1px solid color-mix(in srgb, var(--danger) 45%, var(--line)); }
 .nm { font-weight: 800; display: flex; justify-content: space-between; gap: 6px; } .nm em { font-style: normal; color: var(--series-4); font-size: var(--fs-xs); }
 .vc, .ago, .src { font-size: var(--fs-xs); color: var(--muted); }
 .iv { font-size: var(--fs-xs); font-weight: 700; color: var(--accent); display: inline-flex; gap: 4px; align-items: center; }
@@ -354,7 +354,7 @@ h4 { margin: 8px 0 0; font-size: var(--fs-s); font-weight: 800; }
 .chk { display: flex; gap: 8px; align-items: center; font-size: var(--fs-s); }
 .send { display: flex; gap: 6px; } .send input { flex: 1; }
 .ev { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; font-size: var(--fs-s); }
-.ev li { display: flex; flex-direction: column; border-left: 2px solid var(--line); padding-left: 10px; } .ev small { color: var(--muted); font-size: var(--fs-xs); }
+.ev li { display: flex; flex-direction: column; border: 1px solid var(--line); padding-left: 10px; } .ev small { color: var(--muted); font-size: var(--fs-xs); }
 @media (max-width: 1100px) { .kpis { grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 640px) { .kpis { grid-template-columns: repeat(2, 1fr); } .g3 { grid-template-columns: 1fr; } .flt { flex-direction: column; } }
 </style>

@@ -9,7 +9,7 @@
 import { dmyHm } from '@/utils/dt'
 import { computed, ref, watch } from 'vue'
 import { api } from '@restopos/api'
-import { UiAvatar, UiButton, UiChip, UiDrawer, UiInput, UiToggle, toast } from '@restopos/ui'
+import { UiAvatar, UiButton, UiChip, UiDrawer, UiInput, UiToggle, toast, UiIcon } from '@restopos/ui'
 import AccessMatrix from './AccessMatrix.vue'
 import AccessCard from './AccessCard.vue'
 import type { Access } from './access'
@@ -166,9 +166,9 @@ const title = computed(() => (p.value ? (p.value.full_name || p.value.phone) : '
           <div class="chips">
             <UiChip :tone="levelTone(p.level)">{{ levelName(p.level) }}</UiChip>
             <UiChip :tone="p.is_active ? 'ok' : 'danger'">{{ p.is_active ? 'Kirish faol' : 'Bloklangan' }}</UiChip>
-            <UiChip :tone="p.telegram_linked ? 'info' : 'warn'">{{ p.telegram_linked ? '✈️ Telegram ulangan' : '✈️ Telegram ulanmagan' }}</UiChip>
-            <UiChip :tone="p.has_password ? 'ok' : 'neutral'">{{ p.has_password ? '🔑 Parol bor' : 'Parolsiz' }}</UiChip>
-            <UiChip v-if="p.ai" tone="accent">🤖 AI Kotib</UiChip>
+            <UiChip :tone="p.telegram_linked ? 'info' : 'warn'">{{ p.telegram_linked ? 'Telegram ulangan' : 'Telegram ulanmagan' }}</UiChip>
+            <UiChip :tone="p.has_password ? 'ok' : 'neutral'">{{ p.has_password ? 'Parol bor' : 'Parolsiz' }}</UiChip>
+            <UiChip v-if="p.ai" tone="accent">AI Kotib</UiChip>
           </div>
         </div>
         <small class="last">{{ p.last_seen_at ? 'Oxirgi kirish: ' + dt(p.last_seen_at) : 'Hali kirmagan' }}</small>
@@ -176,16 +176,16 @@ const title = computed(() => (p.value ? (p.value.full_name || p.value.phone) : '
       <div v-if="!p && prefill" class="note">
         🆕 <b>Ro'yxatdan o'tish so'rovi</b>{{ prefill.note ? ': «' + prefill.note + '»' : '' }}. Lavozimini tanlang, kerak bo'lsa pastda bo'limlar (ko'radi / o'zgartiradi) va AI Kotibni sozlang, so'ng «Qo'shish»ni bosing.
         <span class="jflags">
-          <span :class="prefill.verified ? 'okf' : 'wf'">{{ prefill.verified ? '✈️ Raqam Telegram\'da tasdiqlangan — tasdiqlanganda unga xabar boradi' : '⚠️ Raqam tasdiqlanmagan — bu shu odam ekaniga ishonch hosil qiling (qo\'ng\'iroq qilib ko\'ring)' }}</span>
-          <span :class="prefill.has_password ? 'okf' : 'wf'">{{ prefill.has_password ? '🔑 O\'zi parol qo\'ygan — tasdiqlangach telefon + parol bilan kiradi' : '🔑 Paroli yo\'q — birinchi kirishda raqamini tasdiqlab parol qo\'yadi' }}</span>
+          <span :class="prefill.verified ? 'okf' : 'wf'">{{ prefill.verified ? 'Raqam Telegram\'da tasdiqlangan — tasdiqlanganda unga xabar boradi' : 'Raqam tasdiqlanmagan — bu shu odam ekaniga ishonch hosil qiling (qo\'ng\'iroq qilib ko\'ring)' }}</span>
+          <span :class="prefill.has_password ? 'okf' : 'wf'">{{ prefill.has_password ? 'O\'zi parol qo\'ygan — tasdiqlangach telefon + parol bilan kiradi' : 'Paroli yo\'q — birinchi kirishda raqamini tasdiqlab parol qo\'yadi' }}</span>
         </span>
       </div>
-      <p v-if="justCreated" class="okb">✅ Xodim qo'shildi. Endi kirishini sozlang — eng osoni Telegram taklif havolasi.</p>
-      <p v-if="p && !p.editable" class="warn">👁 Faqat ko'rish: bu xodim sizdan yuqori darajada yoki boshqa filialda.</p>
+      <p v-if="justCreated" class="okb">Xodim qo'shildi. Endi kirishini sozlang — eng osoni Telegram taklif havolasi.</p>
+      <p v-if="p && !p.editable" class="warn">Faqat ko'rish: bu xodim sizdan yuqori darajada yoki boshqa filialda.</p>
 
       <div v-if="p" class="tabs" role="tablist">
-        <button type="button" role="tab" :aria-selected="tab === 'access'" :class="{ on: tab === 'access' }" @click="tab = 'access'">👤 <span class="lg">Lavozim va ruxsatlar</span><span class="sh">Ruxsatlar</span></button>
-        <button type="button" role="tab" :aria-selected="tab === 'login'" :class="{ on: tab === 'login' }" @click="tab = 'login'">🔐 <span class="lg">Kirish va xavfsizlik</span><span class="sh">Kirish</span></button>
+        <button type="button" role="tab" :aria-selected="tab === 'access'" :class="{ on: tab === 'access' }" @click="tab = 'access'"><UiIcon name="users" :size="16" /> <span class="lg">Lavozim va ruxsatlar</span><span class="sh">Ruxsatlar</span></button>
+        <button type="button" role="tab" :aria-selected="tab === 'login'" :class="{ on: tab === 'login' }" @click="tab = 'login'"><UiIcon name="shield" :size="16" /> <span class="lg">Kirish va xavfsizlik</span><span class="sh">Kirish</span></button>
       </div>
 
       <!-- 1) LAVOZIM VA RUXSATLAR -->
@@ -217,16 +217,16 @@ const title = computed(() => (p.value ? (p.value.full_name || p.value.phone) : '
           </div>
         </div>
         <div v-if="aiArea && meta.ai" class="blk row">
-          <span><b>🤖 AI Kotib</b><small>Ertalabki hisobot, savol-javob, ovozli buyruq, 🌐 global qidiruv. {{ seatsText }}</small></span>
+          <span><b>AI Kotib</b><small>Ertalabki hisobot, savol-javob, ovozli buyruq, global qidiruv. {{ seatsText }}</small></span>
           <UiToggle :model-value="aiOn" :disabled="!editable || aiByRole || !meta.ai.enabled" @update:model-value="setAi" />
         </div>
         <div class="blk sum">
-          <h4>👁 Bu xodim ko'radi:</h4>
+          <h4>Bu xodim ko'radi:</h4>
           <div class="sees"><span v-for="x in sees" :key="x.t">{{ x.t }} <i>{{ x.l }}</i></span><span v-if="!sees.length" class="mu">hali hech narsa — lavozim tanlang</span></div>
         </div>
         <div class="blk">
           <button type="button" class="mh" :aria-expanded="showMatrix" @click="showMatrix = !showMatrix">
-            <span><b>➕ Qo'shimcha ruxsat (ixtiyoriy)</b><small>Lavozimidan tashqari biror bo'lim kerak bo'lsa — masalan kassirga «Ombor — ko'radi»</small></span><span>{{ showMatrix ? '▾' : '▸' }}</span>
+            <span><b>Qo'shimcha ruxsat (ixtiyoriy)</b><small>Lavozimidan tashqari biror bo'lim kerak bo'lsa — masalan kassirga «Ombor — ko'radi»</small></span><span>{{ showMatrix ? '▾' : '▸' }}</span>
           </button>
           <AccessMatrix v-if="showMatrix" v-model="f.extra" :areas="meta.areas" :sections="meta.sections" :base="basePerms" :disabled="!editable" :skip="['ai']" />
         </div>
@@ -235,9 +235,9 @@ const title = computed(() => (p.value ? (p.value.full_name || p.value.phone) : '
       <!-- 2) KIRISH VA XAVFSIZLIK -->
       <div v-else-if="p" class="pane">
         <section class="card">
-          <header><span class="ic tg">✈️</span><div><span class="tt"><b>Telegram orqali kirish</b><UiChip tone="ok">tavsiya etiladi</UiChip></span><small>Saytda telefon raqam → «Telegram orqali kirish» → botda «✅ Ha». Parol kerak emas, vazifa va hisobotlar ham botga keladi.</small></div></header>
+          <header><span class="ic tg"><UiIcon name="send" :size="16" /></span><div><span class="tt"><b>Telegram orqali kirish</b><UiChip tone="ok">tavsiya etiladi</UiChip></span><small>Saytda telefon raqam → «Telegram orqali kirish» → botda «✅ Ha». Parol kerak emas, vazifa va hisobotlar ham botga keladi.</small></div></header>
           <template v-if="p.telegram_linked">
-            <p class="okl">✅ Botga ulangan.</p>
+            <p class="okl">Botga ulangan.</p>
             <div class="acts"><UiButton v-if="p.editable" size="s" variant="ghost" @click="unlinkTg">Telegram'ni uzish</UiButton></div>
           </template>
           <template v-else>
@@ -248,39 +248,39 @@ const title = computed(() => (p.value ? (p.value.full_name || p.value.phone) : '
             <div v-if="inv?.link" class="inv">
               <code>{{ inv.link }}</code>
               <div class="acts">
-                <UiButton size="s" @click="copy(inv.link)">📋 Nusxalash</UiButton>
-                <a class="tgbtn" :href="shareUrl" target="_blank" rel="noopener">✈️ Telegram'da yuborish</a>
+                <UiButton size="s" @click="copy(inv.link)">Nusxalash</UiButton>
+                <a class="tgbtn" :href="shareUrl" target="_blank" rel="noopener">Telegram'da yuborish</a>
               </div>
               <small class="mu">{{ dt(inv.expires) }} gacha amal qiladi · bir marta ishlatiladi</small>
             </div>
-            <UiButton v-else-if="p.editable" variant="brand" @click="makeInvite()">🔗 Taklif havolasini yaratish</UiButton>
+            <UiButton v-else-if="p.editable" variant="brand" @click="makeInvite()">Taklif havolasini yaratish</UiButton>
             <p v-if="!p.login?.bot" class="warn sm">Telegram bot ulanmagan — «Telegram bot» sahifasida tokenni kiriting. Unda xodim botga /start bosib telefonini ulashadi.</p>
           </template>
         </section>
 
         <section class="card">
-          <header><span class="ic">🔑</span><div><b>Parol bilan kirish</b><small>Telegram'i yo'q xodimlar uchun. Parol faqat bir marta ko'rsatiladi.</small></div></header>
+          <header><span class="ic"><UiIcon name="shield" :size="16" /></span><div><b>Parol bilan kirish</b><small>Telegram'i yo'q xodimlar uchun. Parol faqat bir marta ko'rsatiladi.</small></div></header>
           <AccessCard v-if="access" :a="access" />
           <template v-else-if="p.editable">
-            <p class="sm">{{ p.has_password ? '🔑 Parol o\'rnatilgan.' : 'Parol yo\'q — xodim faqat Telegram orqali kiradi.' }}</p>
+            <p class="sm">{{ p.has_password ? 'Parol o\'rnatilgan.' : 'Parol yo\'q — xodim faqat Telegram orqali kiradi.' }}</p>
             <div v-if="pwMode" class="pwf">
               <UiInput v-model="pwVal" label="Yangi parol (kamida 6 belgi)" type="text" autocomplete="off" :error="pwErr" @keyup.enter="setPw(false)" />
               <UiButton @click="setPw(false)">Saqlash</UiButton><UiButton variant="ghost" @click="pwMode = false">Bekor</UiButton>
             </div>
             <div v-else class="acts">
-              <UiButton size="s" variant="brand" @click="setPw(true)">🎲 {{ p.has_password ? 'Yangi parol yaratish' : 'Parol yaratish' }}</UiButton>
-              <UiButton size="s" variant="secondary" @click="pwMode = true; pwErr = ''">✏️ O'zim yozaman</UiButton>
+              <UiButton size="s" variant="brand" @click="setPw(true)">{{ p.has_password ? 'Yangi parol yaratish' : 'Parol yaratish' }}</UiButton>
+              <UiButton size="s" variant="secondary" @click="pwMode = true; pwErr = ''">O'zim yozaman</UiButton>
               <UiButton v-if="p.has_password" size="s" variant="ghost" @click="pwOff">Parolni o'chirish</UiButton>
             </div>
           </template>
         </section>
 
         <section class="card">
-          <header><span class="ic">🛡️</span><div><b>Xavfsizlik</b><small>Telefon yo'qolsa yoki xodim ishdan ketsa — shu yerdan.</small></div></header>
+          <header><span class="ic"><UiIcon name="shield" :size="16" /></span><div><b>Xavfsizlik</b><small>Telefon yo'qolsa yoki xodim ishdan ketsa — shu yerdan.</small></div></header>
           <div v-if="p.editable" class="acts">
-            <UiButton size="s" variant="secondary" :disabled="!p.is_active" @click="logoutAll">🚪 Hamma qurilmalardan chiqarish</UiButton>
-            <UiButton v-if="p.is_active" size="s" variant="danger" @click="block(true)">⛔ Kirishni bloklash</UiButton>
-            <UiButton v-else size="s" variant="brand" @click="block(false)">✅ Kirishni tiklash</UiButton>
+            <UiButton size="s" variant="secondary" :disabled="!p.is_active" @click="logoutAll">Hamma qurilmalardan chiqarish</UiButton>
+            <UiButton v-if="p.is_active" size="s" variant="danger" @click="block(true)">Kirishni bloklash</UiButton>
+            <UiButton v-else size="s" variant="brand" @click="block(false)">Kirishni tiklash</UiButton>
           </div>
           <h5>Kirish tarixi</h5>
           <ul v-if="p.login?.history.length" class="hist">

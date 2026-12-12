@@ -398,7 +398,7 @@ const initials = (n?: string) => (n || '?').split(' ').map(x => x[0]).slice(0, 2
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; cursor: pointer; display: flex; flex-direction: column; gap: 7px; }
 .card:hover { border-color: var(--accent); }
 .card.sel { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-tint); }
-.card.late { border-left: 3px solid var(--danger); }
+.card.late { border: 1px solid color-mix(in srgb, var(--danger) 45%, var(--line)); }
 .ghost { opacity: .4; }
 .c-top { display: flex; align-items: center; gap: 6px; }
 .c-num { font-size: var(--fs-xs); font-weight: 800; color: var(--muted); }

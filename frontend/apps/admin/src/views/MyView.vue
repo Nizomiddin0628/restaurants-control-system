@@ -44,30 +44,30 @@ const multiBranch = computed(() => new Set((h.value?.checklists ?? []).map(c => 
         <p>{{ (a.me?.role_names ?? []).join(' · ') }}<template v-if="branch"> — {{ branch }}</template></p>
       </div>
       <div v-if="h?.shift" class="sh" :class="{ on: h.shift.on }">
-        <span><b>{{ h.shift.on ? `🟢 Smenadasiz (${h.shift.since} dan)` : '⚪ Smenada emassiz' }}</b><small v-if="h.shift.plan">Bugungi jadval: {{ h.shift.plan }}</small></span>
-        <UiButton v-if="h.shift.can" :variant="h.shift.on ? 'secondary' : 'brand'" :loading="busy" @click="shift(!h.shift.on)">{{ h.shift.on ? '🏁 Ketdim' : '🕘 Keldim' }}</UiButton>
+        <span><b>{{ h.shift.on ? `Smenadasiz (${h.shift.since} dan)` : 'Smenada emassiz' }}</b><small v-if="h.shift.plan">Bugungi jadval: {{ h.shift.plan }}</small></span>
+        <UiButton v-if="h.shift.can" :variant="h.shift.on ? 'secondary' : 'brand'" :loading="busy" @click="shift(!h.shift.on)">{{ h.shift.on ? 'Ketdim' : 'Keldim' }}</UiButton>
       </div>
     </section>
 
     <a v-if="!a.me?.telegram_linked && botUrl" class="tg" :href="botUrl" target="_blank" rel="noopener">
-      <span class="ic">✈️</span>
+      <span class="ic"><UiIcon name="send" :size="16" /></span>
       <span><b>Telegram botga ulaning</b><small>Botda /start → «📱 Telefonni ulashish». Keyin saytga parolsiz kirasiz, vazifalar Telegram'ga keladi.</small></span>
       <UiIcon name="chevron" :size="16" class="chev" />
     </a>
 
     <section v-if="h && h.checklists?.length" class="card">
-      <header><h3>☑️ Bugungi chek-listlarim <small>{{ clOpen.length ? `${clOpen.length} tasi bajarilishi kerak` : 'hammasi bajarildi ✓' }}</small></h3>
+      <header><h3>Bugungi chek-listlarim <small>{{ clOpen.length ? `${clOpen.length} tasi bajarilishi kerak` : 'hammasi bajarildi ✓' }}</small></h3>
         <RouterLink to="/checklists" class="all">Hammasi →</RouterLink></header>
       <RouterLink v-for="c in h.checklists" :key="c.id" :to="`/checklists/${c.id}`" class="clr" :class="c.status">
         <span class="ci">{{ c.icon }}</span>
-        <span class="cn"><b>{{ c.name }}</b><small>⏰ {{ c.due }} gacha · {{ c.done }}/{{ c.total }}<template v-if="multiBranch"> · {{ c.branch }}</template></small></span>
+        <span class="cn"><b>{{ c.name }}</b><small>{{ c.due }} gacha · {{ c.done }}/{{ c.total }}<template v-if="multiBranch"> · {{ c.branch }}</template></small></span>
         <span class="cb"><i :style="{ width: c.percent + '%' }"></i></span>
         <span class="cs">{{ c.status === 'done' || c.status === 'late_done' ? '✓' : c.status === 'overdue' ? 'Kechikdi' : c.done ? 'Davom ettirish' : 'Boshlash' }}</span>
       </RouterLink>
     </section>
 
     <section v-if="h && h.tasks.length" class="card">
-      <header><h3>📋 Mening vazifalarim <small>{{ h.tasks_open }} ta ochiq<template v-if="h.tasks_overdue"> · <em>{{ h.tasks_overdue }} ta kechikkan</em></template></small></h3>
+      <header><h3>Mening vazifalarim <small>{{ h.tasks_open }} ta ochiq<template v-if="h.tasks_overdue"> · <em>{{ h.tasks_overdue }} ta kechikkan</em></template></small></h3>
         <RouterLink to="/tasks" class="all">Hammasi →</RouterLink></header>
       <RouterLink v-for="x in h.tasks" :key="x.id" :to="`/tasks?open=${x.id}`" class="task" :class="{ late: x.overdue }">
         <span class="n">#{{ x.number }}</span><span class="tt">{{ x.title }}</span><span class="cl">{{ x.column }}</span><span v-if="x.due_at" class="d">{{ due(x.due_at) }}</span>

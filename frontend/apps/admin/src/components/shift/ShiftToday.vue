@@ -128,7 +128,7 @@ defineExpose({ load })
           <div class="chips"><button v-for="s in B.stations" :key="s.id" type="button" :class="{ on: sel.station?.id === s.id }" :disabled="busy" @click="act('station', { station_id: s.id }, `${sel.name} → ${s.name}`)">{{ s.name }}</button></div>
           <div class="acts">
             <UiButton v-if="['soon', 'later', 'late', 'absent', 'left'].includes(sel.status)" variant="brand" :disabled="busy" @click="act('in', undefined, 'Keldi deb belgilandi')"><UiIcon name="check" :size="15" /> Keldi</UiButton>
-            <UiButton v-if="sel.status === 'work'" variant="secondary" :disabled="busy" @click="act('break', undefined, 'Tanaffus boshlandi')">☕ Tanaffusga</UiButton>
+            <UiButton v-if="sel.status === 'work'" variant="secondary" :disabled="busy" @click="act('break', undefined, 'Tanaffus boshlandi')">Tanaffusga</UiButton>
             <UiButton v-if="sel.status === 'break'" variant="brand" :disabled="busy" @click="act('break', undefined, 'Tanaffus tugadi')">Tanaffusdan qaytdi</UiButton>
             <UiButton v-if="sel.status === 'work' || sel.status === 'break'" variant="ghost" :disabled="busy" @click="act('out', undefined, 'Ketdi deb belgilandi')"><UiIcon name="logout" :size="15" /> Ketdi</UiButton>
             <UiButton v-if="['late', 'soon', 'later'].includes(sel.status) || (sel.status === 'absent' && !sel.absence)" variant="ghost" :disabled="busy" @click="absentOpen = !absentOpen">Kelmadi</UiButton>

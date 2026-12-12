@@ -231,7 +231,7 @@ async function savedAsset(a: any) { editing.value = false; await load(); router.
             <h2>Filiallar <small>bosing — filial pasporti ochiladi</small></h2>
             <button v-for="b in H.branches" :key="b.id" type="button" class="br" @click="ui.setBranch(b.id)">
               <span class="bn2"><b>{{ b.name }}</b><small>{{ b.director ? `Direktor: ${b.director}` : 'Direktorga topshirilmagan' }}<template v-if="b.opened_on"> · ochilgan {{ dmy(b.opened_on) }}</template></small>
-                <span class="fl"><i v-if="b.repairs" class="w">🔧 {{ b.repairs }} ta'mirda</i><i v-if="b.losses" class="d">⚠️ {{ short(b.losses) }} yo'qotish</i>
+                <span class="fl"><i v-if="b.repairs" class="w">{{ b.repairs }} ta'mirda</i><i v-if="b.losses" class="d">{{ short(b.losses) }} yo'qotish</i>
                   <i v-if="b.last_count" class="n">oxirgi sanash {{ dmy(b.last_count) }}</i></span></span>
               <span class="bv"><b>{{ short(b.investment) }}</b><small>{{ money(b.qty) }} dona · {{ short(b.book_value) }} balans</small></span>
             </button>

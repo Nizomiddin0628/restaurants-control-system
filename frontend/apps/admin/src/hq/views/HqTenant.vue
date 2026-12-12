@@ -85,7 +85,7 @@ const NP_STATE: Record<string, string> = { overdue: 'Muddati o\'tgan', today: 'B
       <UiAvatar :name="T.name" :size="56" />
       <div class="ht">
         <h2>{{ T.name }} <UiChip :tone="STATUS_TONE[T.status]">{{ T.status_label }}</UiChip> <span class="hl" :class="T.health"><i></i>{{ HEALTH[T.health][0] }}</span></h2>
-        <p>{{ T.domain }} · <b>{{ T.tariff_label }}</b> {{ money(T.price, T.currency) }}/oy<template v-if="T.contract_no"> · {{ T.contract_no }}</template> · 📍 {{ [T.region, T.district].filter(Boolean).join(', ') || 'hudud yo\'q' }} · egasi {{ T.owner_phone }} · {{ d(T.created_at) }} dan beri</p>
+        <p>{{ T.domain }} · <b>{{ T.tariff_label }}</b> {{ money(T.price, T.currency) }}/oy<template v-if="T.contract_no"> · {{ T.contract_no }}</template> · {{ [T.region, T.district].filter(Boolean).join(', ') || 'hudud yo\'q' }} · egasi {{ T.owner_phone }} · {{ d(T.created_at) }} dan beri</p>
       </div>
       <div class="ha">
         <a :href="T.site_url" target="_blank" rel="noopener" class="btn">Sayt ↗</a>
@@ -132,9 +132,9 @@ const NP_STATE: Record<string, string> = { overdue: 'Muddati o\'tgan', today: 'B
     <UiCard v-else-if="tab === 'branches'" :padded="false">
       <div class="bh"><span>Filial</span><span>Xodim</span><span>Savdo (30 kun)</span><span>Buyurtma</span><span>O'rtacha chek</span><span>Food cost</span><span>Oxirgi savdo</span></div>
       <div v-for="b in T.branches_list" :key="b.id" class="br">
-        <span class="bn"><b>🏪 {{ b.name }}</b><small>{{ b.address || '—' }}</small></span>
+        <span class="bn"><b>{{ b.name }}</b><small>{{ b.address || '—' }}</small></span>
         <span><em>Xodim</em>{{ b.employees }}</span>
-        <span class="rv"><em>Savdo</em><template v-if="b.revenue_30d != null"><b>{{ big(b.revenue_30d) }}</b><span class="bar"><i :style="{ width: `${(100 * b.revenue_30d) / maxBr}%` }"></i></span></template><template v-else>🔒</template></span>
+        <span class="rv"><em>Savdo</em><template v-if="b.revenue_30d != null"><b>{{ big(b.revenue_30d) }}</b><span class="bar"><i :style="{ width: `${(100 * b.revenue_30d) / maxBr}%` }"></i></span></template><template v-else><UiIcon name="shield" :size="16" /></template></span>
         <span><em>Buyurtma</em>{{ sum(b.orders_30d) }}</span>
         <span><em>Chek</em>{{ b.avg_check != null ? big(b.avg_check) : '🔒' }}</span>
         <span><em>Food cost</em><b v-if="b.food_cost != null" :class="b.food_cost > 38 ? 'dn' : b.food_cost > 35 ? 'wr' : 'up'">{{ b.food_cost }}%</b><template v-else>—</template></span>
@@ -218,10 +218,10 @@ const NP_STATE: Record<string, string> = { overdue: 'Muddati o\'tgan', today: 'B
     <!-- KIRISH -->
     <div v-else-if="tab === 'access'" class="grid2">
       <UiCard title="Restoran paneliga kirish" :subtitle="T.direct_entry ? 'Siz platforma rahbarisiz — to\'g\'ridan-to\'g\'ri kirasiz. Har kirish egasiga ko\'rinadi.' : 'Faqat egasi vaqtincha ruxsat berganda. Har kirish egasiga ko\'rinadi.'">
-        <div v-if="T.direct_entry" class="acc ok">👑 To'g'ridan-to'g'ri kirish (8 soat). Sabab ixtiyoriy.</div>
-        <div v-else-if="T.access" class="acc ok">✅ Ruxsat bor — <b>{{ dt(T.access.until) }}</b> gacha ({{ T.access.granted_by }})</div>
-        <div v-else class="acc">🔒 Ruxsat yo'q. Egasidan so'rang — unga panelda va Telegram'da xabar boradi.</div>
-        <div v-if="T.access_request && !T.access" class="acc wait">⏳ So'rov yuborilgan: {{ T.access_request.by }} · {{ ago(T.access_request.at) }}</div>
+        <div v-if="T.direct_entry" class="acc ok">To'g'ridan-to'g'ri kirish (8 soat). Sabab ixtiyoriy.</div>
+        <div v-else-if="T.access" class="acc ok">Ruxsat bor — <b>{{ dt(T.access.until) }}</b> gacha ({{ T.access.granted_by }})</div>
+        <div v-else class="acc">Ruxsat yo'q. Egasidan so'rang — unga panelda va Telegram'da xabar boradi.</div>
+        <div v-if="T.access_request && !T.access" class="acc wait">So'rov yuborilgan: {{ T.access_request.by }} · {{ ago(T.access_request.at) }}</div>
         <label class="fl"><span>{{ T.direct_entry ? 'Sabab (ixtiyoriy)' : 'Sabab (majburiy)' }}</span><input v-model="reason" placeholder="Masalan: murojaat #10482 — checklist ishlamayapti" /></label>
         <div class="acts">
           <UiButton v-if="T.access || T.direct_entry" variant="brand" :loading="busy" @click="enter()">Panelni ochish ↗</UiButton>
@@ -236,7 +236,7 @@ const NP_STATE: Record<string, string> = { overdue: 'Muddati o\'tgan', today: 'B
 
     <!-- MODULLAR -->
     <div v-else-if="tab === 'modules'" class="mstack">
-    <UiCard v-if="aiOpen" title="🤖 AI Kotib — tarif chegarasi" subtitle="Restoran Superadmini shu chegara ichida xodimlariga taqsimlaydi. 0 — cheklovsiz.">
+    <UiCard v-if="aiOpen" title="AI Kotib — tarif chegarasi" subtitle="Restoran Superadmini shu chegara ichida xodimlariga taqsimlaydi. 0 — cheklovsiz.">
       <div class="aic">
         <UiToggle v-model="ai.enabled" label="AI Kotib yoqilgan" :disabled="!s.can('sales')" />
         <label class="fl"><span>Kuniga nechta so'rov</span><input v-model.number="ai.daily_limit" type="number" min="0" :disabled="!s.can('sales')" /></label>
@@ -341,9 +341,9 @@ const NP_STATE: Record<string, string> = { overdue: 'Muddati o\'tgan', today: 'B
 .tar button.on { border-color: #2563EB; background: #EFF4FF; } .tar button.ai.on { border-color: #8B5CF6; background: #F5F0FF; } .tar small { color: var(--muted); font-size: var(--fs-xs); }
 .pay { border-radius: 14px; background: linear-gradient(135deg, #EFF4FF, #F5F0FF); padding: 14px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 2px; }
 .pay small { color: var(--muted); font-size: var(--fs-xs); font-weight: 700; } .pay b { font-family: var(--font-display); font-size: 28px; color: #1D4ED8; } .pay b em { font-style: normal; font-size: 14px; color: var(--muted); } .pay span { font-size: var(--fs-xs); color: var(--muted); }
-.np { border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 2px; background: var(--surface-2); border-left: 4px solid #2563EB; }
+.np { border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 2px; background: var(--surface-2); border: 1px solid var(--line); }
 .np small { font-size: var(--fs-xs); font-weight: 700; color: var(--muted); } .np span { font-size: var(--fs-xs); color: var(--muted); }
-.np.overdue { background: #FEF2F2; border-left-color: #DC2626; } .np.today { background: #FFF7ED; border-left-color: #F97316; } .np.trial { border-left-color: #8B5CF6; }
+.np.overdue { background: #FEF2F2; border-color: color-mix(in srgb, #DC2626 45%, var(--line)); } .np.today { background: #FFF7ED; border-color: color-mix(in srgb, #F97316 45%, var(--line)); } .np.trial { border-color: color-mix(in srgb, #8B5CF6 45%, var(--line)); }
 .pm { display: flex; gap: 4px; align-items: center; } .pm select { min-height: 32px; border: 1px solid var(--line); border-radius: 8px; padding: 0 6px; font: inherit; font-size: var(--fs-xs); background: var(--surface); color: var(--ink); }
 .explain { padding: 14px 16px; border-radius: 14px; background: #EFF4FF; border: 1px solid #C7D7FB; font-size: var(--fs-s); line-height: 1.55; } .explain span { display: block; font-weight: 700; color: #1D4ED8; margin: 4px 0; }
 .flg { padding: 10px 0; border-bottom: 1px solid var(--line-2); display: flex; flex-direction: column; gap: 4px; } .flg small { color: var(--muted); font-size: var(--fs-xs); } .flg.dis { opacity: .7; } .flg code { font-size: 11px; background: var(--surface-2); padding: 1px 6px; border-radius: 6px; }

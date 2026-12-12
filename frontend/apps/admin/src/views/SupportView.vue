@@ -46,7 +46,7 @@ async function send(close = false) {
 <template>
   <div v-if="S" class="sp">
     <div v-if="S.access_request && !S.access" class="req">
-      <span>🛟</span>
+      <span><UiIcon name="headset" :size="16" /></span>
       <div><b>{{ S.platform }} yordami panelingizga kirish uchun ruxsat so'rayapti</b><small>{{ S.access_request.by }} · sabab: {{ S.access_request.reason }}</small></div>
       <template v-if="canManage"><UiButton variant="brand" size="s" @click="grant(24)">1 kunga ruxsat berish</UiButton><UiButton variant="ghost" size="s" @click="revoke()">Rad etish</UiButton></template>
     </div>
@@ -63,8 +63,8 @@ async function send(close = false) {
 
       <div class="side">
         <UiCard title="Yordamga kirish ruxsati" subtitle="Siz ruxsat bermaguningizcha hech kim panelingizga kira olmaydi">
-          <div v-if="S.access" class="acc on">✅ Ruxsat bor — <b>{{ dt(S.access.until) }}</b> gacha</div>
-          <div v-else class="acc">🔒 Hozir ruxsat yo'q</div>
+          <div v-if="S.access" class="acc on">Ruxsat bor — <b>{{ dt(S.access.until) }}</b> gacha</div>
+          <div v-else class="acc">Hozir ruxsat yo'q</div>
           <div v-if="canManage" class="btns">
             <UiButton size="s" variant="ghost" :disabled="busy" @click="grant(1)">1 soat</UiButton>
             <UiButton size="s" variant="ghost" :disabled="busy" @click="grant(24)">1 kun</UiButton>
@@ -97,7 +97,7 @@ async function send(close = false) {
     <UiDrawer :open="!!T" :title="T ? `#${T.number} ${T.subject}` : ''" width="560px" @close="T = null">
       <template v-if="T">
         <p class="mut"><UiChip :tone="TONE[T.status]">{{ T.status_label }}</UiChip> · {{ T.priority_label }} · {{ dt(T.created_at) }}</p>
-        <ul class="chat"><li v-for="(m, i) in T.messages" :key="i" :class="{ them: m.from_staff }"><b>{{ m.from_staff ? `🛟 ${m.author}` : m.author }}</b><p>{{ m.body }}</p><small>{{ dt(m.at) }}</small></li></ul>
+        <ul class="chat"><li v-for="(m, i) in T.messages" :key="i" :class="{ them: m.from_staff }"><b>{{ m.from_staff ? `${m.author}` : m.author }}</b><p>{{ m.body }}</p><small>{{ dt(m.at) }}</small></li></ul>
         <textarea v-if="T.status !== 'closed'" v-model="reply" rows="3" placeholder="Javob yozing…"></textarea>
       </template>
       <template #footer>

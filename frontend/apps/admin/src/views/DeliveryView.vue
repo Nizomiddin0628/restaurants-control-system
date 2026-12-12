@@ -148,7 +148,7 @@ async function submit() {
             <span class="oa">{{ o.address }}</span>
             <span class="oi">{{ itemsText(o) }}</span>
             <span class="of"><UiChip :tone="ST[o.status]">{{ o.status_label }}</UiChip><i :class="tone(o)">{{ left(o) }}</i></span>
-            <span v-if="o.courier" class="ok2">🛵 {{ o.courier.name }}</span>
+            <span v-if="o.courier" class="ok2">{{ o.courier.name }}</span>
           </button>
         </div>
       </div>
@@ -161,7 +161,7 @@ async function submit() {
         <UiInput v-model="F.phone" label="Telefon" placeholder="+998 90 123 45 67" />
         <p v-if="known?.orders" class="kn">Doimiy mijoz: {{ known.orders }} marta buyurtma bergan.</p>
         <UiInput v-model="F.name" label="Ismi" />
-        <div v-if="known?.addresses.length" class="ads"><button v-for="(a, i) in known.addresses" :key="i" type="button" :class="{ on: F.address === a.address }" @click="useAddr(a)">📍 {{ a.address }}</button></div>
+        <div v-if="known?.addresses.length" class="ads"><button v-for="(a, i) in known.addresses" :key="i" type="button" :class="{ on: F.address === a.address }" @click="useAddr(a)">{{ a.address }}</button></div>
         <UiInput v-model="F.address" label="Manzil" placeholder="Ko'cha, uy, xonadon" />
         <UiInput v-model="F.landmark" label="Mo'ljal" placeholder="Podyezd, qavat, kod" />
         <UiInput v-model="F.note" label="Izoh" placeholder="Masalan: achchiq bo'lmasin" />
@@ -304,8 +304,8 @@ async function submit() {
 .uc { background: var(--warn-tint); border: 1px solid color-mix(in srgb, var(--warn) 40%, var(--line)); border-radius: var(--radius-l); padding-bottom: 10px; }
 .ug { display: flex; gap: 8px; flex-wrap: wrap; padding: 0 14px; } .ub { border: 0; border-radius: 12px; background: var(--surface); color: var(--ink); font: inherit; padding: 8px 12px; cursor: pointer; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; } .ub span { font-size: var(--fs-s); color: var(--muted); }
 .og { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15em), 1fr)); gap: 10px; }
-.oc { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: var(--radius-l); background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--accent); box-shadow: var(--shadow-s); font: inherit; color: var(--ink); text-align: left; cursor: pointer; min-width: 0; }
-.oc.ready { border-left-color: var(--ok); } .oc.way { border-left-color: var(--info); } .oc.bad { border-left-color: var(--danger); }
+.oc { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: var(--radius-l); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-s); font: inherit; color: var(--ink); text-align: left; cursor: pointer; min-width: 0; }
+.oc.ready { border-color: color-mix(in srgb, var(--ok) 45%, var(--line)); } .oc.way { border-color: color-mix(in srgb, var(--info) 45%, var(--line)); } .oc.bad { border-color: color-mix(in srgb, var(--danger) 45%, var(--line)); }
 .oc:hover { border-color: var(--accent); }
 .on { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; } .on b { font: 700 var(--fs-xl)/1.1 var(--font-display); } .on time { font-size: var(--fs-s); font-weight: 800; color: var(--ink-2); white-space: nowrap; }
 .oa { font-weight: 700; font-size: var(--fs-s); line-height: 1.35; overflow-wrap: anywhere; }

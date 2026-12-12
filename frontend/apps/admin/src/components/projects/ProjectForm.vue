@@ -2,7 +2,7 @@
 /** Yangi loyiha (1-qadam: shablon tanlash, 2-qadam: ma'lumotlar) yoki mavjudini tahrirlash. */
 import { computed, ref, watch } from 'vue'
 import { api } from '@restopos/api'
-import { UiButton, UiDrawer, UiInput, UiSelect, money, toast } from '@restopos/ui'
+import { UiButton, UiDrawer, UiInput, UiSelect, money, toast, UiIcon } from '@restopos/ui'
 
 const props = defineProps<{ open: boolean; project?: any | null; meta: any }>()
 const emit = defineEmits<{ (e: 'close'): void; (e: 'saved', id: number): void }>()
@@ -57,7 +57,7 @@ async function save() {
             <span class="e">{{ t.emoji }}</span><b>{{ t.title }}</b><small>{{ t.description }}</small>
             <em>{{ t.milestones }} bosqich · {{ t.tasks }} vazifa · ~{{ t.days }} kun</em>
           </button>
-          <button type="button" class="blank" @click="pick('')"><span class="e">✏️</span><b>Bo'sh loyiha</b><small>Bosqich va vazifalarni o'zingiz qo'shasiz</small></button>
+          <button type="button" class="blank" @click="pick('')"><span class="e"><UiIcon name="edit" :size="16" /></span><b>Bo'sh loyiha</b><small>Bosqich va vazifalarni o'zingiz qo'shasiz</small></button>
         </div>
       </template>
       <template v-else>

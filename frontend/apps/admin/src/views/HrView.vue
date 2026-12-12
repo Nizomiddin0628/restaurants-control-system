@@ -169,7 +169,7 @@ const fmtD = (s: string) => dmy(s)
           <RouterLink :to="`/hr/employee/${card.employee.id}`" class="full">To'liq profil →</RouterLink>
           <UiButton v-if="!card.employee.on_shift" size="s" @click="checkIn(card.employee)"><UiIcon name="clock" :size="14" /> Keldi</UiButton>
           <UiButton v-else size="s" variant="secondary" @click="checkOut(card.employee)">Ketdi</UiButton>
-          <UiButton v-if="canEdit" size="s" variant="secondary" @click="openAccess(card.employee)">🔐 Kirish</UiButton>
+          <UiButton v-if="canEdit" size="s" variant="secondary" @click="openAccess(card.employee)">Kirish</UiButton>
           <UiChip v-if="card.employee.telegram_id" tone="ok">Telegram ulangan</UiChip><UiChip v-else tone="neutral">Telegram: botga /start → telefon</UiChip>
         </div>
         <h4>Vazifalari <small>{{ card.tasks.length }}</small></h4>

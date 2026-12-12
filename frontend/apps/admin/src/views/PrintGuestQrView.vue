@@ -28,7 +28,7 @@ const doPrint = () => globalThis.print()
     <div class="bar no-print">
       <b>{{ L?.length ?? 0 }} ta QR kod</b>
       <label>Til <select v-model="lang"><option value="uz">O'zbekcha</option><option value="ru">Ruscha</option></select></label>
-      <button type="button" @click="doPrint">🖨 Chop etish</button>
+      <button type="button" @click="doPrint">Chop etish</button>
       <small>A4 qog'oz, bir varaqda 6 ta. Chop etishda «Masshtab: 100%» ni tanlang, keyin chiziq bo'yicha qirqing.</small>
     </div>
     <p v-if="err" class="er">{{ err }}</p>

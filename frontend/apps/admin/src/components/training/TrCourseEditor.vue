@@ -152,7 +152,7 @@ const lessonOpts = computed(() => [{ value: '', label: 'Kurs yakuniy testi' }, .
         <UiToggle v-model="form.is_published" label="E'lon qilish (xodimlarga ko'rinadi)" />
       </div>
       <UiButton variant="brand" :loading="saving" @click="save">{{ course ? 'Saqlash' : 'Kursni yaratish' }}</UiButton>
-      <a v-if="course" class="preview" :href="`/admin/training/course/${course.id}`" target="_blank" rel="noopener">👁 Xodim ko'zi bilan ko'rish</a>
+      <a v-if="course" class="preview" :href="`/admin/training/course/${course.id}`" target="_blank" rel="noopener">Xodim ko'zi bilan ko'rish</a>
       <div v-if="!course" class="next">
         <b>Keyingi qadam</b>
         <span>«Kursni yaratish»ni bosgach, shu oynada pastda <b>Darslar</b> (video, rasm, fayl, havola) va <b>Testlar</b> bo'limlari ochiladi.</span>
@@ -167,7 +167,7 @@ const lessonOpts = computed(() => [{ value: '', label: 'Kurs yakuniy testi' }, .
           <div class="lh">
             <span class="n">{{ i + 1 }}</span>
             <button class="lt" type="button" @click="openLesson = openLesson === l.id ? null : l.id"><b>{{ l.title }}</b>
-              <small>{{ l.video ? '🎬 video fayl' : { youtube: '▶ YouTube', drive: '📁 Drive video', vimeo: '▶ Vimeo', video: '🎬 video havola', image: '🔗 havola', pdf: '🔗 havola', link: '🔗 havola', none: '📄 matn' }[linkKind(l.video_url)] }}<template v-if="l.duration_seconds"> · {{ fmtDur(l.duration_seconds) }}</template><template v-if="l.files.length"> · {{ l.files.length }} fayl</template></small></button>
+              <small>{{ l.video ? 'video fayl' : { youtube: 'YouTube', drive: 'Drive video', vimeo: 'Vimeo', video: 'video havola', image: 'havola', pdf: 'havola', link: 'havola', none: 'matn' }[linkKind(l.video_url)] }}<template v-if="l.duration_seconds"> · {{ fmtDur(l.duration_seconds) }}</template><template v-if="l.files.length"> · {{ l.files.length }} fayl</template></small></button>
             <button class="ib" type="button" aria-label="Yuqoriga" :disabled="i === 0" @click="move(l, -1)">↑</button>
             <button class="ib" type="button" aria-label="Pastga" :disabled="i === lessons.length - 1" @click="move(l, 1)">↓</button>
           </div>
@@ -197,7 +197,7 @@ const lessonOpts = computed(() => [{ value: '', label: 'Kurs yakuniy testi' }, .
                 <div class="linkadd">
                   <input v-model="l.linkTitle" placeholder="Nomi (masalan: Qo'llanma PDF)" />
                   <input v-model="l.linkUrl" placeholder="https://… havola" @keydown.enter="addLink(l)" />
-                  <UiButton size="s" variant="secondary" @click="addLink(l)">🔗 Havola qo'shish</UiButton>
+                  <UiButton size="s" variant="secondary" @click="addLink(l)">Havola qo'shish</UiButton>
                 </div>
               </div>
             </div>

@@ -231,8 +231,8 @@ function printReceipt(o: any) {
       <span v-else-if="net.queue.length" class="offc q" role="status"><i></i>Cheklar yuborilmoqda · {{ net.queue.length }}</span>
       <UiChip v-if="shift" tone="ok"><UiIcon name="clock" :size="13" /> Smena ochiq · {{ hm(shift.opened_at) }}</UiChip>
       <UiChip v-else tone="warn">Smena yopiq</UiChip>
-      <UiButton v-if="shift && a.can('pos.shift') && net.online" size="s" variant="secondary" @click="moveOpen = true">💵 Kirim / chiqim</UiButton>
-      <UiButton v-if="a.can('pos.shift')" size="s" :variant="shift ? 'secondary' : 'brand'" @click="openShift">{{ shift ? '🤝 Kassani topshirish' : 'Smena ochish' }}</UiButton>
+      <UiButton v-if="shift && a.can('pos.shift') && net.online" size="s" variant="secondary" @click="moveOpen = true">Kirim / chiqim</UiButton>
+      <UiButton v-if="a.can('pos.shift')" size="s" :variant="shift ? 'secondary' : 'brand'" @click="openShift">{{ shift ? 'Kassani topshirish' : 'Smena ochish' }}</UiButton>
       <UiButton size="s" variant="secondary" @click="openOrders()"><UiIcon name="list" :size="14" /> Bugungi cheklar</UiButton>
     </header>
 
@@ -275,11 +275,11 @@ function printReceipt(o: any) {
         <div v-if="orderType === 'dine_in'" class="row2"><UiInput v-model="tableNo" placeholder="Stol №" /><UiInput v-model="phone" placeholder="Mijoz tel (bonus)" /></div>
         <UiInput v-else v-model="phone" placeholder="Mijoz telefoni (bonus uchun, ixtiyoriy)" />
         <div v-if="quote?.customer" class="cust">
-          <b>{{ quote.customer.name || quote.customer.phone }}<span v-if="quote.customer.birthday_soon"> 🎂</span></b>
+          <b>{{ quote.customer.name || quote.customer.phone }}<span v-if="quote.customer.birthday_soon"> <UiIcon name="gift" :size="16" /></span></b>
           <UiChip :tone="quote.customer.level.code === 'gold' ? 'warn' : quote.customer.level.code === 'silver' ? 'info' : 'neutral'">{{ quote.customer.level.name }}</UiChip>
           <span class="bal">bonus <b>{{ money(quote.customer.balance) }}</b></span>
         </div>
-        <div v-else-if="quote?.is_new" class="cust new">Yangi mijoz — karta ochiladi va sovg'a bonus beriladi 🎁</div>
+        <div v-else-if="quote?.is_new" class="cust new">Yangi mijoz — karta ochiladi va sovg'a bonus beriladi</div>
         <div class="items">
           <div v-for="i in cart" :key="i.product.id" class="it">
             <div class="n"><b>{{ t(i.product.name, ui.lang) }}</b><small>{{ money(i.product.price) }}</small></div>
@@ -293,7 +293,7 @@ function printReceipt(o: any) {
           <div v-if="Number(discount) > 0" class="disc"><span>Sababi</span><input v-model="discountReason" class="why" placeholder="doimiy mijoz, taom kech chiqdi…" aria-label="Chegirma sababi" /></div>
           <template v-if="crmOn">
             <div class="disc"><span>Promokod</span><input v-model="promoCode" class="code" placeholder="—" /></div>
-            <div v-if="quote?.promo" class="crmline ok"><span>🏷 {{ quote.promo.name }}</span><b>−{{ money(quote.promo.discount) }}</b></div>
+            <div v-if="quote?.promo" class="crmline ok"><span>{{ quote.promo.name }}</span><b>−{{ money(quote.promo.discount) }}</b></div>
             <div v-else-if="quote?.promo_error" class="crmline bad">{{ quote.promo_error }}</div>
             <label v-if="quote?.customer && quote.customer.balance > 0" class="crmline usebonus"><input v-model="useBonus" type="checkbox" /><span>Bonus bilan to'lash</span><b v-if="useBonus">−{{ money(quote.bonus) }}</b><small v-else>{{ money(quote.max_bonus) }} gacha</small></label>
             <div v-if="quote?.will_earn" class="crmline earn">Mijozga qaytadi: +{{ money(quote.will_earn) }} bonus</div>

@@ -25,7 +25,7 @@ const shown = computed(() => {
         <small>{{ dayLabel(d.date, i) }}</small>
         <span class="e">{{ d.icon }}</span>
         <b>{{ d.t_max }}°</b><span class="mn">{{ d.t_min }}°</span>
-        <span class="pp" :class="{ hi: d.precip_prob >= 50 }">💧{{ d.precip_prob }}%</span>
+        <span class="pp" :class="{ hi: d.precip_prob >= 50 }">{{ d.precip_prob }}%</span>
         <span v-if="d.effect" class="ef" :class="d.effect > 0 ? 'up' : 'dn'">{{ d.effect > 0 ? '+' : '' }}{{ d.effect }}%</span>
       </li>
     </ul>

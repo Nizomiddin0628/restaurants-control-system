@@ -119,7 +119,7 @@ const updated = computed(() => { const d = new Date(); return `${String(d.getHou
 .kt { display: flex; flex-direction: column; min-width: 0; padding-right: 12px; } .kt small { font-size: var(--fs-xs); font-weight: 700; color: var(--muted); }
 .kt b { font-family: var(--font-display); font-size: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kt em { font-style: normal; font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.kpi.ok { border-left: 4px solid var(--ok); } .kpi.warn { border-left: 4px solid #F59E0B; } .kpi.bad { border-left: 4px solid var(--danger); } .kpi.bad b { color: var(--danger); }
+.kpi.ok { border: 1px solid color-mix(in srgb, var(--ok) 45%, var(--line)); } .kpi.warn { border: 1px solid color-mix(in srgb, #F59E0B 45%, var(--line)); } .kpi.bad { border: 1px solid color-mix(in srgb, var(--danger) 45%, var(--line)); } .kpi.bad b { color: var(--danger); }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); grid-auto-rows: 2px; column-gap: 14px; row-gap: 0; align-items: start; transition: opacity .2s; }
 .grid > :deep(*) { margin-bottom: 14px; }
 .nod { background: var(--surface); border: 1px dashed color-mix(in srgb, var(--sc) 35%, var(--line)); border-radius: 20px; padding: 16px 18px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }

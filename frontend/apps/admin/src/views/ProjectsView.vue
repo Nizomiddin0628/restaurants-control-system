@@ -71,10 +71,10 @@ const EV_ICON: Record<string, string> = { task: '•', milestone: '🏁', start:
   <div v-if="M" class="pm">
     <div class="top">
       <nav class="tabs">
-        <button :class="{ on: tab === 'home' }" @click="tab = 'home'">📁 Loyihalar</button>
-        <button :class="{ on: tab === 'kanban' }" @click="tab = 'kanban'">🗂️ Kanban</button>
-        <button :class="{ on: tab === 'calendar' }" @click="tab = 'calendar'">📅 Kalendar</button>
-        <button :class="{ on: tab === 'feed' }" @click="tab = 'feed'">🔔 Bildirishnomalar</button>
+        <button :class="{ on: tab === 'home' }" @click="tab = 'home'">Loyihalar</button>
+        <button :class="{ on: tab === 'kanban' }" @click="tab = 'kanban'">Kanban</button>
+        <button :class="{ on: tab === 'calendar' }" @click="tab = 'calendar'">Kalendar</button>
+        <button :class="{ on: tab === 'feed' }" @click="tab = 'feed'">Bildirishnomalar</button>
       </nav>
       <UiButton v-if="M.can_create" variant="brand" @click="form = true"><UiIcon name="plus" :size="14" /> Yangi loyiha</UiButton>
     </div>
@@ -83,10 +83,10 @@ const EV_ICON: Record<string, string> = { task: '•', milestone: '🏁', start:
     <template v-if="tab === 'home' && O">
       <section class="kpis">
         <button type="button" class="kpi kpi-click" :class="{ on: filter === 'live' }" @click="filter = 'live'"><span class="ki b">📁</span><div><small>Faol loyihalar</small><b>{{ K.active }}</b><em>{{ K.plan }} tasi rejada · jami {{ K.total }}</em></div></button>
-        <button type="button" class="kpi kpi-click" :class="{ on: filter === 'done' }" @click="filter = 'done'"><span class="ki g">📈</span><div><small>O'rtacha bajarilish</small><b>{{ K.avg_progress }}%</b><em>{{ K.done_month }} ta shu oy yakunlandi</em></div></button>
-        <button type="button" class="kpi kpi-click" :class="{ on: filter === 'risk' }" @click="filter = filter === 'risk' ? 'live' : 'risk'"><span class="ki o">⚠️</span><div><small>Xavf ostida</small><b :class="{ bad: K.risk }">{{ K.risk }}</b><em>{{ K.late ? `${K.late} tasi kechikmoqda` : 'kechikkan yo\'q' }}</em></div></button>
-        <button type="button" class="kpi kpi-click" @click="tab = 'kanban'; kMine = true"><span class="ki p">✅</span><div><small>Ochiq vazifalar</small><b>{{ K.open_tasks }}</b><em>{{ K.overdue_tasks }} ta muddati o'tgan · {{ K.my_tasks }} ta meniki</em></div></button>
-        <button type="button" class="kpi kpi-click" @click="filter = 'live'"><span class="ki r">💰</span><div><small>Byudjet (faol)</small><b :title="money(K.spent)">{{ short(K.spent) }}</b><em>{{ short(K.budget) }} dan · {{ K.budget ? Math.round((100 * K.spent) / K.budget) : 0 }}%</em></div></button>
+        <button type="button" class="kpi kpi-click" :class="{ on: filter === 'done' }" @click="filter = 'done'"><span class="ki g"><UiIcon name="chart" :size="16" /></span><div><small>O'rtacha bajarilish</small><b>{{ K.avg_progress }}%</b><em>{{ K.done_month }} ta shu oy yakunlandi</em></div></button>
+        <button type="button" class="kpi kpi-click" :class="{ on: filter === 'risk' }" @click="filter = filter === 'risk' ? 'live' : 'risk'"><span class="ki o"><UiIcon name="alert" :size="16" /></span><div><small>Xavf ostida</small><b :class="{ bad: K.risk }">{{ K.risk }}</b><em>{{ K.late ? `${K.late} tasi kechikmoqda` : 'kechikkan yo\'q' }}</em></div></button>
+        <button type="button" class="kpi kpi-click" @click="tab = 'kanban'; kMine = true"><span class="ki p"><UiIcon name="check" :size="16" /></span><div><small>Ochiq vazifalar</small><b>{{ K.open_tasks }}</b><em>{{ K.overdue_tasks }} ta muddati o'tgan · {{ K.my_tasks }} ta meniki</em></div></button>
+        <button type="button" class="kpi kpi-click" @click="filter = 'live'"><span class="ki r"><UiIcon name="receipt" :size="16" /></span><div><small>Byudjet (faol)</small><b :title="money(K.spent)">{{ short(K.spent) }}</b><em>{{ short(K.budget) }} dan · {{ K.budget ? Math.round((100 * K.spent) / K.budget) : 0 }}%</em></div></button>
       </section>
 
       <div class="grid">
@@ -107,11 +107,11 @@ const EV_ICON: Record<string, string> = { task: '•', milestone: '🏁', start:
               <div class="chips"><UiChip :tone="STATUS_TONE[p.status]">{{ p.status_label }}</UiChip><UiChip :tone="HEALTH_TONE[p.health]">{{ p.health_label }}</UiChip>
                 <UiChip v-if="p.priority === 'high' || p.priority === 'critical'" tone="warn">{{ p.priority_label }}</UiChip></div>
               <div class="rows">
-                <span>📅 {{ dShort(p.start) }} → {{ dShort(p.due) }} <em :class="{ bad: (p.days_left ?? 0) < 0 && p.status !== 'done' }">{{ p.status === 'done' ? 'yakunlangan' : left(p.days_left) }}</em></span>
-                <span>✅ {{ p.tasks_done }}/{{ p.tasks_total }} vazifa<em v-if="p.overdue" class="bad"> · {{ p.overdue }} kechikkan</em></span>
-                <span v-if="p.next_milestone && p.status !== 'done'">🏁 {{ p.next_milestone.title }} <em>{{ dShort(p.next_milestone.due) }}</em></span>
+                <span>{{ dShort(p.start) }} → {{ dShort(p.due) }} <em :class="{ bad: (p.days_left ?? 0) < 0 && p.status !== 'done' }">{{ p.status === 'done' ? 'yakunlangan' : left(p.days_left) }}</em></span>
+                <span>{{ p.tasks_done }}/{{ p.tasks_total }} vazifa<em v-if="p.overdue" class="bad"> · {{ p.overdue }} kechikkan</em></span>
+                <span v-if="p.next_milestone && p.status !== 'done'">{{ p.next_milestone.title }} <em>{{ dShort(p.next_milestone.due) }}</em></span>
               </div>
-              <div v-if="p.budget" class="bud"><span>💰 {{ short(p.spent) }} / {{ short(p.budget) }}</span><span class="bar"><i :class="{ over: (p.budget_percent ?? 0) > 100 }" :style="{ width: `${Math.min(100, p.budget_percent ?? 0)}%` }"></i></span><b :class="{ bad: (p.budget_percent ?? 0) > 100 }">{{ p.budget_percent }}%</b></div>
+              <div v-if="p.budget" class="bud"><span>{{ short(p.spent) }} / {{ short(p.budget) }}</span><span class="bar"><i :class="{ over: (p.budget_percent ?? 0) > 100 }" :style="{ width: `${Math.min(100, p.budget_percent ?? 0)}%` }"></i></span><b :class="{ bad: (p.budget_percent ?? 0) > 100 }">{{ p.budget_percent }}%</b></div>
               <div class="team"><UiAvatar v-for="m in p.members.slice(0, 5)" :key="m.user.id" :name="m.user.name" :src="m.user.avatar" :size="26" :title="`${m.user.name} — ${m.role_label}`" />
                 <small v-if="p.members.length > 5">+{{ p.members.length - 5 }}</small><span class="sp"></span><small>Rahbar: {{ p.owner?.name ?? '—' }}</small></div>
             </button>
@@ -135,7 +135,7 @@ const EV_ICON: Record<string, string> = { task: '•', milestone: '🏁', start:
               <span class="tx"><b>{{ t.title }}</b><small>{{ t.project }}</small></span>
               <span class="dl" :class="{ bad: t.overdue }">{{ dShort(t.due) }}<small>{{ left(t.days_left) }}</small></span>
             </button>
-            <UiEmpty v-if="!O.my_tasks.length" title="Sizda ochiq vazifa yo'q 🎉" />
+            <UiEmpty v-if="!O.my_tasks.length" title="Sizda ochiq vazifa yo'q" />
           </UiCard>
           <UiCard title="Bildirishnomalar" :padded="false">
             <template #actions><button class="lnk" @click="tab = 'feed'">Barchasi</button></template>
@@ -156,7 +156,7 @@ const EV_ICON: Record<string, string> = { task: '•', milestone: '🏁', start:
         <span class="sp"></span>
         <div class="ps"><UiSelect v-model="kProject" :options="[{ value: '', label: 'Barcha loyihalar' }, ...(O?.projects ?? []).filter((p: any) => !['done', 'cancelled'].includes(p.status)).map((p: any) => ({ value: String(p.id), label: `${p.code} ${p.title}` }))]" /></div>
       </div>
-      <p class="hint">💡 Kartani sudrab boshqa ustunga tashlang (telefonda — bosib turing). Faqat o'zingizga berilgan yoki o'zingiz boshqaradigan vazifalar suriladi.</p>
+      <p class="hint">Kartani sudrab boshqa ustunga tashlang (telefonda — bosib turing). Faqat o'zingizga berilgan yoki o'zingiz boshqaradigan vazifalar suriladi.</p>
       <KanbanBoard :tasks="tasks" show-project @open="(t: any) => open(t.project_id, { task: t.id })" @moved="load()" />
     </template>
 
@@ -164,7 +164,7 @@ const EV_ICON: Record<string, string> = { task: '•', milestone: '🏁', start:
     <template v-else-if="tab === 'calendar' && C">
       <div class="cal-h">
         <button type="button" aria-label="Oldingi oy" @click="shift(-1)">‹</button><b>{{ MONTHS[C.month - 1] }} {{ C.year }}</b><button type="button" aria-label="Keyingi oy" @click="shift(1)">›</button>
-        <span class="sp"></span><span class="lg">🏁 bosqich · 🚀 boshlanish · 🎯 tugash · • vazifa</span>
+        <span class="sp"></span><span class="lg">bosqich · boshlanish · tugash · • vazifa</span>
       </div>
       <div class="cal">
         <div v-for="w in WD" :key="w" class="wd">{{ w }}</div>

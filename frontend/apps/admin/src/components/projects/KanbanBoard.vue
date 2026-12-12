@@ -21,7 +21,7 @@ async function onChange(status: string, evt: any) {
   if (!el) return
   try {
     await api.post(`/projects/tasks/${el.id}/move`, { status, order: cols.value[status].map((x: any) => x.id) })
-    if (evt.added) { el.status = status; toast(status === 'done' ? '✅ Bajarildi' : `→ ${COLS.find(c => c.code === status)?.label}`) }
+    if (evt.added) { el.status = status; toast(status === 'done' ? 'Bajarildi' : `→ ${COLS.find(c => c.code === status)?.label}`) }
     emit('moved')
   } catch (e: any) { toast(e.detail ?? 'Xato', 'danger'); emit('moved') }
 }
@@ -40,8 +40,8 @@ const canDrag = (e: any) => e.draggedContext.element.can_move !== false
             <h4>{{ t.title }}</h4>
             <div class="meta">
               <UiChip v-if="t.priority === 'high' || t.priority === 'critical'" :tone="PRIO[t.priority].tone">{{ PRIO[t.priority].label }}</UiChip>
-              <span v-if="t.due" :class="{ bad: t.overdue }">📅 {{ dShort(t.due) }} · {{ left(t.days_left, t.status === 'done') }}</span>
-              <span v-if="t.check_total">☑ {{ t.check_done }}/{{ t.check_total }}</span>
+              <span v-if="t.due" :class="{ bad: t.overdue }">{{ dShort(t.due) }} · {{ left(t.days_left, t.status === 'done') }}</span>
+              <span v-if="t.check_total">{{ t.check_done }}/{{ t.check_total }}</span>
             </div>
             <div class="ft">
               <UiAvatar :name="t.assignee?.name" :src="t.assignee?.avatar" :size="22" />
@@ -62,7 +62,7 @@ header { display: flex; align-items: center; gap: 8px; padding: 2px 4px; font-si
 header i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); } header span { margin-left: auto; color: var(--muted); font-weight: 700; }
 .cards { display: flex; flex-direction: column; gap: 8px; min-height: 60px; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; cursor: grab; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
-.card:hover { border-color: var(--accent); } .card.late { border-left: 3px solid var(--danger); } .card.locked { cursor: pointer; }
+.card:hover { border-color: var(--accent); } .card.late { border: 1px solid color-mix(in srgb, var(--danger) 45%, var(--line)); } .card.locked { cursor: pointer; }
 .pj { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); font-weight: 700; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .pj i { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
 h4 { margin: 0; font-size: var(--fs-s); line-height: 1.35; }

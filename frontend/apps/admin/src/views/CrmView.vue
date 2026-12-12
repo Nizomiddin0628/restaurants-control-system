@@ -42,7 +42,7 @@ async function sendMsg() {
     msg.value = null
   } catch (e: any) { toast(e.detail ?? 'Xato', 'danger') } finally { sending.value = false }
 }
-async function runBdays() { const r = await api.post('/crm/birthdays/run'); toast(r.greeted ? `${r.greeted} kishi tabriklandi 🎂` : 'Bugun tabriklanadigan yangi mijoz yo\'q'); bdays.value = await api.get('/crm/birthdays', { days: 14 }) }
+async function runBdays() { const r = await api.post('/crm/birthdays/run'); toast(r.greeted ? `${r.greeted} kishi tabriklandi` : 'Bugun tabriklanadigan yangi mijoz yo\'q'); bdays.value = await api.get('/crm/birthdays', { days: 14 }) }
 
 // ---------------- mijozlar
 const list = ref<any>({ total: 0, items: [] })
@@ -127,7 +127,7 @@ async function saveCfg() {
 const p2 = (n: number) => String(n).padStart(2, '0')
 const when = (v?: string | null) => { if (!v) return '—'; const d = new Date(v); return `${p2(d.getDate())}.${p2(d.getMonth() + 1)}.${d.getFullYear()}` }
 const ago = (v?: string | null) => { if (!v) return 'hali yo\'q'; const d = Math.floor((Date.now() - new Date(v).getTime()) / 864e5); return d <= 0 ? 'bugun' : d === 1 ? 'kecha' : `${d} kun oldin` }
-const bdLabel = (d: number) => (d === 0 ? 'Bugun 🎂' : d === 1 ? 'Ertaga' : `${d} kundan keyin`)
+const bdLabel = (d: number) => (d === 0 ? 'Bugun' : d === 1 ? 'Ertaga' : `${d} kundan keyin`)
 </script>
 
 <template>
@@ -188,7 +188,7 @@ const bdLabel = (d: number) => (d === 0 ? 'Bugun 🎂' : d === 1 ? 'Ertaga' : `$
       <div class="cl">
         <button v-for="c in list.items" :key="c.id" type="button" class="cr" @click="openCard(c)">
           <UiAvatar :name="c.name || c.phone" :size="36" />
-          <span class="nm"><b>{{ c.name || 'Ismsiz' }} <span v-if="c.birthday_soon" title="Tug'ilgan kuni yaqin">🎂</span></b><small>{{ c.phone }}</small></span>
+          <span class="nm"><b>{{ c.name || 'Ismsiz' }} <span v-if="c.birthday_soon" title="Tug'ilgan kuni yaqin"><UiIcon name="gift" :size="16" /></span></b><small>{{ c.phone }}</small></span>
           <UiChip :tone="LVL_TONE[c.level.code]">{{ c.level.name }}</UiChip>
           <span class="n"><b>{{ c.orders_count }}</b><small>tashrif</small></span>
           <span class="n"><b>{{ money(c.spent_total) }}</b><small>jami xarid</small></span>
@@ -250,7 +250,7 @@ const bdLabel = (d: number) => (d === 0 ? 'Bugun 🎂' : d === 1 ? 'Ertaga' : `$
       <template v-else-if="card && !card._new">
         <div class="ch">
           <UiAvatar :name="card.name || card.phone" :size="56" />
-          <div><b class="cn">{{ card.name || 'Ismsiz' }}</b><div class="mut">{{ card.phone }}<template v-if="card.birthday"> · 🎂 {{ when(card.birthday) }}</template></div>
+          <div><b class="cn">{{ card.name || 'Ismsiz' }}</b><div class="mut">{{ card.phone }}<template v-if="card.birthday"> · {{ when(card.birthday) }}</template></div>
             <div class="chips"><UiChip :tone="LVL_TONE[card.level.code]">{{ card.level.name }} · {{ card.level.percent }}%</UiChip><UiChip v-for="tg in card.tags" :key="tg">{{ tg }}</UiChip><UiChip v-if="!card.marketing_ok" tone="danger">reklama rad</UiChip></div></div>
           <span class="sp"></span><UiButton v-if="canManage" size="s" variant="secondary" @click="startEdit(card)"><UiIcon name="edit" :size="14" /></UiButton>
         </div>
@@ -261,7 +261,7 @@ const bdLabel = (d: number) => (d === 0 ? 'Bugun 🎂' : d === 1 ? 'Ertaga' : `$
           <div><b>{{ money(card.avg_check) }}</b><span>o'rtacha chek</span></div>
         </div>
         <p v-if="card.level.next" class="tip">{{ card.level.next }} darajagacha: <b>{{ money(card.level.next_left) }} so'm</b> xarid</p>
-        <p v-if="card.note" class="note">📝 {{ card.note }}</p>
+        <p v-if="card.note" class="note">{{ card.note }}</p>
         <div v-if="card.favorites.length"><b class="lbl">Sevimli taomlari</b><div class="chips"><UiChip v-for="f in card.favorites" :key="f.name">{{ f.name }} × {{ f.qty }}</UiChip></div></div>
         <div v-if="a.can('crm.bonus')" class="adj">
           <b class="lbl">Bonusni qo'lda o'zgartirish</b>
@@ -311,7 +311,7 @@ const bdLabel = (d: number) => (d === 0 ? 'Bugun 🎂' : d === 1 ? 'Ertaga' : `$
     <UiDrawer :open="!!msg" :title="`Xabar: ${msg ? SEG[msg.seg] : ''}`" width="480px" @close="msg = null">
       <template v-if="msg">
         <p class="mut">{{ stats?.segments[msg.seg] }} mijoz. Xabar Telegram bot orqali faqat botga telefon ulashgan va reklamani rad etmaganlarga boradi.</p>
-        <label class="fld"><span>Matn</span><textarea v-model="msg.text" rows="6" :placeholder="msg.seg === 'sleeping' ? 'Sizni sog\'indik! 🙂 Shu hafta −20% promokod: QAYT20' : 'Matn...'"></textarea></label>
+        <label class="fld"><span>Matn</span><textarea v-model="msg.text" rows="6" :placeholder="msg.seg === 'sleeping' ? 'Sizni sog\'indik! Shu hafta −20% promokod: QAYT20' : 'Matn...'"></textarea></label>
       </template>
       <template #footer><span class="sp"></span><UiButton variant="ghost" @click="msg = null">Bekor</UiButton><UiButton variant="brand" :loading="sending" :disabled="!msg?.text.trim()" @click="sendMsg"><UiIcon name="send" :size="14" /> Yuborish</UiButton></template>
     </UiDrawer>

@@ -73,8 +73,8 @@ async function done(o: any) {
 .me.off, .me.break { background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
 .me small { font-size: var(--fs-s); opacity: .85; font-weight: 700; } .me > b { font: 700 var(--fs-2xl)/1.15 var(--font-display); letter-spacing: -.02em; } .me > span { font-size: var(--fs-s); opacity: .9; }
 .bt { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; } .bt > :deep(*) { flex: 1 1 auto; min-height: 3em; }
-.oc { display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: var(--radius-l); background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--info); box-shadow: var(--shadow-s); }
-.oc.late { border-left-color: var(--danger); }
+.oc { display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: var(--radius-l); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-s); }
+.oc.late { border-color: color-mix(in srgb, var(--danger) 45%, var(--line)); }
 .on { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; } .on b { font: 700 var(--fs-2xl)/1 var(--font-display); }
 .ad { margin: 0; font-size: var(--fs-l); font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; } .ad small { display: block; font-size: var(--fs-s); color: var(--muted); font-weight: 600; margin-top: 2px; }
 .ln { display: grid; grid-template-columns: repeat(auto-fit, minmax(8em, 1fr)); gap: 8px; }

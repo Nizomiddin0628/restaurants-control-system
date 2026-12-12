@@ -79,15 +79,15 @@ async function remove() {
         <div class="chips"><button v-for="k in meta.kinds" :key="k.value" type="button" class="ch" :class="{ on: f.kind === k.value }" @click="f.kind = k.value">{{ k.icon }} {{ k.label }}</button></div></div>
       <UiInput v-model="f.description" label="Qisqa tavsif (ixtiyoriy)" placeholder="Nima uchun va qachon bajariladi" />
 
-      <div class="sh"><b>Bandlar</b><small>Har band — bitta aniq ish. «H» — sarlavha, 📷 — rasm bilan tasdiqlanadi. Ko'p qatorli matnni qo'ysangiz, o'zi bandlarga bo'linadi.</small></div>
+      <div class="sh"><b>Bandlar</b><small>Har band — bitta aniq ish. «H» — sarlavha, — rasm bilan tasdiqlanadi. Ko'p qatorli matnni qo'ysangiz, o'zi bandlarga bo'linadi.</small></div>
       <ol class="ed">
         <li v-for="(r, k) in f.items" :key="k" :class="{ h: r.is_heading }">
           <div class="r1">
             <button type="button" class="n" :title="r.is_heading ? 'Bandga aylantirish' : 'Sarlavhaga aylantirish'" :aria-label="r.is_heading ? 'Bandga aylantirish' : 'Sarlavhaga aylantirish'" @click="r.is_heading = !r.is_heading">{{ r.is_heading ? 'H' : stepNo(k) }}</button>
             <textarea v-model="r.text" rows="1" maxlength="300" :placeholder="r.is_heading ? 'Sarlavha, masalan: Oshxona' : 'Masalan: Sovutgich harorati yozildi'" :aria-label="`Band ${k + 1}`" @paste="paste(k, $event)" @keydown.enter.exact.prevent="addRow(k)"></textarea>
             <span class="ea">
-              <button v-if="!r.is_heading" type="button" class="ph" :class="{ on: r.photo_required }" :aria-pressed="r.photo_required" title="Rasm bilan tasdiqlansin" @click="r.photo_required = !r.photo_required">📷</button>
-              <button v-if="!r.is_heading && standards.length" type="button" class="ph" :class="{ on: r.std || r.standard_id }" title="Standartga bog'lash" @click="r.std = !r.std">📘</button>
+              <button v-if="!r.is_heading" type="button" class="ph" :class="{ on: r.photo_required }" :aria-pressed="r.photo_required" title="Rasm bilan tasdiqlansin" @click="r.photo_required = !r.photo_required"><UiIcon name="camera" :size="16" /></button>
+              <button v-if="!r.is_heading && standards.length" type="button" class="ph" :class="{ on: r.std || r.standard_id }" title="Standartga bog'lash" @click="r.std = !r.std"><UiIcon name="book" :size="16" /></button>
               <button type="button" :disabled="k === 0" aria-label="Yuqoriga" @click="move(k, -1)">↑</button>
               <button type="button" :disabled="k === f.items.length - 1" aria-label="Pastga" @click="move(k, 1)">↓</button>
               <button type="button" :disabled="f.items.length === 1" aria-label="Bandni o'chirish" @click="f.items.splice(k, 1)"><UiIcon name="x" :size="14" /></button>

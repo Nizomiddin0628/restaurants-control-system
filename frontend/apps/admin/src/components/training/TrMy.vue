@@ -81,8 +81,8 @@ const dueText = (d?: string | null) => { const n = daysLeft(d); if (n === null) 
     <section class="hello">
       <RouterLink to="/settings" title="Profil rasmi"><UiAvatar :name="home.user.full_name" :src="auth.me?.avatar" :size="52" /></RouterLink>
       <div>
-        <h2>Salom, {{ first }}! 👋</h2>
-        <p class="tr-muted">{{ todo ? `Sizni ${todo} ta vazifa kutmoqda` : 'Hammasi bajarilgan — barakalla! 🎉' }}</p>
+        <h2>Salom, {{ first }}!</h2>
+        <p class="tr-muted">{{ todo ? `Sizni ${todo} ta vazifa kutmoqda` : 'Hammasi bajarilgan — barakalla!' }}</p>
       </div>
     </section>
 
@@ -138,7 +138,7 @@ const dueText = (d?: string | null) => { const n = daysLeft(d); if (n === null) 
               </div>
               <template v-if="s.status === 'todo' || s.status === 'rejected'">
                 <div v-if="upPct[s.id] !== undefined" class="up"><div class="tr-bar"><i :style="{ width: upPct[s.id] + '%' }"></i></div><small>Yuklanmoqda… {{ upPct[s.id] }}%</small></div>
-                <UiDropzone accept="image/*,video/*" multiple capture label="📷 Rasm yoki video dalil" hint="Telefonda kamera ochiladi" @files="(f) => addProof(s, f)" />
+                <UiDropzone accept="image/*,video/*" multiple capture label="Rasm yoki video dalil" hint="Telefonda kamera ochiladi" @files="(f) => addProof(s, f)" />
                 <textarea v-model="texts[s.id]" class="ta" rows="2" placeholder="Izoh (ixtiyoriy)"></textarea>
                 <button class="tr-btn block" type="button" @click="submitSub(s)">Topshirish</button>
               </template>
@@ -152,7 +152,7 @@ const dueText = (d?: string | null) => { const n = daysLeft(d); if (n === null) 
         <div v-else-if="sub === 'standards'" class="list">
           <div v-if="stds.length" class="sp-h">
             <div class="sp-bar"><i :style="{ width: (100 * stdDone.length) / stds.length + '%' }"></i></div>
-            <span><b>{{ stdDone.length }}/{{ stds.length }}</b> standart bilan tanishgansiz{{ stdPending.length ? ` · ${stdPending.length} ta kutmoqda` : ' — barakalla! 🎉' }}</span>
+            <span><b>{{ stdDone.length }}/{{ stds.length }}</b> standart bilan tanishgansiz{{ stdPending.length ? ` · ${stdPending.length} ta kutmoqda` : ' — barakalla!' }}</span>
           </div>
           <article v-for="s in stdPending" :key="s.id" class="std" :style="{ '--cc': catColor(s.category) }">
             <header><span class="si"><UiIcon name="shield" :size="18" /></span>

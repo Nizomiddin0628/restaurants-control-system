@@ -11,7 +11,7 @@
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { UiButton, UiInput, UiCard, toast } from '@restopos/ui'
+import { UiButton, UiInput, UiCard, toast, UiIcon } from '@restopos/ui'
 import { api } from '@restopos/api'
 import { checkUz, formatUz } from '@/utils/phone'
 import { useAuth } from '@/stores/auth'
@@ -157,8 +157,8 @@ async function savePw() {
   catch (e: any) { err.value = e.detail ?? 'Xato' } finally { loading.value = false }
 }
 
-const codeHint = computed(() => via.value === 'telegram' ? '✈️ Kod Telegram\'ingizga (restoran boti) yuborildi'
-  : via.value === 'sms' ? `💬 ${phone.value} raqamiga SMS yuborildi`
+const codeHint = computed(() => via.value === 'telegram' ? 'Kod Telegram\'ingizga (restoran boti) yuborildi'
+  : via.value === 'sms' ? `${phone.value} raqamiga SMS yuborildi`
   : devCode.value ? `Sinov rejimi — kod: ${devCode.value}` : 'SMS xizmati hali ulanmagan — Telegram orqali tasdiqlang.')
 const verifyTitle = computed(() => ({ first: 'Birinchi marta kiryapsiz', register: 'Ro\'yxatdan o\'tish', reset: 'Parolni tiklash', login: 'Kirish' }[purpose.value]))
 const verifyText = computed(() => ({
@@ -233,7 +233,7 @@ onMounted(async () => {
 
         <!-- Allaqachon ro'yxatdan o'tgan -->
         <div v-else-if="step === 'registered'" class="col">
-          <p class="okb">✅ Siz allaqachon ro'yxatdan o'tgansiz — parolingiz bor.</p>
+          <p class="okb">Siz allaqachon ro'yxatdan o'tgansiz — parolingiz bor.</p>
           <UiButton block size="l" @click="tab = 'login'; purpose = 'login'; step = 'password'">Parol bilan kirish</UiButton>
           <button type="button" class="lnk" @click="tab = 'login'; forgot()">Parolni unutdim</button>
         </div>
@@ -246,7 +246,7 @@ onMounted(async () => {
             <button type="button" class="eye" :aria-label="showPw ? 'Parolni yashirish' : 'Parolni ko\'rsatish'" @click="showPw = !showPw">{{ showPw ? '🙈' : '👁' }}</button>
           </div>
           <UiButton type="submit" :loading="loading" :disabled="!password" block size="l">Kirish</UiButton>
-          <div class="alt"><button type="button" class="lnk" @click="forgot">Parolni unutdim</button><button type="button" class="lnk" @click="purpose = 'login'; viaTelegram()">✈️ Telegram orqali kirish</button></div>
+          <div class="alt"><button type="button" class="lnk" @click="forgot">Parolni unutdim</button><button type="button" class="lnk" @click="purpose = 'login'; viaTelegram()">Telegram orqali kirish</button></div>
         </form>
 
         <!-- 2b. TASDIQLASH USULI -->
@@ -254,13 +254,13 @@ onMounted(async () => {
           <h3>{{ verifyTitle }}</h3>
           <p class="muted sm">{{ verifyText }}</p>
           <p v-if="err" class="er">{{ err }}</p>
-          <button type="button" class="opt tg" :disabled="loading" @click="startTg"><span>✈️</span><div><b>Telegram orqali</b><small>{{ info?.telegram ? 'Botga «Ha» tugmasi keladi — bir bosish' : 'Bot ochiladi → «📱 Telefonni ulashish» — tamom' }}</small></div><em>tavsiya</em></button>
+          <button type="button" class="opt tg" :disabled="loading" @click="startTg"><span><UiIcon name="send" :size="16" /></span><div><b>Telegram orqali</b><small>{{ info?.telegram ? 'Botga «Ha» tugmasi keladi — bir bosish' : 'Bot ochiladi → «📱 Telefonni ulashish» — tamom' }}</small></div><em>tavsiya</em></button>
           <button v-if="info?.code" type="button" class="opt" :disabled="loading" @click="sendCode"><span>🔢</span><div><b>Kod bilan</b><small>6 xonali kod Telegram yoki SMS orqali keladi</small></div></button>
         </div>
 
         <!-- 2c. TELEGRAM KUTISH -->
         <div v-else-if="step === 'tg'" class="col center">
-          <div class="pulse">✈️</div>
+          <div class="pulse"><UiIcon name="send" :size="16" /></div>
           <b v-if="tg?.linked">Telegram'da «✅ Ha, men kiryapman» ni bosing</b>
           <b v-else>Botni oching va «📱 Telefonni ulashish» ni bosing</b>
           <p class="muted sm">{{ tg?.linked ? 'Xabar kelmasa — pastdagi tugma bilan botni oching.' : 'Raqamingiz mos kelsa, sayt o\'zi ochiladi.' }} · {{ mmss }}</p>
@@ -277,7 +277,7 @@ onMounted(async () => {
 
         <!-- 3. PAROL QO'YISH -->
         <form v-else-if="step === 'setpw'" @submit.prevent="savePw">
-          <p class="okb">✅ Raqam tasdiqlandi. {{ purpose === 'reset' ? 'Yangi parol qo\'ying:' : 'Endi o\'zingizga parol o\'ylab toping:' }}</p>
+          <p class="okb">Raqam tasdiqlandi. {{ purpose === 'reset' ? 'Yangi parol qo\'ying:' : 'Endi o\'zingizga parol o\'ylab toping:' }}</p>
           <input type="text" name="username" autocomplete="username" :value="phone" hidden />
           <UiInput v-model="pw1" label="Yangi parol (kamida 6 belgi)" :type="showPw ? 'text' : 'password'" autocomplete="new-password" />
           <UiInput v-model="pw2" label="Parolni takrorlang" :type="showPw ? 'text' : 'password'" autocomplete="new-password" :error="err" />

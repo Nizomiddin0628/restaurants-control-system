@@ -27,7 +27,7 @@ const doPrint = () => window.print()
     <div class="bar no-print">
       <b>{{ L?.length ?? 0 }} ta aktiv · {{ list.length }} ta yorliq</b>
       <label>Har biridan <input v-model.number="copies" type="number" min="1" max="20" /> nusxa</label>
-      <button type="button" @click="doPrint">🖨 Chop etish</button>
+      <button type="button" @click="doPrint">Chop etish</button>
       <small>A4 stiker qog'oz (3×8, 70×37 mm). Chop etishda «Masshtab: 100%» ni tanlang.</small>
     </div>
     <p v-if="err" class="er">{{ err }}</p>

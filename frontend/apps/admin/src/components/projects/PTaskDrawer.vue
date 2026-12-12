@@ -2,7 +2,7 @@
 /** Loyiha vazifasi: holat (katta tugmalar), mas'ul, muddat, bosqich, checklist, fayl va izohlar. Mas'ul faqat holat/checklist/izohni o'zgartiradi. */
 import { computed, ref, watch } from 'vue'
 import { api } from '@restopos/api'
-import { UiButton, UiDrawer, UiInput, UiSelect, toast } from '@restopos/ui'
+import { UiButton, UiDrawer, UiInput, UiSelect, toast, UiIcon } from '@restopos/ui'
 import { COLS, ACT_ICON, ago } from './pm'
 
 const props = defineProps<{ open: boolean; task: any | null; project: any; meta: any; preset?: { status?: string; milestone_id?: number | null } }>()
@@ -83,8 +83,8 @@ async function upload(e: Event) {
       <template v-if="!isNew">
         <h4>Fayllar</h4>
         <div class="fs">
-          <a v-for="x in files" :key="x.id" :href="x.url" target="_blank" rel="noopener" class="fi"><img v-if="x.is_image" :src="x.url" alt="" /><span v-else>📄</span>{{ x.title }}</a>
-          <label class="up">📷 Rasm / fayl<input type="file" @change="upload" /></label>
+          <a v-for="x in files" :key="x.id" :href="x.url" target="_blank" rel="noopener" class="fi"><img v-if="x.is_image" :src="x.url" alt="" /><span v-else><UiIcon name="doc" :size="16" /></span>{{ x.title }}</a>
+          <label class="up">Rasm / fayl<input type="file" @change="upload" /></label>
         </div>
         <h4>Izohlar</h4>
         <div v-for="a in comments" :key="a.id" class="cm"><b>{{ ACT_ICON[a.kind] }} {{ a.actor?.name ?? 'Tizim' }}</b><small>{{ ago(a.at) }}</small><p>{{ a.text }}</p></div>

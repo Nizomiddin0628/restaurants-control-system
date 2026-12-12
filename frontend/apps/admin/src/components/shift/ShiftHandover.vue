@@ -81,7 +81,7 @@ function prepText(p: any): string {
     <!-- yangi / qoralama -->
     <UiDrawer :open="!!form" :title="form?.id ? 'Qoralama' : 'Smenani topshirish'" width="640px" no-guard @close="form = null">
       <div v-if="form" class="dw">
-        <div class="per"><button type="button" :class="{ on: form.kind === 'change' }" @click="form.kind = 'change'">🔄 Smena almashuvi</button><button type="button" :class="{ on: form.kind === 'close' }" @click="form.kind = 'close'">🌙 Kunni yopish</button></div>
+        <div class="per"><button type="button" :class="{ on: form.kind === 'change' }" @click="form.kind = 'change'">Smena almashuvi</button><button type="button" :class="{ on: form.kind === 'close' }" @click="form.kind = 'close'">Kunni yopish</button></div>
         <UiSelect v-model="form.to_user_id" :options="recvOpts" label="Kimga topshiriladi" />
         <div class="lb">Hozirgi holat <small>o'zi yig'ildi</small></div>
         <div class="snp">

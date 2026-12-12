@@ -100,9 +100,9 @@ const hasTree = computed(() => (T.value?.roots?.length ?? 0) > 0)
     <!-- tepa: statistika va amallar -->
     <div class="top">
       <div class="st">
-        <button type="button" class="kpi-click" :disabled="!canEdit" @click="kpiGo('dept')"><span class="st-i">🗂️</span><b>{{ S.departments }}</b><span>bo'lim</span></button>
-        <button type="button" class="kpi-click" @click="kpiGo('pos')"><span class="st-i">🧩</span><b>{{ S.positions }}</b><span>lavozim</span></button>
-        <button type="button" class="kpi-click" @click="kpiGo('emp')"><span class="st-i">👥</span><b>{{ S.employees }}</b><span>xodim</span></button>
+        <button type="button" class="kpi-click" :disabled="!canEdit" @click="kpiGo('dept')"><span class="st-i"><UiIcon name="archive" :size="16" /></span><b>{{ S.departments }}</b><span>bo'lim</span></button>
+        <button type="button" class="kpi-click" @click="kpiGo('pos')"><span class="st-i"><UiIcon name="columns" :size="16" /></span><b>{{ S.positions }}</b><span>lavozim</span></button>
+        <button type="button" class="kpi-click" @click="kpiGo('emp')"><span class="st-i"><UiIcon name="users" :size="16" /></span><b>{{ S.employees }}</b><span>xodim</span></button>
         <button type="button" class="kpi-click" :class="{ warn: S.short, on: hlShort }" @click="kpiGo('short')"><span class="st-i">🪑</span><b>{{ S.short }}</b><span>bo'sh o'rin · shtat {{ S.headcount }}</span></button>
       </div>
       <div class="ac">
@@ -120,7 +120,7 @@ const hasTree = computed(() => (T.value?.roots?.length ?? 0) > 0)
     <!-- bo'sh holat: bir bosishda tayyor tuzilma -->
     <UiCard v-if="!meta.has_structure && canEdit" class="hero">
       <div class="hero-in">
-        <span class="hero-i">🏢</span>
+        <span class="hero-i"><UiIcon name="org" :size="16" /></span>
         <div>
           <h2>Tuzilmani 1 bosishda yarating</h2>
           <p>Restoran uchun tayyor shablon: 9 bo'lim va 17 lavozim (Rahbar, Operatsion direktor, Filial menejeri, Smena menejeri, Oshpaz, Kassir, Ofitsiant…). Har lavozimning maqsadi va asosiy vazifalari yozilgan. Mavjud lavozimlaringiz saqlanadi, keyin xohlaganingizcha o'zgartirasiz.</p>
@@ -129,7 +129,7 @@ const hasTree = computed(() => (T.value?.roots?.length ?? 0) > 0)
       </div>
     </UiCard>
 
-    <p v-if="hlShort" class="flt">🪑 Bo'sh o'rinli lavozimlar ajratilgan — {{ S.short }} o'rin to'ldirilishi kerak · <button type="button" @click="hlShort = false">bekor qilish ✕</button></p>
+    <p v-if="hlShort" class="flt">Bo'sh o'rinli lavozimlar ajratilgan — {{ S.short }} o'rin to'ldirilishi kerak · <button type="button" @click="hlShort = false">bekor qilish ✕</button></p>
     <div class="body">
       <UiCard :padded="false" class="chart-card">
         <div v-if="mode === 'tree' && hasTree" class="zoom no-print">
@@ -147,7 +147,7 @@ const hasTree = computed(() => (T.value?.roots?.length ?? 0) > 0)
           <OrgNode v-for="r in T.roots" :key="`${r.type}${r.id}`" :n="r" mode="list" :selected="sel?.id" @pick="pick" @move="onMove" />
         </ul>
         <UiEmpty v-else title="Hali lavozim yo'q" text="«Lavozim» tugmasi bilan qo'shing yoki tayyor shablonni qo'ying." />
-        <p v-if="mode === 'tree' && hasTree" class="hint no-print">💡 Filialni bosing — ichi ochiladi. Bo'sh joydan ushlab suring, Ctrl + g'ildirak — kattalashtirish.<template v-if="canEdit"> Lavozimni boshqasining ustiga sudrab tashlasangiz — unga bo'ysunadigan bo'ladi.</template></p>
+        <p v-if="mode === 'tree' && hasTree" class="hint no-print">Filialni bosing — ichi ochiladi. Bo'sh joydan ushlab suring, Ctrl + g'ildirak — kattalashtirish.<template v-if="canEdit"> Lavozimni boshqasining ustiga sudrab tashlasangiz — unga bo'ysunadigan bo'ladi.</template></p>
       </UiCard>
 
       <!-- tanlangan lavozim: qisqa kartochka -->

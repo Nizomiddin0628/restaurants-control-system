@@ -61,7 +61,7 @@ const planLoading = ref(false)
 const onlyBuy = ref(true)
 const planOpts = computed(() => [
   { value: '7', label: 'Keyingi 7 kun' }, { value: '14', label: 'Keyingi 14 kun' },
-  ...(fc.value?.upcoming ?? []).filter((h: any) => !h.is_past).map((h: any) => ({ value: `h${h.id}`, label: `🎉 ${h.name.uz} — ${h.date.split('-').reverse().join('.')}` })),
+  ...(fc.value?.upcoming ?? []).filter((h: any) => !h.is_past).map((h: any) => ({ value: `h${h.id}`, label: `${h.name.uz} — ${h.date.split('-').reverse().join('.')}` })),
 ])
 async function loadPlan() {
   planLoading.value = true
@@ -101,7 +101,7 @@ function toTrip() {
 }
 async function copyList() {
   const lines = (plan.value?.lines ?? []).filter((l: any) => l.buy > 0)
-  const txt = [`🛒 Xarid ro'yxati${plan.value.holiday ? ` — ${plan.value.holiday.name.uz}` : ''} (${fmtD(plan.value.buy_by)} gacha)`,
+  const txt = [`Xarid ro'yxati${plan.value.holiday ? ` — ${plan.value.holiday.name.uz}` : ''} (${fmtD(plan.value.buy_by)} gacha)`,
     ...lines.map((l: any) => `• ${t(l.name, ui.lang)} — ${num(l.buy)} ${UNIT[l.unit]}`)].join('\n')
   try { await navigator.clipboard.writeText(txt); toast('Ro\'yxat nusxalandi — Telegram\'da ta\'minotchiga yuboring') } catch { toast('Nusxalab bo\'lmadi', 'danger') }
 }
@@ -243,8 +243,8 @@ const fmtDT = (s: string) => dmHm(s)
               </ul>
               <p v-if="!plan.suppliers.length" class="mut">Xarid kerak emas.</p>
               <div v-if="plan.short_count" class="r-foot">
-                <UiButton variant="ghost" size="s" @click="copyList()">📋 Ro'yxatni nusxalash</UiButton>
-                <UiButton v-if="hasProc && a.can('procurement.buy')" variant="ghost" size="s" @click="toTrip()">🧺 Bozorlik ro'yxati</UiButton>
+                <UiButton variant="ghost" size="s" @click="copyList()">Ro'yxatni nusxalash</UiButton>
+                <UiButton v-if="hasProc && a.can('procurement.buy')" variant="ghost" size="s" @click="toTrip()">Bozorlik ro'yxati</UiButton>
                 <div class="sp"></div>
                 <UiButton v-if="a.can('inventory.purchase')" variant="brand" @click="toPurchase(null, true)">Hammasini kirimga</UiButton>
               </div>

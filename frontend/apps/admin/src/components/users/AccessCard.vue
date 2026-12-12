@@ -20,17 +20,17 @@ async function copy() {
 
 <template>
   <div class="ac">
-    <p class="ok">✅ {{ a.full_name || a.phone }} uchun kirish tayyor</p>
+    <p class="ok">{{ a.full_name || a.phone }} uchun kirish tayyor</p>
     <dl>
       <dt>Manzil</dt><dd><a :href="a.login_url" target="_blank" rel="noopener">{{ a.login_url.replace(/^https?:\/\//, '') }}</a></dd>
       <dt>Login</dt><dd><b>{{ a.phone }}</b></dd>
       <dt>Parol</dt><dd><b class="pw">{{ a.password }}</b></dd>
     </dl>
-    <p v-if="a.telegram_sent" class="sent">✈️ Xodimning Telegram'iga (restoran boti orqali) yuborildi.</p>
+    <p v-if="a.telegram_sent" class="sent">Xodimning Telegram'iga (restoran boti orqali) yuborildi.</p>
     <p v-else class="note">Parolni xodimga yuboring — u faqat hozir ko'rinadi. Xodim restoran botiga ulansa, keyingi safar tizim o'zi yuboradi.</p>
     <div class="btns">
-      <UiButton variant="brand" @click="copy()">📋 Nusxalash</UiButton>
-      <a class="tg" :href="tgShare" target="_blank" rel="noopener">✈️ Telegram'da yuborish</a>
+      <UiButton variant="brand" @click="copy()">Nusxalash</UiButton>
+      <a class="tg" :href="tgShare" target="_blank" rel="noopener">Telegram'da yuborish</a>
     </div>
   </div>
 </template>

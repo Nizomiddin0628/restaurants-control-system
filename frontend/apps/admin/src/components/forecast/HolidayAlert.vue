@@ -16,7 +16,7 @@ const up = computed(() => `${props.a.uplift_percent >= 0 ? '+' : ''}${props.a.up
 
 <template>
   <div class="ha" :class="{ now: a.is_now, compact }">
-    <div class="ic">🎉</div>
+    <div class="ic"><UiIcon name="gift" :size="16" /></div>
     <div class="bd">
       <div class="t">
         <b>{{ a.name.uz }}</b>

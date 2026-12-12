@@ -115,14 +115,14 @@ const when = (v?: string | null) => (v ? dmHm(v) : '—')
         <div class="urls">
           <div><span>Mini App manzili</span><code>{{ s.miniapp_url }}</code><button type="button" @click="copy(s.miniapp_url)">Nusxa</button></div>
           <div><span>Webhook manzili</span><code>{{ s.webhook_url }}</code><button type="button" @click="copy(s.webhook_url)">Nusxa</button></div>
-          <a :href="s.miniapp_url" target="_blank" rel="noopener" class="prev">👁 Mini App'ni brauzerda ko'rish</a>
+          <a :href="s.miniapp_url" target="_blank" rel="noopener" class="prev">Mini App'ni brauzerda ko'rish</a>
         </div>
       </UiCard>
 
       <UiCard title="2. Bot sozlamalari" subtitle="Kim botda nimani ko'radi">
         <div class="so" :class="{ on: form.staff_only }">
           <UiToggle v-model="form.staff_only" label="Bot hozircha faqat xodimlar uchun" />
-          <small>{{ form.staff_only ? "Rahbar va menejerlar: 🤖 AI Kotib, 📊 hisobot, vazifalar, keldim/ketdim. Mijoz menyusi, bron va buyurtma botda yopiq (sayt va Mini App ishlayveradi)." : "Mijozlar ham botdan foydalanadi: menyu, buyurtma, bron, bonus. Xodimlar o'z tugmalarini ko'radi." }}</small>
+          <small>{{ form.staff_only ? "Rahbar va menejerlar: AI Kotib, hisobot, vazifalar, keldim/ketdim. Mijoz menyusi, bron va buyurtma botda yopiq (sayt va Mini App ishlayveradi)." : "Mijozlar ham botdan foydalanadi: menyu, buyurtma, bron, bonus. Xodimlar o'z tugmalarini ko'radi." }}</small>
         </div>
         <UiInput v-model="form.bot_username" label="Bot nomi" placeholder="lazzat_bot" />
         <label class="fld"><span>Salomlashish matni</span><textarea v-model="form.welcome_text" rows="3"></textarea></label>
@@ -164,7 +164,7 @@ const when = (v?: string | null) => (v ? dmHm(v) : '—')
     <TgAlerts v-else-if="tab === 'alerts'" />
     <div v-else class="two">
       <UiCard v-if="canSend" title="Yangi xabar" subtitle="Aksiya, yangi taom, bayram tabrigi — bir bosishda hammaga">
-        <label class="fld"><span>Matn</span><textarea v-model="b.text" rows="6" placeholder="🔥 Bugun barcha burgerlarga −20%! Faqat 18:00 gacha."></textarea></label>
+        <label class="fld"><span>Matn</span><textarea v-model="b.text" rows="6" placeholder="Bugun barcha burgerlarga −20%! Faqat 18:00 gacha."></textarea></label>
         <UiSelect v-model="b.audience" label="Kimga" :options="Object.entries(AUD).map(([value, label]) => ({ value, label }))" />
         <div class="g2"><UiInput v-model="b.button_text" label="Tugma matni (ixtiyoriy)" placeholder="Menyuni ochish" /><UiInput v-model="b.button_url" label="Tugma havolasi" placeholder="https://..." /></div>
         <p class="tip">Matnda <code>&lt;b&gt;qalin&lt;/b&gt;</code> va <code>&lt;i&gt;qiya&lt;/i&gt;</code> ishlaydi. Avval qoralama saqlanadi, keyin «Yuborish».</p>

@@ -204,13 +204,13 @@ const quick = computed(() => QUICK.filter(q => (!q.mod || a.hasModule(q.mod)) &&
       </HolidayAlert>
     </section>
     <RouterLink v-else-if="D.today?.holiday" :to="a.hasModule('forecast') ? '/forecast' : '/'" class="hol">
-      <span class="hol-i">🎉</span>
+      <span class="hol-i"><UiIcon name="gift" :size="16" /></span>
       <span class="hol-t"><b>Bugun: {{ D.today.holiday.name.uz || D.today.holiday.name }}</b>
         <small>Savdo odatdagidan {{ D.today.holiday.uplift_percent >= 0 ? '+' : '' }}{{ D.today.holiday.uplift_percent }}% kutilmoqda — xodimlar va xomashyoni tekshiring</small></span>
       <UiIcon name="chevron" :size="16" style="transform: rotate(-90deg)" />
     </RouterLink>
 
-    <RouterLink v-if="accessReq" to="/support" class="setup req">🛟 <b>Platforma yordami panelingizga kirish uchun ruxsat so'rayapti</b> — {{ accessReq.reason }}. Ko'rib chiqish →</RouterLink>
+    <RouterLink v-if="accessReq" to="/support" class="setup req"><UiIcon name="headset" :size="16" /> <b>Platforma yordami panelingizga kirish uchun ruxsat so'rayapti</b> — {{ accessReq.reason }}. Ko'rib chiqish →</RouterLink>
     <RouterLink v-if="setupLeft.length" :to="setupLeft[0].route" class="setup">
       <span class="sp-ring" :style="{ '--p': ((S?.checklist.length ?? 0) - setupLeft.length) / (S?.checklist.length || 1) }"></span>
       <b>Ishga tushirish: {{ (S?.checklist.length ?? 0) - setupLeft.length }}/{{ S?.checklist.length }} tayyor.</b>
@@ -383,7 +383,7 @@ const quick = computed(() => QUICK.filter(q => (!q.mod || a.hasModule(q.mod)) &&
           <li v-for="tk in D.tasks.items" :key="tk.id" @click="router.push(`/tasks?open=${tk.id}`)">
             <span class="cb" :class="{ on: tk.done }"><UiIcon v-if="tk.done" name="check" :size="12" /></span>
             <span class="tt" :class="{ done: tk.done }">{{ tk.title }}<small v-if="tk.assignee">{{ tk.assignee }}</small></span>
-            <span class="tm" :class="{ late: tk.overdue }">{{ tk.overdue ? '⚠ ' : '' }}{{ tk.time }}</span>
+            <span class="tm" :class="{ late: tk.overdue }">{{ tk.time }}</span>
           </li>
         </ul>
         <p v-if="!D.tasks.items.length" class="okmsg">✓ Bugunga vazifa qolmadi</p>

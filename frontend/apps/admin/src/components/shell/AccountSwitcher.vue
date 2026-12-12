@@ -75,7 +75,7 @@ const initial = (s?: string) => (s ?? 'R').trim().slice(0, 1).toUpperCase()
 <template>
   <button v-if="variant === 'brand'" ref="btn" type="button" class="brand" :class="{ on: open }" :aria-expanded="open" aria-haspopup="menu" title="Restoran va filialni almashtirish" @click="toggle">
     <span class="logo">{{ initial(a.me?.tenant.name) }}</span>
-    <span class="bt"><b>{{ a.me?.tenant.name }}</b><span>{{ multi && cur ? '📍 ' : '' }}{{ sub }}</span></span>
+    <span class="bt"><b>{{ a.me?.tenant.name }}</b><span>{{ sub }}</span></span>
     <UiIcon name="chevron" :size="16" class="cv" />
   </button>
   <button v-else-if="multi" ref="btn" type="button" class="chip" :class="{ on: open, sel: !!cur }" :aria-expanded="open" aria-haspopup="menu" title="Filialni almashtirish" @click="toggle">

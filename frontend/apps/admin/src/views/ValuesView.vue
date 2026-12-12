@@ -77,11 +77,11 @@ async function save() {
       <!-- tepada: shior, missiya, vizyon -->
       <section class="hero" :class="{ blank: !C.filled }">
         <div class="hl">
-          <span class="eb">🧭 Kompaniya qadriyatlari</span>
+          <span class="eb">Kompaniya qadriyatlari</span>
           <h1>{{ C.slogan || 'Biz kimmiz va nima uchun ishlaymiz' }}</h1>
           <div v-if="C.filled" class="mv">
-            <div><span class="mk">🎯 Missiya</span><p>{{ C.mission || '—' }}</p></div>
-            <div><span class="mk">🔭 Vizyon</span><p>{{ C.vision || '—' }}</p></div>
+            <div><span class="mk">Missiya</span><p>{{ C.mission || '—' }}</p></div>
+            <div><span class="mk">Vizyon</span><p>{{ C.vision || '—' }}</p></div>
           </div>
           <p v-else class="hp">Har kompaniyaning ichki qonunlari bo'ladi: missiya, qadriyatlar, korporativ kodeks, ichki mehnat tartibi. Ular shu yerda bitta joyda saqlanadi va har xodim «Tanishdim» deb tasdiqlaydi.</p>
         </div>
@@ -148,8 +148,8 @@ async function save() {
     <UiDrawer :open="!!F" title="Kompaniya qadriyatlari" width="760px" @close="F = null">
       <div v-if="F" class="ed">
         <UiInput v-model="F.slogan" label="Shior (bir jumla)" placeholder="Masalan: Milliy ta'm — zamonaviy xizmat" />
-        <label class="ta"><span>🎯 Missiya — nima uchun ishlaymiz</span><textarea v-model="F.mission" rows="3" placeholder="Har bir mehmonga…"></textarea></label>
-        <label class="ta"><span>🔭 Vizyon — qayerga intilamiz</span><textarea v-model="F.vision" rows="2" placeholder="Shahrimizdagi eng…"></textarea></label>
+        <label class="ta"><span>Missiya — nima uchun ishlaymiz</span><textarea v-model="F.mission" rows="3" placeholder="Har bir mehmonga…"></textarea></label>
+        <label class="ta"><span>Vizyon — qayerga intilamiz</span><textarea v-model="F.vision" rows="2" placeholder="Shahrimizdagi eng…"></textarea></label>
         <div class="sh"><b>Qadriyatlar</b><small>Har qadriyat: nomi, qisqa izohi va amalda qanday ko'rinishi — «shunday qilamiz» va «shunday qilmaymiz» (har qator — bitta misol).</small></div>
         <div v-for="(v, i) in F.values" :key="i" class="ve">
           <div class="vr">

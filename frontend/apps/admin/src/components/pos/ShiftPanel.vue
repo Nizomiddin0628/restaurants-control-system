@@ -38,7 +38,7 @@ const counted = computed(() => manual.value ? Number(manualSum.value || 0) : den
 const diff = computed(() => counted.value - (T.value.expected_cash ?? 0))
 const cardDiff = computed(() => (cardZ.value === '' ? null : Number(cardZ.value) - (T.value.by_method?.card ?? 0)))
 const handed = computed(() => Math.max(0, counted.value - Number(left.value || 0)))
-const METHOD: Record<string, string> = { cash: '💵 Naqd', card: '💳 Karta (terminal)', click: 'Click', payme: 'Payme', uzum: 'Uzum', transfer: "O'tkazma" }
+const METHOD: Record<string, string> = { cash: 'Naqd', card: 'Karta (terminal)', click: 'Click', payme: 'Payme', uzum: 'Uzum', transfer: "O'tkazma" }
 const methods = computed(() => Object.entries(T.value.by_method ?? {}).filter(([, v]) => (v as number) > 0) as [string, number][])
 function inc(d: number, n: number) { counts.value = { ...counts.value, [d]: Math.max(0, (counts.value[d] || 0) + n) } }
 const dur = computed(() => {
@@ -85,8 +85,8 @@ const title = computed(() => (done.value ? 'Kassa topshirildi' : props.shift ? '
     <!-- ============ OCHISH ============ -->
     <template v-if="!shift && !done">
       <div v-for="x in H?.to_accept ?? []" :key="x.id" class="acc">
-        <span>🤝 Sizga topshirilgan kassa: <b>{{ money(x.handed_amount) }}</b><small>{{ x.closed_by }} · {{ tm(x.closed_at) }}</small></span>
-        <UiButton size="s" variant="brand" @click="accept(x)">✅ Qabul qildim</UiButton>
+        <span>Sizga topshirilgan kassa: <b>{{ money(x.handed_amount) }}</b><small>{{ x.closed_by }} · {{ tm(x.closed_at) }}</small></span>
+        <UiButton size="s" variant="brand" @click="accept(x)">Qabul qildim</UiButton>
       </div>
       <UiInput v-model="cashStart" type="number" label="Kassadagi boshlang'ich naqd" suffix="so'm" />
       <p v-if="H?.left_from_last !== null && H?.left_from_last !== undefined" class="hint">Oldingi smenada kassada qoldirilgan: <b>{{ money(H.left_from_last) }}</b>{{ H.last_closed_by ? ` (${H.last_closed_by})` : '' }}. Sanab, farq bo'lsa to'g'rilang.</p>
@@ -133,7 +133,7 @@ const title = computed(() => (done.value ? 'Kassa topshirildi' : props.shift ? '
         <div v-if="R.moves.length" class="moves"><h4>Kirim / chiqim</h4>
           <div v-for="(mv, i) in R.moves" :key="i" class="li"><span>{{ mv.kind === 'in' ? '↓' : '↑' }} {{ mv.reason }} <small>{{ mv.user }} · {{ tm(mv.at) }}</small></span><b>{{ mv.kind === 'in' ? '+' : '−' }}{{ money(mv.amount) }}</b></div>
         </div>
-        <p v-if="R.open_orders" class="warn">⚠️ {{ R.open_orders }} ta ochiq buyurtma bor — topshirishdan oldin to'lang yoki bekor qiling.</p>
+        <p v-if="R.open_orders" class="warn">{{ R.open_orders }} ta ochiq buyurtma bor — topshirishdan oldin to'lang yoki bekor qiling.</p>
       </div>
 
       <div v-else-if="step === 2" class="pane">
@@ -154,7 +154,7 @@ const title = computed(() => (done.value ? 'Kassa topshirildi' : props.shift ? '
           <div :class="diff === 0 ? 'ok' : 'bad'"><small>{{ diff === 0 ? 'Farq' : diff < 0 ? 'Kamomad' : 'Ortiqcha' }}</small><b>{{ diff === 0 ? '✓ 0' : money(Math.abs(diff)) }}</b></div>
         </div>
         <UiInput v-if="diff !== 0" v-model="reason" label="Farq sababi (majburiy)" placeholder="Masalan: qaytim xato berildi, 10 000 so'm yirtiq kupyura" />
-        <UiInput v-if="T.by_method?.card" v-model="cardZ" type="number" label="Terminal Z-hisoboti (karta), ixtiyoriy" suffix="so'm" :hint="cardDiff === null ? `Tizimda karta: ${money(T.by_method.card)}` : cardDiff === 0 ? '✓ Terminal bilan mos' : `⚠️ Terminal farqi: ${money(cardDiff)}`" />
+        <UiInput v-if="T.by_method?.card" v-model="cardZ" type="number" label="Terminal Z-hisoboti (karta), ixtiyoriy" suffix="so'm" :hint="cardDiff === null ? `Tizimda karta: ${money(T.by_method.card)}` : cardDiff === 0 ? '✓ Terminal bilan mos' : `Terminal farqi: ${money(cardDiff)}`" />
       </div>
 
       <div v-else class="pane">
@@ -175,11 +175,11 @@ const title = computed(() => (done.value ? 'Kassa topshirildi' : props.shift ? '
 
     <template #footer>
       <template v-if="!shift && !done"><span class="sp"></span><UiButton variant="brand" :loading="busy" @click="openShift">Smenani ochish</UiButton></template>
-      <template v-else-if="done"><UiButton variant="secondary" @click="print">🖨 Chop etish</UiButton><span class="sp"></span><UiButton @click="emit('close')">Tayyor</UiButton></template>
+      <template v-else-if="done"><UiButton variant="secondary" @click="print">Chop etish</UiButton><span class="sp"></span><UiButton @click="emit('close')">Tayyor</UiButton></template>
       <template v-else>
         <UiButton v-if="step > 1" variant="ghost" @click="step--">← Orqaga</UiButton><span class="sp"></span>
         <UiButton v-if="step < 3" variant="brand" @click="next">Keyingi →</UiButton>
-        <UiButton v-else variant="brand" :loading="busy" @click="closeShift">🤝 Kassani topshirish</UiButton>
+        <UiButton v-else variant="brand" :loading="busy" @click="closeShift">Kassani topshirish</UiButton>
       </template>
     </template>
   </UiDrawer>

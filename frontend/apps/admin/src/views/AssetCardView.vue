@@ -69,8 +69,8 @@ async function delDoc(d: any) {
   if (!confirm(`«${d.title}» o'chirilsinmi?`)) return
   try { await api.del(`/assets/docs/${d.id}`); A.value.docs = A.value.docs.filter((x: any) => x.id !== d.id) } catch (e: any) { toast(e.detail ?? 'Xato', 'danger') }
 }
-const DOC_OPTS = [{ value: 'receipt', label: '🧾 Chek' }, { value: 'invoice', label: '📄 Hisob-faktura' }, { value: 'warranty', label: '🛡️ Kafolat taloni' },
-  { value: 'contract', label: '📑 Shartnoma' }, { value: 'act', label: '📋 Dalolatnoma' }, { value: 'other', label: '📎 Boshqa' }]
+const DOC_OPTS = [{ value: 'receipt', label: 'Chek' }, { value: 'invoice', label: 'Hisob-faktura' }, { value: 'warranty', label: 'Kafolat taloni' },
+  { value: 'contract', label: 'Shartnoma' }, { value: 'act', label: 'Dalolatnoma' }, { value: 'other', label: 'Boshqa' }]
 
 // hisobdan chiqarish
 const wo = ref<any>(null)
@@ -182,7 +182,7 @@ const printLabel = () => window.open(router.resolve({ path: '/print/labels', que
         <p class="hint"><b>{{ A?.name }}</b> ({{ A?.inv_no }}) <template v-if="(A?.qty ?? 1) > 1">— bu yozuvda {{ A?.qty }} dona; ta'mirga 1 donasi beriladi, qolganlari ishlatilmoqda bo'lib qoladi.</template><template v-else>«Ta'mirda» holatiga o'tadi.</template> Tuzatilgach xarajati bilan yopasiz.</p>
         <UiInput v-model="rp.problem" label="Nima buzildi?" placeholder="Masalan: sovutmayapti, eshigi yopilmaydi" />
         <UiInput v-model="rp.vendor" label="Kim tuzatadi (usta, servis)" placeholder="ixtiyoriy" />
-        <p v-if="A?.warranty_ok" class="hint ok">🛡️ Kafolat amal qilmoqda ({{ dmy(A.warranty_until) }} gacha) — servisga chek va kafolat talonini ko'rsating.</p>
+        <p v-if="A?.warranty_ok" class="hint ok">Kafolat amal qilmoqda ({{ dmy(A.warranty_until) }} gacha) — servisga chek va kafolat talonini ko'rsating.</p>
       </template>
       <template #footer><span style="flex: 1"></span><UiButton variant="ghost" @click="rp = null">Bekor</UiButton><UiButton variant="brand" @click="sendRepair">Ta'mirga berish</UiButton></template>
     </UiDrawer>

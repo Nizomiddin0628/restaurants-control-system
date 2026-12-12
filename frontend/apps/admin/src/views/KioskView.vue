@@ -122,7 +122,7 @@ async function remove(k: any) {
 
         <section class="card">
           <header class="ch">
-            <span class="ci">🛵</span>
+            <span class="ci"><UiIcon name="truck" :size="16" /></span>
             <div><h2>Uzum Tezkor va Yandex Eats</h2><p>Kassada buyurtma manbasini tanlaysiz — komissiya foyda-zarar hisobotida chiqim bo'lib ko'rinadi, kuryerni agregator yuboradi.</p></div>
           </header>
           <div v-if="D.aggregators.length" class="aggs">

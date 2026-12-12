@@ -232,10 +232,10 @@ async function addPresets() {
       <aside class="side">
         <div class="sh"><b>Bo'limlar</b><button v-if="can" type="button" class="add" aria-label="Yangi bo'lim" title="Yangi bo'lim" @click="spaceForm = {}"><UiIcon name="plus" :size="15" /></button></div>
         <div class="sl">
-          <button type="button" class="spc" :class="{ on: space === 'all' }" @click="space = 'all'"><span class="si">📚</span><b>Hammasi</b><i v-if="todo('all')" class="dot">{{ todo('all') }}</i><small v-else>{{ arts.length }}</small></button>
+          <button type="button" class="spc" :class="{ on: space === 'all' }" @click="space = 'all'"><span class="si"><UiIcon name="book" :size="16" /></span><b>Hammasi</b><i v-if="todo('all')" class="dot">{{ todo('all') }}</i><small v-else>{{ arts.length }}</small></button>
           <button v-for="s in sideSpaces" :key="s.id" type="button" class="spc" :class="{ on: space === s.id }" @click="space = s.id">
             <span class="si">{{ s.icon || '📘' }}</span><b>{{ s.name }}</b><i v-if="todo(s.id)" class="dot" :title="`${todo(s.id)} tasi bilan tanishmagansiz`">{{ todo(s.id) }}</i><small v-else>{{ inKey(s.id).length }}</small></button>
-          <button v-if="orphan && W.orphan" type="button" class="spc" :class="{ on: space === 0 }" @click="space = 0"><span class="si">🗂️</span><b>Bo'limsiz</b><small>{{ orphan }}</small></button>
+          <button v-if="orphan && W.orphan" type="button" class="spc" :class="{ on: space === 0 }" @click="space = 0"><span class="si"><UiIcon name="archive" :size="16" /></span><b>Bo'limsiz</b><small>{{ orphan }}</small></button>
         </div>
         <button v-if="can && freePresets.length" type="button" class="tpl" @click="openPresets()"><UiIcon name="spark" :size="14" /> Tayyor bo'limlar</button>
 

@@ -69,7 +69,7 @@ const optText = (q: any, id: string) => q.options.find((o: any) => o.id === id)?
       <div class="card">
         <div class="pr">
           <div class="pl"><small>{{ i + 1 }} / {{ total }}</small><div class="tr-bar"><i :style="{ width: ((i + 1) / total) * 100 + '%' }"></i></div></div>
-          <span v-if="A.quiz.time_limit_seconds" class="tm" :class="{ low: left < 30 }">⏱ {{ fmtDur(left) }}</span>
+          <span v-if="A.quiz.time_limit_seconds" class="tm" :class="{ low: left < 30 }">{{ fmtDur(left) }}</span>
         </div>
         <h3 class="qt">{{ Q.text }}</h3>
         <img v-if="Q.image" :src="Q.image" alt="" class="qi" />
@@ -94,7 +94,7 @@ const optText = (q: any, id: string) => q.options.find((o: any) => o.id === id)?
       <p class="tr-muted">{{ result.correct }} / {{ result.total }} to'g'ri javob · o'tish bali {{ result.pass_score }}%</p>
       <div v-if="result.passed" class="good"><span>✓</span><div><b>{{ result.score >= 90 ? 'Ajoyib natija!' : 'Yaxshi natija!' }}</b><small>Siz bu mavzuni yaxshi o'zlashtirdingiz.</small></div></div>
       <div v-else class="bad"><b>Darslarni qayta ko'rib chiqing</b><small v-if="result.attempts_left !== null">{{ result.attempts_left }} ta urinish qoldi</small></div>
-      <div v-if="result.course_completed" class="done">🎓 Kurs to'liq tugatildi!</div>
+      <div v-if="result.course_completed" class="done">Kurs to'liq tugatildi!</div>
       <button class="tr-btn block" type="button" @click="showReview = true">Natijani ko'rish</button>
       <button v-if="result.course_completed && result.enrollment_id" class="tr-btn ghost block" type="button" @click="router.push(`/training/certificate/${result.enrollment_id}`)">Sertifikatni ochish</button>
       <button v-else-if="!result.passed && result.attempts_left !== 0" class="tr-btn ghost block" type="button" @click="start">Qayta urinish</button>
@@ -108,7 +108,7 @@ const optText = (q: any, id: string) => q.options.find((o: any) => o.id === id)?
         <b>{{ n + 1 }}. {{ r.text }}</b>
         <span>Sizning javobingiz: <i :class="r.ok ? 'g' : 'r'">{{ r.given.length ? r.given.map((x: string) => optText(r, x)).join(', ') : '— javob berilmagan' }}</i></span>
         <span v-if="!r.ok">To'g'ri javob: <i class="g">{{ r.correct.map((x: string) => optText(r, x)).join(', ') }}</i></span>
-        <small v-if="r.explanation">💡 {{ r.explanation }}</small>
+        <small v-if="r.explanation">{{ r.explanation }}</small>
       </div>
       <button class="tr-btn block" type="button" @click="router.push(`/training/course/${courseId}`)">Kursga qaytish</button>
     </div>
@@ -149,8 +149,8 @@ const optText = (q: any, id: string) => q.options.find((o: any) => o.id === id)?
 @keyframes fall { to { top: 110px; opacity: 0; transform: rotate(calc(var(--n) * 90deg)); } }
 @media (prefers-reduced-motion: reduce) { .confetti { display: none; } }
 .rv { gap: 10px; }
-.ri { display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: 12px; border: 1px solid var(--line); border-left: 4px solid var(--danger); }
-.ri.ok { border-left-color: var(--tr-green); }
+.ri { display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: 12px; border: 1px solid var(--line); border-color: color-mix(in srgb, var(--danger) 45%, var(--line)); }
+.ri.ok { border-color: color-mix(in srgb, var(--tr-green) 45%, var(--line)); }
 .ri span { font-size: 14px; } .ri i { font-style: normal; font-weight: 700; } .ri .g { color: var(--tr-green); } .ri .r { color: var(--danger); }
 .ri small { color: var(--muted); }
 </style>

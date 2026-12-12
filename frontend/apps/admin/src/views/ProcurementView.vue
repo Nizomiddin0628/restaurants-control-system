@@ -84,11 +84,11 @@ function toggleMkCat(c: string) { const s = new Set(mk.value.categories); s.has(
   <div v-if="M" class="pr">
     <!-- KPI -->
     <section v-if="K && tab === 'home'" class="kpis">
-      <button type="button" class="kpi kpi-click" @click="tab = 'suppliers'"><span class="ki g">🧾</span><div><small>Ta'minotchilar</small><b>{{ K.suppliers }}</b><em>{{ K.markets }} ta bozor ro'yxatda</em></div></button>
-      <button type="button" class="kpi kpi-click" @click="tab = 'orders'; ost = ''"><span class="ki b">📋</span><div><small>Joriy buyurtmalar</small><b>{{ K.active_orders }}</b><em>{{ K.on_way }} tasi tasdiqlangan</em></div></button>
+      <button type="button" class="kpi kpi-click" @click="tab = 'suppliers'"><span class="ki g"><UiIcon name="receipt" :size="16" /></span><div><small>Ta'minotchilar</small><b>{{ K.suppliers }}</b><em>{{ K.markets }} ta bozor ro'yxatda</em></div></button>
+      <button type="button" class="kpi kpi-click" @click="tab = 'orders'; ost = ''"><span class="ki b"><UiIcon name="list" :size="16" /></span><div><small>Joriy buyurtmalar</small><b>{{ K.active_orders }}</b><em>{{ K.on_way }} tasi tasdiqlangan</em></div></button>
       <button type="button" class="kpi kpi-click" @click="router.push('/inventory?tab=purchase')"><span class="ki o">🛒</span><div><small>Oylik xarid</small><b :title="money(K.month_total)">{{ short(K.month_total) }}</b><em v-if="K.month_delta != null">{{ K.month_delta >= 0 ? '↑' : '↓' }} {{ Math.abs(K.month_delta) }}% o'tgan oyga</em><em v-else>so'm, shu oy</em></div></button>
-      <button type="button" class="kpi kpi-click" @click="tab = 'debts'"><span class="ki p">💳</span><div><small>Qarzdorlik</small><b :class="{ bad: K.overdue }" :title="money(K.debt)">{{ short(K.debt) }}</b><em>{{ K.debt_suppliers }} ta ta'minotchi{{ K.overdue ? ` · ${K.overdue} muddati o'tgan` : '' }}</em></div></button>
-      <button type="button" class="kpi kpi-click" @click="tab = 'orders'; ost = 'confirmed'"><span class="ki r">🚚</span><div><small>Bugun keladi</small><b>{{ K.today }}</b><em>buyurtma</em></div></button>
+      <button type="button" class="kpi kpi-click" @click="tab = 'debts'"><span class="ki p"><UiIcon name="receipt" :size="16" /></span><div><small>Qarzdorlik</small><b :class="{ bad: K.overdue }" :title="money(K.debt)">{{ short(K.debt) }}</b><em>{{ K.debt_suppliers }} ta ta'minotchi{{ K.overdue ? ` · ${K.overdue} muddati o'tgan` : '' }}</em></div></button>
+      <button type="button" class="kpi kpi-click" @click="tab = 'orders'; ost = 'confirmed'"><span class="ki r"><UiIcon name="truck" :size="16" /></span><div><small>Bugun keladi</small><b>{{ K.today }}</b><em>buyurtma</em></div></button>
     </section>
 
     <!-- «Nima kerak?» -->
@@ -116,7 +116,7 @@ function toggleMkCat(c: string) { const s = new Set(mk.value.categories); s.has(
           <template #actions><UiButton size="s" variant="ghost" @click="q = ''; cat = ''">Tozalash</UiButton></template>
           <div v-for="(o, i) in R.offers" :key="i" class="of">
             <span class="rk" :class="{ best: o.rank === 1 }">{{ o.rank }}</span>
-            <span class="on"><b>{{ o.ingredient }}</b><small>{{ o.supplier ?? o.market }}{{ o.supplier && o.market ? ` · 📍 ${o.market}` : '' }}</small></span>
+            <span class="on"><b>{{ o.ingredient }}</b><small>{{ o.supplier ?? o.market }}{{ o.supplier && o.market ? ` · ${o.market}` : '' }}</small></span>
             <b class="pp">{{ money(o.price) }}<small>/{{ o.unit }}</small></b>
             <span class="ch" :class="o.change > 0 ? 'up' : o.change < 0 ? 'dn' : ''">{{ o.change ? `${o.change > 0 ? '↑' : '↓'} ${Math.abs(o.change)}%` : '' }}</span>
             <small class="vb">{{ o.vs_best ? `+${o.vs_best}% eng arzondan` : 'eng arzon' }}</small>
@@ -129,7 +129,7 @@ function toggleMkCat(c: string) { const s = new Set(mk.value.categories); s.has(
             <UiEmpty v-if="!R.suppliers.length" title="Ta'minotchi yo'q" />
           </UiCard>
           <UiCard title="Qaysi bozorda bor">
-            <div class="mchips"><a v-for="m in R.markets" :key="m.id" :href="m.map_url" target="_blank" rel="noopener">📍 {{ m.name }}</a></div>
+            <div class="mchips"><a v-for="m in R.markets" :key="m.id" :href="m.map_url" target="_blank" rel="noopener">{{ m.name }}</a></div>
           </UiCard>
         </div>
       </div>
@@ -170,10 +170,10 @@ function toggleMkCat(c: string) { const s = new Set(mk.value.categories); s.has(
           </button>
           <span class="sp2"><small>Asosiy mahsulotlar</small>{{ s.products.join(', ') || s.categories.map((c: any) => c.name).join(', ') || '—' }}</span>
           <span class="lp"><small>Oxirgi narx</small><b v-if="s.last_price">{{ money(s.last_price.price) }}</b><em v-if="s.last_price">{{ s.last_price.ingredient }}, 1 {{ s.last_price.unit }}</em><template v-else>—</template></span>
-          <span class="lo"><small>📍 {{ s.market?.name ?? (s.address || 'Shahar bo\'ylab') }}</small>{{ s.delivers ? '🚚 Yetkazib beradi' : '🧍 Olib ketamiz' }}{{ s.min_order ? ` · ${s.min_order}` : '' }}</span>
+          <span class="lo"><small>{{ s.market?.name ?? (s.address || 'Shahar bo\'ylab') }}</small>{{ s.delivers ? 'Yetkazib beradi' : 'Olib ketamiz' }}{{ s.min_order ? ` · ${s.min_order}` : '' }}</span>
           <span class="bt">
-            <a v-if="s.phone" :href="`tel:${s.phone}`" class="b1">📞 Qo'ng'iroq</a>
-            <a v-if="s.telegram_url" :href="s.telegram_url" target="_blank" rel="noopener" class="b2">✈️ Telegram</a>
+            <a v-if="s.phone" :href="`tel:${s.phone}`" class="b1">Qo'ng'iroq</a>
+            <a v-if="s.telegram_url" :href="s.telegram_url" target="_blank" rel="noopener" class="b2">Telegram</a>
             <span v-if="s.debt" class="db" :class="{ bad: s.overdue }">Qarz {{ money(s.debt) }}</span>
           </span>
           <button v-if="M.can_edit" type="button" class="ed" aria-label="Tahrirlash" @click="openSup(s.id, true)"><UiIcon name="edit" :size="15" /></button>
@@ -189,12 +189,12 @@ function toggleMkCat(c: string) { const s = new Set(mk.value.categories); s.has(
       <div class="mg">
         <div v-for="m in markets" :key="m.id" class="mc" :class="{ off: !m.is_active }">
           <div class="mh"><b>{{ m.name }}</b><UiChip :tone="m.kind === 'wholesale' ? 'accent' : m.kind === 'bazaar' ? 'warn' : 'info'">{{ m.kind_label }}</UiChip></div>
-          <p class="md">📍 {{ [m.district, m.address].filter(Boolean).join(', ') || m.city }}{{ m.landmark ? ` (mo'ljal: ${m.landmark})` : '' }}</p>
-          <p class="md">🕔 {{ m.hours || '—' }} · {{ m.days }}</p>
+          <p class="md">{{ [m.district, m.address].filter(Boolean).join(', ') || m.city }}{{ m.landmark ? ` (mo'ljal: ${m.landmark})` : '' }}</p>
+          <p class="md">{{ m.hours || '—' }} · {{ m.days }}</p>
           <div class="me"><span v-for="c in m.categories" :key="c.code" :title="c.name">{{ c.emoji }} {{ c.name }}</span></div>
-          <p v-if="m.tips" class="tip">💡 {{ m.tips }}</p>
+          <p v-if="m.tips" class="tip">{{ m.tips }}</p>
           <div class="mf"><small>{{ m.suppliers }} ta'minotchi · {{ m.trips }} bozorlik</small>
-            <a :href="m.map_url" target="_blank" rel="noopener">🗺 Xaritada</a>
+            <a :href="m.map_url" target="_blank" rel="noopener">Xaritada</a>
             <button v-if="M.can_edit" type="button" @click="editMarket(m)">Tahrirlash</button></div>
         </div>
       </div>
@@ -209,7 +209,7 @@ function toggleMkCat(c: string) { const s = new Set(mk.value.categories); s.has(
         <UiCard :title="`${P.ingredient.name} — 1 ${P.ingredient.unit}`" :subtitle="`Ombordagi o'rtacha narx: ${money(Math.round(P.ingredient.price))} so'm · qoldiq ${P.ingredient.stock} ${P.ingredient.unit}`" :padded="false">
           <div v-for="b in P.board" :key="`${b.supplier_id}-${b.market_id}`" class="of">
             <span class="rk" :class="{ best: b.rank === 1 }">{{ b.rank }}</span>
-            <span class="on"><b>{{ b.supplier ?? b.market }}</b><small>{{ b.market && b.supplier ? `📍 ${b.market} · ` : '' }}{{ d(b.date) }} · {{ ({ manual: 'qo\'lda', order: 'buyurtmadan', trip: 'bozorlikdan' } as any)[b.source] }}</small></span>
+            <span class="on"><b>{{ b.supplier ?? b.market }}</b><small>{{ b.market && b.supplier ? `${b.market} · ` : '' }}{{ d(b.date) }} · {{ ({ manual: 'qo\'lda', order: 'buyurtmadan', trip: 'bozorlikdan' } as any)[b.source] }}</small></span>
             <b class="pp">{{ money(b.price) }}</b>
             <span class="ch" :class="b.change > 0 ? 'up' : b.change < 0 ? 'dn' : ''">{{ b.change ? `${b.change > 0 ? '↑' : '↓'} ${Math.abs(b.change)}%` : '—' }}</span>
             <small class="vb">{{ b.vs_best ? `+${b.vs_best}%` : 'eng arzon' }}</small>
@@ -217,7 +217,7 @@ function toggleMkCat(c: string) { const s = new Set(mk.value.categories); s.has(
           <UiEmpty v-if="!P.board.length" title="Hali narx yo'q" />
         </UiCard>
         <UiCard title="Narx kiritish" subtitle="Bozordan qo'ng'iroq qilib bilgan narxingizni yozing">
-          <UiSelect v-model="np.who" label="Kim / qayerda" :options="[{ value: '', label: '— tanlang —' }, ...M.suppliers.map((s: any) => ({ value: `s:${s.id}`, label: s.name })), ...M.markets.map((m: any) => ({ value: `m:${m.id}`, label: `📍 ${m.name}` }))]" />
+          <UiSelect v-model="np.who" label="Kim / qayerda" :options="[{ value: '', label: '— tanlang —' }, ...M.suppliers.map((s: any) => ({ value: `s:${s.id}`, label: s.name })), ...M.markets.map((m: any) => ({ value: `m:${m.id}`, label: `${m.name}` }))]" />
           <UiInput v-model="np.price" type="number" :label="`Narx (so'm / ${P.ingredient.unit})`" />
           <UiButton variant="brand" style="margin-top: 10px" :disabled="!np.who || !np.price" @click="addPrice()">Qo'shish</UiButton>
           <h4>Tarix</h4>
@@ -252,7 +252,7 @@ function toggleMkCat(c: string) { const s = new Set(mk.value.categories); s.has(
           <UiChip v-if="r.overdue" tone="danger">Muddati o'tgan</UiChip><span v-else></span>
           <UiButton v-if="M.can_pay" size="s" variant="brand" @click="pay = { supplier_id: r.supplier_id, supplier: r.supplier, amount: r.debt, method: 'cash', note: '' }">To'lash</UiButton>
         </div>
-        <UiEmpty v-if="!D.items.some((x: any) => x.debt)" title="Qarz yo'q 🎉" />
+        <UiEmpty v-if="!D.items.some((x: any) => x.debt)" title="Qarz yo'q" />
       </UiCard>
       <UiCard title="So'nggi to'lovlar" :padded="false">
         <div v-for="p in D.recent_payments" :key="p.id" class="dr"><span><b>{{ p.supplier }}</b><small>{{ d(p.date) }} · {{ p.method }}</small></span><b>{{ money(p.amount) }}</b></div>
@@ -282,7 +282,7 @@ function toggleMkCat(c: string) { const s = new Set(mk.value.categories); s.has(
       </template>
       <template #footer><UiButton variant="ghost" @click="mk = null">Bekor</UiButton><UiButton variant="brand" @click="saveMarket()">Saqlash</UiButton></template>
     </UiDrawer>
-    <p class="foot">💡 Bozorchi uchun alohida sahifa: <RouterLink to="/market">Bozorlik va xarajat</RouterLink> — avans, chek rasmi, taksi/hammol, qaytgan pul.</p>
+    <p class="foot">Bozorchi uchun alohida sahifa: <RouterLink to="/market">Bozorlik va xarajat</RouterLink> — avans, chek rasmi, taksi/hammol, qaytgan pul.</p>
   </div>
 </template>
 

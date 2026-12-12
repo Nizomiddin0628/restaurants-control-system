@@ -3,7 +3,7 @@
 import { dmHm } from '@/utils/dt'
 import { onMounted, ref } from 'vue'
 import { api, auth as tokenStore } from '@restopos/api'
-import { UiAvatar, UiButton, UiCard, UiChip, UiInput, UiSelect, toast } from '@restopos/ui'
+import { UiAvatar, UiButton, UiCard, UiChip, UiInput, UiSelect, toast, UiIcon } from '@restopos/ui'
 import { useAuth } from '@/stores/auth'
 import { useUi } from '@/stores/ui'
 
@@ -65,7 +65,7 @@ async function saveMe() { await api.patch('/me', { full_name: me.value.full_name
           <b>{{ a.me?.full_name || a.me?.phone }}</b>
           <span class="muted">Rasm hamkasblaringizga vazifalar, xodimlar va o'qitish sahifalarida ko'rinadi.</span>
           <div class="btns">
-            <UiButton size="s" :loading="uploading" @click="photoInput?.click()">📷 {{ a.me?.avatar ? 'Rasmni almashtirish' : 'Rasm qo\'yish' }}</UiButton>
+            <UiButton size="s" :loading="uploading" @click="photoInput?.click()">{{ a.me?.avatar ? 'Rasmni almashtirish' : 'Rasm qo\'yish' }}</UiButton>
             <UiButton v-if="a.me?.avatar" size="s" variant="ghost" @click="removePhoto()">Olib tashlash</UiButton>
           </div>
           <input ref="photoInput" type="file" accept="image/*" hidden @change="pickPhoto" />
@@ -82,13 +82,13 @@ async function saveMe() { await api.patch('/me', { full_name: me.value.full_name
     <UiCard title="Kirish va xavfsizlik" subtitle="Login — telefon raqamingiz. Eng qulay va xavfsiz: Telegram orqali kirish.">
       <div v-if="sec" class="sec">
         <div class="si">
-          <span class="ic">✈️</span>
+          <span class="ic"><UiIcon name="send" :size="16" /></span>
           <div><b>Telegram</b><small>{{ sec.telegram_linked ? 'Ulangan — saytga «Telegram orqali kirish» bilan kirasiz, parol yoki kod bilan kirilsa ogohlantirish keladi.' : 'Ulanmagan — ulang: parolsiz kirish va xavfsizlik ogohlantirishlari.' }}</small></div>
           <UiChip v-if="sec.telegram_linked" tone="ok">✓ ulangan</UiChip>
           <UiButton v-else size="s" variant="brand" @click="linkTg">Botga ulash</UiButton>
         </div>
         <div class="si">
-          <span class="ic">🛡️</span>
+          <span class="ic"><UiIcon name="shield" :size="16" /></span>
           <div><b>Qurilmalar</b><small>Telefon yo'qolsa yoki boshqa kompyuterda chiqishni unutgan bo'lsangiz.</small></div>
           <UiButton size="s" variant="secondary" @click="logoutOthers">Boshqa qurilmalardan chiqish</UiButton>
         </div>

@@ -85,12 +85,12 @@ const fmt = (d: string | null) => d ? d.split('-').reverse().join('.') : '—'
     <!-- bo'limlar -->
     <UiCard class="deps" :padded="false">
       <div class="dh"><b>Bo'limlar</b><button v-if="canEdit" type="button" class="add" aria-label="Bo'limlar" @click="depts = true"><UiIcon name="sliders" :size="15" /></button></div>
-      <button type="button" class="dp" :class="{ on: dept === 'all' }" @click="dept = 'all'"><span>🗂️</span><b>Barchasi</b><small>{{ counts.all }}</small></button>
+      <button type="button" class="dp" :class="{ on: dept === 'all' }" @click="dept = 'all'"><span><UiIcon name="archive" :size="16" /></span><b>Barchasi</b><small>{{ counts.all }}</small></button>
       <button v-for="d in meta.departments" :key="d.id" type="button" class="dp" :class="{ on: dept === d.id }" :style="{ '--c': d.color }" @click="dept = d.id">
         <span>{{ d.icon }}</span><b>{{ d.name }}</b><small>{{ counts[d.id] ?? 0 }}</small>
       </button>
       <button v-if="counts[0]" type="button" class="dp" :class="{ on: dept === 0 }" @click="dept = 0"><span>❔</span><b>Bo'limsiz</b><small>{{ counts[0] }}</small></button>
-      <RouterLink v-if="!meta.has_structure" to="/org" class="tpl">🏢 Tayyor tuzilma shabloni →</RouterLink>
+      <RouterLink v-if="!meta.has_structure" to="/org" class="tpl">Tayyor tuzilma shabloni →</RouterLink>
     </UiCard>
 
     <!-- lavozimlar -->
@@ -102,7 +102,7 @@ const fmt = (d: string | null) => d ? d.split('-').reverse().join('.') : '—'
       <button v-for="p in shown" :key="p.id" type="button" class="pc" :class="{ on: P?.id === p.id }" :style="{ '--c': p.department?.color ?? 'var(--line)' }" @click="open(p.id)">
         <span class="pi">{{ p.icon }}</span>
         <span class="pt"><b>{{ p.name }}</b><small>{{ p.department?.name ?? 'Bo\'limsiz' }} · {{ p.scope === 'hq' ? 'Bosh ofis' : 'Filial' }}</small></span>
-        <span class="pn" :class="{ bad: p.headcount && p.scope === 'hq' && p.employees_count < p.headcount }">👥 {{ p.employees_count }}</span>
+        <span class="pn" :class="{ bad: p.headcount && p.scope === 'hq' && p.employees_count < p.headcount }">{{ p.employees_count }}</span>
         <UiIcon name="chevron" :size="14" style="transform: rotate(-90deg); color: var(--muted)" />
       </button>
       <UiEmpty v-if="!shown.length" title="Lavozim topilmadi" />
@@ -131,7 +131,7 @@ const fmt = (d: string | null) => d ? d.split('-').reverse().join('.') : '—'
       <!-- MA'LUMOT -->
       <div v-if="tab === 'info'" class="pane">
         <div class="auto">
-          <b>⚡ Avtomatik ulanish</b>
+          <b>Avtomatik ulanish</b>
           <span>Bu lavozimga qo'yilgan har bir xodim darhol oladi: <u>{{ P.counts.responsibilities }} vazifa</u>, <u>{{ P.counts.courses }} kurs</u>, <u>{{ P.counts.standards }} standart</u> va KPI baholash. Hech narsani qo'lda biriktirish shart emas.</span>
         </div>
         <p v-if="P.purpose" class="purp"><b>Lavozim maqsadi.</b> {{ P.purpose }}</p>
@@ -151,7 +151,7 @@ const fmt = (d: string | null) => d ? d.split('-').reverse().join('.') : '—'
           <button @click="tab = 'people'"><b>{{ P.counts.employees }}</b><span>xodim</span></button>
           <button @click="tab = 'kpi'"><b>{{ P.kpi.avg ?? '—' }}</b><span>o'rtacha KPI</span></button>
         </div>
-        <div v-if="P.vacancies.length" class="vac">📢 Ochiq vakansiya: <RouterLink v-for="v in P.vacancies" :key="v.id" to="/recruiting">{{ v.title }}{{ v.branch ? ` (${v.branch})` : '' }}</RouterLink></div>
+        <div v-if="P.vacancies.length" class="vac">Ochiq vakansiya: <RouterLink v-for="v in P.vacancies" :key="v.id" to="/recruiting">{{ v.title }}{{ v.branch ? ` (${v.branch})` : '' }}</RouterLink></div>
       </div>
 
       <!-- VAZIFALAR -->

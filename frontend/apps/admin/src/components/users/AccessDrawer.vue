@@ -27,7 +27,7 @@ function close() { access.value = null; emit('close') }
     <p v-else-if="busy && auto" class="hint">Parol yaratilmoqda…</p>
     <template v-else>
       <p class="hint">Xodim <b>{{ user?.phone }}</b> raqami va parol bilan kiradi. Eng osoni — tizim parol yaratsin, siz uni xodimga Telegram'da yuborasiz.</p>
-      <UiButton variant="brand" :loading="busy" @click="save(true)">🎲 Parol yaratish</UiButton>
+      <UiButton variant="brand" :loading="busy" @click="save(true)">Parol yaratish</UiButton>
       <p class="or">yoki o'zingiz yozing</p>
       <UiInput v-model="pw" label="Parol (kamida 6 belgi)" type="text" autocomplete="off" :error="err" @keyup.enter="save(false)" />
       <UiButton variant="secondary" :loading="busy" @click="save(false)">Saqlash</UiButton>

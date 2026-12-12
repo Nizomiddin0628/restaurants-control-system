@@ -57,7 +57,7 @@ async function saveSettings() {
       <div class="ht"><h1>Smena boshqaruvi</h1><p>Bugun kim ishda, kim kechikdi va kim qaysi joyda; hafta jadvali; smenani topshirish-qabul qilish va davomat. Kechikkan xodim haqida rahbarga Telegram'da o'zi xabar boradi.</p></div>
     </header>
     <button v-for="w in meta.waiting" :key="w.id" type="button" class="bn" @click="openWaiting(w)">
-      <span class="bi">🔄</span><span class="bt"><b>{{ w.from }} sizga smenani topshirdi</b><small>{{ w.branch }} · {{ w.kind.toLowerCase() }} — ko'rib, qabul qiling</small></span>
+      <span class="bi"><UiIcon name="repeat" :size="16" /></span><span class="bt"><b>{{ w.from }} sizga smenani topshirdi</b><small>{{ w.branch }} · {{ w.kind.toLowerCase() }} — ko'rib, qabul qiling</small></span>
       <span class="go">Ko'rish <UiIcon name="chevron" :size="14" style="transform: rotate(-90deg)" /></span>
     </button>
     <div v-if="pickBranch" class="brs" role="tablist" aria-label="Filial"><button v-for="b in meta.branches" :key="b.id" type="button" role="tab" :aria-selected="bid === b.id" :class="{ on: bid === b.id }" @click="local = b.id">{{ b.name }}</button></div>

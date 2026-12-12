@@ -168,7 +168,7 @@ async function addPresets() {
               <span><b>{{ p.branch }}</b>{{ p.text }}</span>
             </button>
           </div>
-          <p v-else class="mut">Hali rasm yuklanmagan. 📷 belgili bandlar rasm bilan tasdiqlanadi — rasmlar shu yerda chiqadi.</p>
+          <p v-else class="mut">Hali rasm yuklanmagan. belgili bandlar rasm bilan tasdiqlanadi — rasmlar shu yerda chiqadi.</p>
         </section>
       </template>
 
@@ -176,7 +176,7 @@ async function addPresets() {
       <template v-if="tab === 'mine'">
         <div v-if="H.mine.length" class="mine">
           <button v-for="r in H.mine" :key="r.id" type="button" class="mc" :class="r.status" @click="open(r.id)">
-            <span class="mh"><span class="ri">{{ r.icon }}</span><span class="rn"><b>{{ r.name }}</b><small :class="{ late: r.status === 'overdue' }">⏰ {{ r.due }} gacha<template v-if="H.branches.length > 1"> · {{ r.branch?.name }}</template></small></span>
+            <span class="mh"><span class="ri">{{ r.icon }}</span><span class="rn"><b>{{ r.name }}</b><small :class="{ late: r.status === 'overdue' }">{{ r.due }} gacha<template v-if="H.branches.length > 1"> · {{ r.branch?.name }}</template></small></span>
               <UiChip :tone="st(r.status).tone">{{ st(r.status).label }}</UiChip></span>
             <span class="mp"><span class="bar"><i :class="r.status" :style="{ width: r.percent + '%' }"></i></span><b>{{ r.done }}/{{ r.total }}</b><small>{{ r.percent }}%</small></span>
             <span class="go">{{ r.completed_at ? 'Ko\'rish' : r.done ? 'Davom ettirish' : 'Bajarishni boshlash' }} <UiIcon name="chevron" :size="14" style="transform: rotate(-90deg)" /></span>
@@ -209,8 +209,8 @@ async function addPresets() {
         <div class="tg">
           <button v-for="t in H.templates" :key="t.id" type="button" class="tc" @click="editTpl(t)">
             <span class="mh"><span class="ri">{{ t.icon }}</span><span class="rn"><b>{{ t.name }}</b><small>{{ t.schedule }}</small></span><UiIcon name="edit" :size="15" /></span>
-            <span class="tm"><span>👥 {{ t.who }}</span><span>☑️ {{ t.items_count }} ta band<template v-if="t.photos"> · 📷 {{ t.photos }}</template></span>
-              <span>🏬 {{ t.branch_ids.length ? `${t.branch_ids.length} ta filial` : 'Barcha filiallar' }}</span><span v-if="t.responsible">👁 Nazorat: {{ t.responsible }}</span></span>
+            <span class="tm"><span>{{ t.who }}</span><span>{{ t.items_count }} ta band<template v-if="t.photos"> · {{ t.photos }}</template></span>
+              <span>{{ t.branch_ids.length ? `${t.branch_ids.length} ta filial` : 'Barcha filiallar' }}</span><span v-if="t.responsible">Nazorat: {{ t.responsible }}</span></span>
           </button>
           <button type="button" class="tc add" @click="editTpl()"><UiIcon name="plus" :size="20" /><b>Yangi chek-list</b><small>bandlar, jadval va kim bajarishini belgilang</small></button>
         </div>

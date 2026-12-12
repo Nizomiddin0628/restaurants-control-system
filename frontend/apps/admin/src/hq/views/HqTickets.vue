@@ -87,7 +87,7 @@ async function create() {
       <select v-model="fTenant" aria-label="Restoran"><option value="">Barcha restoranlar</option><option v-for="t in B.tenants" :key="t.id" :value="t.id">{{ t.name }}</option></select>
       <select v-model="fKind" aria-label="Tur"><option value="">Barcha turlar</option><option v-for="k in B.kinds" :key="k.code" :value="k.code">{{ KIND_ICON[k.code] }} {{ k.label }}</option></select>
       <label class="chk"><input v-model="mine" type="checkbox" /> Faqat meniki</label>
-      <span v-if="B.late" class="late-b">⏰ {{ B.late }} ta muddati o'tgan</span>
+      <span v-if="B.late" class="late-b">{{ B.late }} ta muddati o'tgan</span>
       <UiButton variant="brand" size="s" @click="newCard()"><UiIcon name="plus" :size="14" /> Vazifa</UiButton>
     </div>
 
@@ -105,7 +105,7 @@ async function create() {
             <p class="sj">{{ k.subject }}</p>
             <div class="cm"><span class="tn">{{ k.tenant }}</span><span v-if="k.branch" class="mu">· {{ k.branch }}</span></div>
             <div class="cf">
-              <span v-if="due(k)" class="due" :class="k.sla">⏱ {{ due(k) }}</span><span v-else class="mu">{{ ago(k.updated_at) }}</span>
+              <span v-if="due(k)" class="due" :class="k.sla">{{ due(k) }}</span><span v-else class="mu">{{ ago(k.updated_at) }}</span>
               <UiAvatar v-if="k.assigned" :name="k.assigned" :size="22" :title="k.assigned" />
             </div>
           </article>
@@ -128,7 +128,7 @@ async function create() {
     <!-- KARTA -->
     <UiDrawer :open="!!T" :title="T ? `#${T.number} ${T.subject}` : ''" width="600px" no-guard @close="T = null">
       <template v-if="T">
-        <p class="meta"><RouterLink v-if="T.tenant_id" :to="`/tenants/${T.tenant_id}`">{{ T.tenant }}</RouterLink><b v-else>📌 Ichki vazifa</b> · {{ T.branch || '—' }} · {{ T.author }} {{ T.phone }} · {{ dt(T.created_at) }}</p>
+        <p class="meta"><RouterLink v-if="T.tenant_id" :to="`/tenants/${T.tenant_id}`">{{ T.tenant }}</RouterLink><b v-else>Ichki vazifa</b> · {{ T.branch || '—' }} · {{ T.author }} {{ T.phone }} · {{ dt(T.created_at) }}</p>
         <div class="ctl">
           <label><span>Holat</span><select :value="T.status" @change="move(T.id, ($event.target as HTMLSelectElement).value)"><option v-for="c in B.columns" :key="c.code" :value="c.code">{{ c.label }}</option></select></label>
           <label><span>Muhimlik</span><select :value="T.priority" @change="upd({ priority: ($event.target as HTMLSelectElement).value })"><option v-for="x in B.priorities" :key="x.code" :value="x.code">{{ x.label }}</option></select></label>
@@ -188,11 +188,11 @@ select { min-height: 38px; border: 1px solid var(--line); border-radius: 10px; p
 .col header button { margin-left: auto; border: 0; background: transparent; color: var(--muted); cursor: pointer; border-radius: 8px; width: 28px; height: 28px; display: grid; place-items: center; } .col header button:hover { background: var(--surface); color: #2563EB; }
 .ch { color: var(--muted); font-size: 11px; margin: -2px 0 4px 18px; }
 .cards { display: flex; flex-direction: column; gap: 8px; }
-.card { position: relative; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--pc); border-radius: 12px; padding: 10px 12px; cursor: grab; display: grid; gap: 6px;
+.card { position: relative; background: var(--surface); border: 1px solid var(--line); border-color: color-mix(in srgb, var(--pc) 45%, var(--line)); border-radius: 12px; padding: 10px 12px; cursor: grab; display: grid; gap: 6px;
   box-shadow: 0 1px 2px rgba(15, 23, 42, .05); transition: box-shadow .2s, transform .2s, opacity .2s; }
 .card:hover { box-shadow: 0 8px 20px -10px rgba(15, 23, 42, .35); transform: translateY(-1px); }
 .card.dragging { opacity: .4; } .card.before::before { content: ""; position: absolute; left: 0; right: 0; top: -6px; height: 3px; border-radius: 3px; background: #2563EB; }
-.card.late { background: #FFF7F7; border-color: #FCA5A5; border-left-color: #DC2626; }
+.card.late { background: #FFF7F7; border-color: #FCA5A5; border-color: color-mix(in srgb, #DC2626 45%, var(--line)); }
 .ct { display: flex; align-items: center; gap: 6px; } .ct b { font-size: var(--fs-xs); color: var(--muted); flex: 1; } .kd { font-size: 14px; }
 .sj { margin: 0; font-weight: 700; font-size: var(--fs-s); line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .cm { font-size: var(--fs-xs); display: flex; gap: 4px; min-width: 0; } .tn { font-weight: 700; color: #2563EB; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mu { color: var(--muted); font-size: var(--fs-xs); }

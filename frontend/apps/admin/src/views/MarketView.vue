@@ -38,7 +38,7 @@ const got = computed(() => (T.value?.items ?? []).filter((i: any) => i.qty))
 const isOpen = computed(() => T.value && (T.value.status === 'planned' || T.value.status === 'active'))
 const ingOpts = computed(() => [{ value: '', label: '— ro\'yxatda yo\'q (nomini yozing) —' }, ...(M.value?.ingredients ?? []).map((i: any) => ({ value: String(i.id), label: `${i.name} (${i.unit})` }))])
 /** yangi bozorlik ro'yxati: avval mahsulot tanlanadi; «✎» — omborda yo'q mahsulot (nomini yozadi) */
-const planOpts = computed(() => [{ value: '', label: '— mahsulotni tanlang —' }, ...(M.value?.ingredients ?? []).map((i: any) => ({ value: String(i.id), label: `${i.name}${i.min_stock > 0 && i.stock <= i.min_stock ? '  ⚠ kam' : ''}` })), { value: '__new', label: '✎ Ro\'yxatda yo\'q — nomini yozaman' }])
+const planOpts = computed(() => [{ value: '', label: '— mahsulotni tanlang —' }, ...(M.value?.ingredients ?? []).map((i: any) => ({ value: String(i.id), label: `${i.name}${i.min_stock > 0 && i.stock <= i.min_stock ? ' · kam' : ''}` })), { value: '__new', label: 'Ro\'yxatda yo\'q — nomini yozaman' }])
 const ingOf = (id: string) => (M.value?.ingredients ?? []).find((i: any) => String(i.id) === id)
 const low = computed(() => (M.value?.ingredients ?? []).filter((i: any) => i.min_stock > 0 && i.stock <= i.min_stock))
 function addLow() {
@@ -141,11 +141,11 @@ const kindMax = computed(() => Math.max(1, ...(S.value?.by_kind ?? []).map((k: a
 <template>
   <div v-if="M" class="mk">
     <nav class="tabs">
-      <button :class="{ on: tab === 'trips' }" @click="tab = 'trips'">🧺 Bozorliklar</button>
-      <button :class="{ on: tab === 'leftover' }" @click="tab = 'leftover'">📝 Qoldiq</button>
-      <button :class="{ on: tab === 'tomorrow' }" @click="tab = 'tomorrow'">📋 Ertangi ro'yxat</button>
-      <button v-if="canClose" :class="{ on: tab === 'stats' }" @click="tab = 'stats'">📊 Xarajat tahlili</button>
-      <button :class="{ on: tab === 'help' }" @click="tab = 'help'">❓ Qanday ishlaydi</button>
+      <button :class="{ on: tab === 'trips' }" @click="tab = 'trips'">Bozorliklar</button>
+      <button :class="{ on: tab === 'leftover' }" @click="tab = 'leftover'">Qoldiq</button>
+      <button :class="{ on: tab === 'tomorrow' }" @click="tab = 'tomorrow'">Ertangi ro'yxat</button>
+      <button v-if="canClose" :class="{ on: tab === 'stats' }" @click="tab = 'stats'">Xarajat tahlili</button>
+      <button :class="{ on: tab === 'help' }" @click="tab = 'help'">Qanday ishlaydi</button>
     </nav>
 
     <!-- BOZORLIKLAR -->
@@ -202,7 +202,7 @@ const kindMax = computed(() => Math.max(1, ...(S.value?.by_kind ?? []).map((k: a
           <div :class="{ warnbox: (S.overhead_percent ?? 0) > 5 }"><small>Xarajat ulushi</small><b>{{ S.overhead_percent ?? 0 }}%</b><em>har 1 mln mahsulotga {{ money(Math.round((S.overhead_percent ?? 0) * 10_000)) }} so'm</em></div>
           <div v-if="S.unreturned"><small>Qaytmagan pul</small><b class="bad">{{ money(S.unreturned) }}</b><em>ochiq bozorliklarda</em></div>
         </section>
-        <p class="exp">💡 <b>Xarajat ulushi</b> — mahsulot narxiga qo'shimcha qancha yo'l, hammol va qop puli ketgani. 3–5% me'yor. Undan yuqori bo'lsa: bir martada ko'proq oling, yetkazib beruvchi ta'minotchiga o'ting yoki yaqinroq bozorni tanlang.</p>
+        <p class="exp"><b>Xarajat ulushi</b> — mahsulot narxiga qo'shimcha qancha yo'l, hammol va qop puli ketgani. 3–5% me'yor. Undan yuqori bo'lsa: bir martada ko'proq oling, yetkazib beruvchi ta'minotchiga o'ting yoki yaqinroq bozorni tanlang.</p>
         <div class="two">
           <UiCard title="Xarajat turlari" subtitle="Pul nimaga ketyapti">
             <ul class="bars"><li v-for="k in S.by_kind" :key="k.kind"><span>{{ EXP_ICON[k.kind] }} {{ k.label }}</span><span class="bar"><i :style="{ width: `${(100 * k.amount) / kindMax}%` }"></i></span><b>{{ money(k.amount) }}</b></li></ul>
@@ -228,7 +228,7 @@ const kindMax = computed(() => Math.max(1, ...(S.value?.by_kind ?? []).map((k: a
         <li><b>Ertangi ro'yxat.</b> «Ertangi ro'yxat»da har taom uchun ertaga nechta porsiya tayyorlanishi ko'rinadi (masalan, osh — 120). Tizim tex-karta bo'yicha har mahsulotdan qancha kerakligini hisoblaydi, qoldiqni ayiradi va nima, qancha olish kerakligini chiqaradi. «Bozorlik ochish» — shu ro'yxat bilan yangi bozorlik.</li>
         <li><b>Bozorlik ochiladi.</b> Menejer (yoki bozorchining o'zi) «Yangi bozorlik»ni bosadi: kim boradi, qancha avans berildi, qaysi bozor va nima olish kerak. Ro'yxatni Ombor → «Xarid rejasi»dan bir tugma bilan olish mumkin.</li>
         <li><b>Bozorda — telefondan.</b> Har bir mahsulotni olganda «Oldim» ni bosing: miqdor va <i>1 kg narxi</i> yoki <i>jami to'lagan summa</i>. Sotuvchi ismi va chek/tarozi rasmini qo'shsangiz — keyin tekshirish oson.</li>
-        <li><b>Bozor xarajatlari.</b> Taksi 🚕, hammol 💪, yoqilg'i ⛽, joy to'lovi 🅿️, qop/paket 🛍️ — bittadan tugma. Summani yozing, tamom. Ekranning tepasida doim <i>«Qo'lda qolishi kerak»</i> summa ko'rinib turadi.</li>
+        <li><b>Bozor xarajatlari.</b> Taksi, hammol, yoqilg'i, joy to'lovi, qop/paket — bittadan tugma. Summani yozing, tamom. Ekranning tepasida doim <i>«Qo'lda qolishi kerak»</i> summa ko'rinib turadi.</li>
         <li><b>Qaytib kelgach.</b> Kassir yoki menejer qolgan pulni sanaydi va «Hisobni yopish»ni bosadi. Tizim o'zi solishtiradi: kam bo'lsa — <b>kamomad</b>, ko'p bo'lsa — <b>ortiqcha</b>.</li>
         <li><b>Omborga avtomatik.</b> Yopilganda mahsulotlar omborga kirim bo'ladi, narxlar «Zakup → Narxlar» tarixiga yoziladi. Bozor xarajatlari sozlamaga qarab mahsulot <b>tannarxiga</b> taqsimlanadi (masalan, 50 000 taksi 1 mln go'shtga qo'shiladi) yoki <b>Moliya</b>ga «Bozor xarajatlari» bo'lib yoziladi.</li>
         <li><b>Nazorat.</b> «Xarajat tahlili»da: qaysi bozor qimmatga tushyapti, pul nimaga ketyapti, qaysi bozorchida kamomad bor.</li>
@@ -259,7 +259,7 @@ const kindMax = computed(() => Math.max(1, ...(S.value?.by_kind ?? []).map((k: a
         <h4>Olindi <small>{{ got.length }}</small></h4>
         <div v-for="i in got" :key="i.id" class="row">
           <label v-if="isOpen" class="ph" :title="i.photo ? 'Rasmni almashtirish' : 'Chek / tarozi rasmi'">
-            <img v-if="i.photo" :src="i.photo" alt="" /><span v-else>📷</span>
+            <img v-if="i.photo" :src="i.photo" alt="" /><span v-else><UiIcon name="camera" :size="16" /></span>
             <input type="file" accept="image/*" capture="environment" @change="photo(i, $event)" /></label>
           <a v-else-if="i.photo" class="ph" :href="i.photo" target="_blank" rel="noopener"><img :src="i.photo" alt="" /></a>
           <span><b>{{ i.name }}</b><small>{{ i.qty }} {{ i.unit }} × {{ money(i.price) }}{{ i.seller ? ` · ${i.seller}` : '' }}</small></span>
@@ -288,12 +288,12 @@ const kindMax = computed(() => Math.max(1, ...(S.value?.by_kind ?? []).map((k: a
           <h4>Hisobni yopish</h4>
           <p>Avans {{ money(T.advance) }} − sarflangan {{ money(T.spent) }} = <b>{{ T.balance >= 0 ? `${money(T.to_return)} so'm qaytishi kerak` : `bozorchiga ${money(T.owed_to_buyer)} so'm berish kerak` }}</b></p>
           <UiInput v-model="closing.returned" type="number" label="Haqiqatda qaytarilgan pul (so'm)" />
-          <p v-if="closeDiff" :class="closeDiff < 0 ? 'bad' : 'info'">{{ closeDiff < 0 ? `⚠️ Kamomad: ${money(-closeDiff)} so'm` : `Ortiqcha: ${money(closeDiff)} so'm` }}</p>
+          <p v-if="closeDiff" :class="closeDiff < 0 ? 'bad' : 'info'">{{ closeDiff < 0 ? `Kamomad: ${money(-closeDiff)} so'm` : `Ortiqcha: ${money(closeDiff)} so'm` }}</p>
           <p class="mut">{{ T.overhead_to_cost ? `Bozor xarajatlari (${money(T.expenses_sum)}) mahsulotlar tannarxiga summasiga qarab taqsimlanadi.` : `Bozor xarajatlari (${money(T.expenses_sum)}) Moliyaga «Bozor xarajatlari» bo'lib yoziladi.` }} Mahsulotlar omborga kirim qilinadi.</p>
           <div class="fb"><UiButton variant="ghost" @click="closing = null">Orqaga</UiButton><UiButton variant="brand" :loading="busy" @click="doClose()">Tasdiqlash va yopish</UiButton></div>
         </div>
         <div v-if="T.status === 'closed'" class="done">
-          <p>✅ Yopilgan: {{ d(T.closed_at) }}. Qaytarildi: <b>{{ money(T.returned) }}</b>.
+          <p>Yopilgan: {{ d(T.closed_at) }}. Qaytarildi: <b>{{ money(T.returned) }}</b>.
             <b v-if="T.diff" :class="T.diff < 0 ? 'bad' : ''">{{ T.diff < 0 ? ` Kamomad ${money(-T.diff)}` : ` Ortiqcha ${money(T.diff)}` }}</b></p>
           <RouterLink to="/inventory">Omborga kirimni ko'rish →</RouterLink>
         </div>
@@ -327,7 +327,7 @@ const kindMax = computed(() => Math.max(1, ...(S.value?.by_kind ?? []).map((k: a
         <input v-else v-model="it.total" class="big-in" type="number" inputmode="numeric" min="0" placeholder="0" aria-label="Jami summa" />
         <div v-if="it.mode === 'price' && itRef" class="qk"><button type="button" @click="it.price = Math.round(itRef)">Ombordagi narx: {{ money(Math.round(itRef)) }}</button></div>
         <div class="sum"><span>Jami</span><b>{{ money(itTotal) }} so'm</b></div>
-        <p v-if="it.mode === 'price' && itRef && Number(it.price) > itRef * 1.15" class="warn">⚠️ Odatdagidan {{ Math.round((100 * Number(it.price)) / itRef - 100) }}% qimmat</p>
+        <p v-if="it.mode === 'price' && itRef && Number(it.price) > itRef * 1.15" class="warn">Odatdagidan {{ Math.round((100 * Number(it.price)) / itRef - 100) }}% qimmat</p>
         <details class="more"><summary>Sotuvchi (ixtiyoriy)</summary><UiInput v-model="it.seller" placeholder="Ahmad aka, 12-qator" /></details>
       </div>
       <template #footer>
@@ -346,7 +346,7 @@ const kindMax = computed(() => Math.max(1, ...(S.value?.by_kind ?? []).map((k: a
           <UiSelect v-if="M.branches.length > 1" v-model="nt.branch_id" label="Qaysi filial uchun" :options="[{ value: '', label: '— asosiy —' }, ...M.branches.map((b: any) => ({ value: String(b.id), label: b.name }))]" />
         </div>
         <div class="ph2"><h4>Nima olish kerak <small>{{ nt.plan.filter((p: any) => p.ingredient_id || p.name).length }}</small></h4>
-          <button v-if="low.length" type="button" class="lowb" @click="addLow()">⚠ Kam qolganlarni qo'shish <em>{{ low.length }}</em></button></div>
+          <button v-if="low.length" type="button" class="lowb" @click="addLow()">Kam qolganlarni qo'shish <em>{{ low.length }}</em></button></div>
         <div v-for="(p, k) in nt.plan" :key="k" class="pl2" :class="{ nw: p.ingredient_id === '__new' }">
           <span class="pn">{{ k + 1 }}</span>
           <UiSelect v-model="p.ingredient_id" :options="planOpts" />

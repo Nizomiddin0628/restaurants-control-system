@@ -39,10 +39,10 @@ const totals = computed(() => ({ n: rows.value.length, br: rows.value.reduce((s:
     <UiCard :padded="false">
       <div class="th"><span>Mijoz</span><span>Filial</span><span>Xodim</span><span>Savdo (30 kun)</span><span>Tarif / to'lov</span><span>Holat</span><span>Sog'lomlik</span></div>
       <button v-for="r in rows" :key="r.id" type="button" class="tr" @click="router.push(`/tenants/${r.id}`)">
-        <span class="nm"><UiAvatar :name="r.name" :size="36" /><span><b>{{ r.name }}</b><small>{{ r.domain }}{{ r.region ? ' · 📍 ' + [r.region, r.district].filter(Boolean).join(', ') : '' }}</small></span></span>
+        <span class="nm"><UiAvatar :name="r.name" :size="36" /><span><b>{{ r.name }}</b><small>{{ r.domain }}{{ r.region ? ' · ' + [r.region, r.district].filter(Boolean).join(', ') : '' }}</small></span></span>
         <span class="c"><em>Filial</em>{{ r.branches }}</span>
         <span class="c"><em>Xodim</em>{{ r.employees }}</span>
-        <span class="c rv"><em>Savdo</em><template v-if="r.shares_finance"><b>{{ big(r.revenue_30d) }}</b><small v-if="r.trend != null" :class="r.trend >= 0 ? 'up' : 'dn'">{{ r.trend >= 0 ? '↑' : '↓' }} {{ Math.abs(r.trend) }}%</small></template><small v-else class="lock">🔒 yashirin</small></span>
+        <span class="c rv"><em>Savdo</em><template v-if="r.shares_finance"><b>{{ big(r.revenue_30d) }}</b><small v-if="r.trend != null" :class="r.trend >= 0 ? 'up' : 'dn'">{{ r.trend >= 0 ? '↑' : '↓' }} {{ Math.abs(r.trend) }}%</small></template><small v-else class="lock">yashirin</small></span>
         <span class="c"><em>Tarif</em>{{ r.tariff_label }}<small>{{ money(r.price, r.currency) }}/oy · {{ r.billing_day }}-sana{{ r.contract_no ? '' : ' · shartnomasiz' }}</small></span>
         <span class="c"><UiChip :tone="STATUS_TONE[r.status]">{{ r.status_label }}</UiChip><small v-if="r.status === 'trial' && r.trial_ends_at">{{ d(r.trial_ends_at) }} gacha</small></span>
         <span class="c hl" :title="r.reasons.join(' · ')"><i :class="r.health"></i>{{ HEALTH[r.health][0] }}<small v-if="r.reasons.length">{{ r.reasons[0] }}</small></span>

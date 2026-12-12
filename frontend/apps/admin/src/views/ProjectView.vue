@@ -122,7 +122,7 @@ const kb = (n: number) => n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : n ? `${Math.r
     </section>
 
     <nav class="tabs">
-      <button v-for="x in ([['overview', '🧭 Umumiy'], ['board', '🗂️ Vazifalar'], ['list', '☑️ Ro\'yxat'], ['files', `📎 Hujjatlar (${P.files.length})`], ['budget', '💰 Byudjet'], ['activity', '💬 Faoliyat']] as const)"
+      <button v-for="x in ([['overview', 'Umumiy'], ['board', 'Vazifalar'], ['list', 'Ro\'yxat'], ['files', `Hujjatlar (${P.files.length})`], ['budget', 'Byudjet'], ['activity', 'Faoliyat']] as const)"
               :key="x[0]" :class="{ on: tab === x[0] }" @click="tab = x[0]">{{ x[1] }}</button>
     </nav>
 
@@ -166,7 +166,7 @@ const kb = (n: number) => n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : n ? `${Math.r
 
     <!-- KANBAN -->
     <template v-else-if="tab === 'board'">
-      <p class="hint">💡 Kartani sudrab ustunlar orasida suring. Kartani bosing — tafsilot, checklist, fayl va izoh.</p>
+      <p class="hint">Kartani sudrab ustunlar orasida suring. Kartani bosing — tafsilot, checklist, fayl va izoh.</p>
       <KanbanBoard :tasks="tasks" :can-add="P.can_edit" @open="openTask" @moved="load()" @add="(s: string) => newTask({ status: s })" />
     </template>
 
@@ -176,7 +176,7 @@ const kb = (n: number) => n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : n ? `${Math.r
         <template v-if="P.can_edit" #actions><UiButton size="s" variant="ghost" @click="newTask({ milestone_id: g.m?.id ?? null })">＋ Vazifa</UiButton></template>
         <div v-for="t in g.tasks" :key="t.id" class="lr" :class="{ dn: t.status === 'done' }">
           <button type="button" class="cb" :class="{ on: t.status === 'done' }" :aria-label="t.status === 'done' ? 'Qaytarish' : 'Bajarildi'" @click="toggleDone(t)">✓</button>
-          <button type="button" class="tx" @click="openTask(t)"><b>{{ t.title }}</b><small>{{ t.status_label }}{{ t.check_total ? ` · ☑ ${t.check_done}/${t.check_total}` : '' }}</small></button>
+          <button type="button" class="tx" @click="openTask(t)"><b>{{ t.title }}</b><small>{{ t.status_label }}{{ t.check_total ? ` · ${t.check_done}/${t.check_total}` : '' }}</small></button>
           <UiAvatar :name="t.assignee?.name ?? '?'" :src="t.assignee?.avatar" :size="26" :title="t.assignee?.name ?? 'Tayinlanmagan'" />
           <span class="dl" :class="{ bad: t.overdue }">{{ dShort(t.due) }}</span>
         </div>
@@ -187,8 +187,8 @@ const kb = (n: number) => n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : n ? `${Math.r
     <!-- HUJJATLAR -->
     <template v-else-if="tab === 'files'">
       <div class="fh">
-        <label class="upl">📤 Fayl yuklash (shartnoma, smeta, rasm, PDF)<input type="file" multiple @change="upload" /></label>
-        <UiButton variant="ghost" @click="link = { title: '', url: 'https://' }">🔗 Havola qo'shish</UiButton>
+        <label class="upl">Fayl yuklash (shartnoma, smeta, rasm, PDF)<input type="file" multiple @change="upload" /></label>
+        <UiButton variant="ghost" @click="link = { title: '', url: 'https://' }">Havola qo'shish</UiButton>
       </div>
       <div v-if="link" class="inl"><input v-model="link.title" placeholder="Nomi (masalan: Dizayn loyihasi)" aria-label="Nomi" /><input v-model="link.url" placeholder="https://" aria-label="Havola" /><UiButton size="s" variant="brand" @click="addLink()">Qo'shish</UiButton><UiButton size="s" variant="ghost" @click="link = null">×</UiButton></div>
       <div class="fg">
@@ -207,7 +207,7 @@ const kb = (n: number) => n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : n ? `${Math.r
         <div class="bs"><div><small>Reja</small><b>{{ money(P.budget) }}</b></div><div><small>Sarflandi</small><b :class="{ bad: (P.budget_percent ?? 0) > 100 }">{{ money(P.spent) }}</b></div>
           <div><small>{{ P.budget - P.spent >= 0 ? 'Qoldi' : 'Oshib ketdi' }}</small><b :class="{ bad: P.budget - P.spent < 0 }">{{ money(Math.abs(P.budget - P.spent)) }}</b></div></div>
         <div v-if="P.budget" class="bbar"><i :class="{ over: P.budget_percent > 100 }" :style="{ width: `${Math.min(100, P.budget_percent)}%` }"></i><span>{{ P.budget_percent }}%</span></div>
-        <p class="mut">💡 Bajarilish {{ P.progress }}%, pul {{ P.budget_percent ?? 0 }}% sarflangan{{ P.budget && P.budget_percent > P.progress + 15 ? ' — pul ishdan tezroq ketyapti, tekshiring.' : '.' }}</p>
+        <p class="mut">Bajarilish {{ P.progress }}%, pul {{ P.budget_percent ?? 0 }}% sarflangan{{ P.budget && P.budget_percent > P.progress + 15 ? ' — pul ishdan tezroq ketyapti, tekshiring.' : '.' }}</p>
         <template v-if="P.can_edit">
           <h4>Xarajat qo'shish</h4>
           <div class="g3"><UiInput v-model="ex.amount" type="number" label="Summa (so'm)" /><UiInput v-model="ex.note" label="Nimaga" placeholder="Pudratchiga avans" /><UiInput v-model="ex.date" type="date" label="Sana" /></div>

@@ -53,11 +53,11 @@ const d = (s: string) => s.split('-').reverse().join('.')
     <template v-else-if="S">
       <div class="hd">
         <div class="cc"><UiChip tone="info">{{ S.kind_label }}</UiChip><UiChip v-for="c in S.categories" :key="c.code" tone="neutral">{{ c.emoji }} {{ c.name }}</UiChip></div>
-        <p>{{ S.rating ? `★ ${S.rating} (${S.reviews} baho)` : 'Hali baholanmagan' }} · {{ S.delivers ? '🚚 yetkazib beradi' : '🧍 o\'zimiz olib kelamiz' }}{{ S.market ? ` · 📍 ${S.market.name}` : '' }}</p>
+        <p>{{ S.rating ? `★ ${S.rating} (${S.reviews} baho)` : 'Hali baholanmagan' }} · {{ S.delivers ? 'yetkazib beradi' : 'o\'zimiz olib kelamiz' }}{{ S.market ? ` · ${S.market.name}` : '' }}</p>
       </div>
       <div class="acts">
-        <a v-if="S.phone" class="btn" :href="`tel:${S.phone}`">📞 {{ S.phone }}</a>
-        <a v-if="S.telegram_url" class="btn tg" :href="S.telegram_url" target="_blank" rel="noopener">✈️ Telegram</a>
+        <a v-if="S.phone" class="btn" :href="`tel:${S.phone}`">{{ S.phone }}</a>
+        <a v-if="S.telegram_url" class="btn tg" :href="S.telegram_url" target="_blank" rel="noopener">Telegram</a>
         <UiButton v-if="meta.can_edit" size="s" variant="brand" @click="emit('order', { supplier_id: S.id })">+ Buyurtma</UiButton>
         <UiButton v-if="meta.can_pay && S.debt" size="s" variant="ghost" @click="emit('pay', { supplier_id: S.id, amount: S.debt })">To'lash</UiButton>
       </div>
